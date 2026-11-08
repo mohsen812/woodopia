@@ -771,6 +771,9 @@
                         aria-label="بستن">×</button>
             </div>
             <div class="mobile-more-grid">
+                <button class="mobile-more-item active" data-view="dashboard">⌂ <span>خانه</span></button>
+                <button class="mobile-more-item" data-view="projects">▣ <span>پروژه‌ها</span></button>
+                <button class="mobile-more-item" data-view="messages">✉ <span>پیام‌ها</span></button>
                 <button class="mobile-more-item" data-view="tenders">◇ <span>مناقصه‌ها</span></button>
                 <button class="mobile-more-item" data-view="contracts">▤ <span>قراردادها</span></button>
                 <button class="mobile-more-item" data-view="payments">◈ <span>پرداخت‌ها</span></button>
@@ -783,23 +786,11 @@
         </section>
 
         <nav class="mobile-bottom-nav" aria-label="ناوبری اصلی">
-            <button class="mobile-bottom-item active" data-view="dashboard">
-                <span class="mobile-bottom-icon">⌂</span>
-                <span>خانه</span>
-            </button>
-            <button class="mobile-bottom-item" data-view="projects">
-                <span class="mobile-bottom-icon">▣</span>
-                <span>پروژه‌ها</span>
-            </button>
-            <button class="mobile-bottom-item" data-view="messages">
-                <span class="mobile-bottom-icon">✉</span>
-                <span>پیام‌ها</span>
-            </button>
-            <button class="mobile-bottom-item" type="button"
+            <button class="mobile-bottom-item mobile-menu-fab" type="button"
                     id="mobile-more-toggle" aria-expanded="false"
                     aria-controls="mobile-more-panel">
-                <span class="mobile-bottom-icon">•••</span>
-                <span>بیشتر</span>
+                <span class="mobile-bottom-icon">☰</span>
+                <span>منو</span>
             </button>
         </nav>
 
@@ -902,6 +893,41 @@
 
     </div>
 
+</div>
+
+
+<!-- =========================
+     PROJECT FEEDBACK MODAL
+========================== -->
+
+<div id="project-feedback-modal" class="project-feedback-modal hidden" role="dialog" aria-modal="true" aria-labelledby="project-feedback-title">
+    <div class="project-feedback-backdrop"></div>
+
+    <div class="project-feedback-panel">
+        <div id="project-feedback-icon" class="project-feedback-icon">
+            <span>✓</span>
+        </div>
+
+        <h2 id="project-feedback-title">ثبت پروژه</h2>
+
+        <p id="project-feedback-message"></p>
+
+        <div id="project-feedback-progress" class="project-feedback-progress hidden">
+            <div class="project-feedback-progress-track">
+                <div id="project-feedback-progress-bar" class="project-feedback-progress-bar"></div>
+            </div>
+            <div class="project-feedback-progress-meta">
+                <span id="project-feedback-progress-label"></span>
+                <strong id="project-feedback-progress-percent"></strong>
+            </div>
+        </div>
+
+        <div id="project-feedback-details" class="project-feedback-details hidden"></div>
+
+        <button type="button" id="project-feedback-action" class="project-feedback-action hidden">
+            بازگشت به فرم
+        </button>
+    </div>
 </div>
 
 

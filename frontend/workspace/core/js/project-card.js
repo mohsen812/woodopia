@@ -4211,7 +4211,11 @@ function uploadProjectFileCenterFile(
                     ){
 
                         onProgress(
-                            percent
+                            percent,
+                            {
+                                loaded: event.loaded,
+                                total: event.total
+                            }
                         );
 
                     }

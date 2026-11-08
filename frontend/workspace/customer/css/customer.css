@@ -6395,3 +6395,608 @@ body.collaboration-modal-open {
 }
 
 /* END CUSTOMER MOBILE BOTTOM NAVIGATION V2 */
+
+/* =========================================
+   PROJECT DETAIL MODAL — MOBILE RESPONSIVE
+   ========================================= */
+
+@media (max-width: 768px) {
+
+    #project-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 11000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding:
+            max(10px, env(safe-area-inset-top))
+            10px
+            max(10px, env(safe-area-inset-bottom));
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    #project-modal .modal-panel {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        max-height: calc(100vh - 20px);
+        max-height: calc(
+            100dvh
+            - max(10px, env(safe-area-inset-top))
+            - max(10px, env(safe-area-inset-bottom))
+        );
+        min-height: 0;
+        padding: 58px 16px 20px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #project-modal .modal-close {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        right: 18px;
+        z-index: 11002;
+    }
+
+    #project-modal #project-detail {
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        flex: 0 0 auto;
+        overflow: visible;
+    }
+
+    #project-modal #project-detail .project-detail-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        padding-bottom: 8px;
+    }
+
+    #project-modal #project-detail .project-detail-tab {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 480px) {
+
+    #project-modal .modal-panel {
+        padding-right: 13px;
+        padding-left: 13px;
+        border-radius: 15px;
+    }
+
+    #project-modal .modal-close {
+        right: 16px;
+        width: 36px;
+        height: 36px;
+    }
+
+    #project-modal #project-detail {
+        font-size: 13px;
+    }
+}
+
+/* =========================================
+   INITIAL PROJECT FILES — MOBILE COMPACT GRID
+   ========================================= */
+
+@media (max-width: 768px) {
+
+    .project-initial-file-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+        max-height: 190px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 5px 2px 8px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .initial-file-card {
+        min-width: 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        padding: 10px 8px;
+        padding-right: 25px;
+        border-radius: 12px;
+    }
+
+    .initial-file-visual {
+        width: 38px;
+        height: 42px;
+        flex: 0 0 38px;
+    }
+
+    .initial-file-type-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 9px;
+    }
+
+    .initial-file-info {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .initial-file-name {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .initial-file-size {
+        margin-top: 2px;
+        font-size: 9px;
+    }
+
+    .initial-file-progress {
+        height: 3px;
+        margin-top: 5px;
+    }
+
+    .initial-file-status {
+        margin-top: 3px;
+        font-size: 8px;
+        line-height: 1.5;
+    }
+
+    .initial-file-remove {
+        top: 5px;
+        right: 5px;
+        width: 18px;
+        height: 18px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .project-initial-file-list {
+        gap: 6px;
+    }
+
+    .initial-file-card {
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 6px;
+        padding-left: 6px;
+        padding-right: 23px;
+    }
+
+    .initial-file-visual {
+        width: 32px;
+        height: 36px;
+    }
+
+    .initial-file-type-icon {
+        width: 26px;
+        height: 26px;
+        font-size: 8px;
+    }
+}
+
+
+/* =========================================
+   FEEMAAS — PROJECT FEEDBACK MODAL
+   ========================================= */
+
+.project-feedback-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    direction: rtl;
+}
+
+.project-feedback-modal.hidden {
+    display: none !important;
+}
+
+.project-feedback-backdrop {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(
+            circle at 50% 45%,
+            rgba(0, 229, 176, .10),
+            transparent 55%
+        ),
+        rgba(5, 12, 24, .82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    animation: feedbackBackdropIn .25s ease both;
+}
+
+.project-feedback-panel {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 430px;
+    box-sizing: border-box;
+    padding: 34px 30px 28px;
+    overflow: hidden;
+    text-align: center;
+    color: #f2f7ff;
+    background:
+        linear-gradient(
+            145deg,
+            #202e45,
+            #131e31 72%,
+            #101a2b
+        );
+    border: 1px solid rgba(150, 178, 220, .24);
+    border-radius: 25px;
+    box-shadow:
+        0 28px 85px rgba(0, 0, 0, .48),
+        0 0 35px rgba(0, 229, 176, .09),
+        inset 0 1px 0 rgba(255, 255, 255, .07);
+    animation: feedbackPanelIn .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.project-feedback-panel::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 12%;
+    left: 12%;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #00e5b0,
+        #55c8ff,
+        transparent
+    );
+    opacity: .9;
+}
+
+.project-feedback-icon {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 22px;
+    font-size: 31px;
+    font-weight: 800;
+    color: #00e5b0;
+    background: rgba(0, 229, 176, .11);
+    border: 1px solid rgba(0, 229, 176, .24);
+    box-shadow: 0 8px 30px rgba(0, 229, 176, .10);
+}
+
+.project-feedback-modal[data-state="success"] .project-feedback-icon {
+    color: #00e5b0;
+    background: rgba(0, 229, 176, .13);
+    border-color: rgba(0, 229, 176, .32);
+}
+
+.project-feedback-modal[data-state="validation"] .project-feedback-icon,
+.project-feedback-modal[data-state="partial"] .project-feedback-icon {
+    color: #ffc66d;
+    background: rgba(255, 198, 109, .12);
+    border-color: rgba(255, 198, 109, .28);
+}
+
+.project-feedback-modal[data-state="error"] .project-feedback-icon {
+    color: #ff8290;
+    background: rgba(255, 100, 120, .12);
+    border-color: rgba(255, 100, 120, .28);
+}
+
+.project-feedback-modal[data-state="creating"] .project-feedback-icon::after,
+.project-feedback-modal[data-state="uploading"] .project-feedback-icon::after {
+    content: "";
+    width: 30px;
+    height: 30px;
+    border: 3px solid rgba(0, 229, 176, .18);
+    border-top-color: #00e5b0;
+    border-radius: 50%;
+    animation: feedbackSpin .8s linear infinite;
+}
+
+.project-feedback-panel h2 {
+    margin: 0 0 12px;
+    color: #f5f8ff;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.8;
+}
+
+.project-feedback-panel > p {
+    margin: 0;
+    color: #b8c6d9;
+    font-size: 13px;
+    line-height: 2.1;
+}
+
+.project-feedback-progress {
+    margin-top: 26px;
+    padding: 17px 16px 14px;
+    text-align: right;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 15px;
+}
+
+.project-feedback-progress.hidden,
+.project-feedback-details.hidden,
+.project-feedback-action.hidden {
+    display: none !important;
+}
+
+.project-feedback-progress-track {
+    width: 100%;
+    height: 9px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .10);
+    border-radius: 20px;
+}
+
+.project-feedback-progress-bar {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #00b990, #00e5b0, #69e8d0);
+    box-shadow: 0 0 14px rgba(0, 229, 176, .35);
+    transition: width .2s ease;
+}
+
+.project-feedback-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: #aebed2;
+    font-size: 11px;
+}
+
+.project-feedback-progress-meta strong {
+    color: #00e5b0;
+    font-size: 13px;
+    font-weight: 800;
+    direction: ltr;
+    font-variant-numeric: tabular-nums;
+}
+
+.project-feedback-details {
+    margin-top: 17px;
+    padding: 13px 15px;
+    color: #cbd8e9;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 13px;
+    font-size: 12px;
+    line-height: 2.1;
+    white-space: pre-line;
+}
+
+.project-feedback-action {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 24px;
+    padding: 12px 20px;
+    color: #09251f;
+    background: linear-gradient(110deg, #00d6a5, #39edc3);
+    border: 0;
+    border-radius: 13px;
+    box-shadow: 0 8px 24px rgba(0, 214, 165, .18);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.project-feedback-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 11px 28px rgba(0, 214, 165, .27);
+}
+
+.project-feedback-action:active {
+    transform: translateY(0);
+}
+
+@keyframes feedbackSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes feedbackBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes feedbackPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 480px) {
+    .project-feedback-modal {
+        padding: 18px;
+    }
+
+    .project-feedback-panel {
+        max-width: 100%;
+        padding: 29px 22px 23px;
+        border-radius: 22px;
+    }
+
+    .project-feedback-icon {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 16px;
+        border-radius: 19px;
+    }
+
+    .project-feedback-panel h2 {
+        font-size: 18px;
+    }
+
+    .project-feedback-panel > p {
+        font-size: 12px;
+    }
+
+    .project-feedback-action {
+        min-height: 46px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-feedback-backdrop,
+    .project-feedback-panel,
+    .project-feedback-icon::after {
+        animation: none !important;
+    }
+
+    .project-feedback-progress-bar,
+    .project-feedback-action {
+        transition: none !important;
+    }
+}
+
+/* =========================================
+   CUSTOMER MOBILE — FLOATING NAVIGATION
+   ========================================= */
+
+@media (max-width: 768px) {
+    .mobile-bottom-nav {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        left: auto;
+        z-index: 10030;
+        display: flex;
+        width: 62px;
+        height: 62px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: none;
+        pointer-events: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .mobile-bottom-nav .mobile-menu-fab {
+        display: flex;
+        width: 62px;
+        height: 62px;
+        min-height: 62px;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        padding: 8px;
+        border: 1px solid rgba(255, 255, 255, .22);
+        border-radius: 50%;
+        background: linear-gradient(145deg, #3979f6, #214bbd);
+        color: #fff;
+        box-shadow:
+            0 8px 24px rgba(25, 75, 180, .38),
+            inset 0 1px 0 rgba(255, 255, 255, .22);
+        pointer-events: auto;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .mobile-bottom-nav .mobile-menu-fab:active {
+        transform: scale(.94);
+    }
+
+    .mobile-bottom-nav .mobile-menu-fab .mobile-bottom-icon {
+        font-size: 21px;
+        line-height: 1;
+    }
+
+    .mobile-bottom-nav .mobile-menu-fab > span:last-child {
+        font-size: 9px;
+        line-height: 1.2;
+    }
+
+    .mobile-more-panel {
+        right: 12px;
+        bottom: calc(90px + env(safe-area-inset-bottom));
+        left: 12px;
+        max-height: min(70vh, 560px);
+        max-height: min(70dvh, 560px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
+    .mobile-more-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .mobile-more-item {
+        min-height: 72px;
+        gap: 7px;
+        font-size: 20px;
+    }
+
+    .mobile-more-item span {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 380px) {
+    .mobile-bottom-nav,
+    .mobile-bottom-nav .mobile-menu-fab {
+        width: 56px;
+        height: 56px;
+        min-height: 56px;
+    }
+
+    .mobile-more-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobile-bottom-nav .mobile-menu-fab {
+        transition: none;
+    }
+}
+
+/* END CUSTOMER MOBILE — FLOATING NAVIGATION */

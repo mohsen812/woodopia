@@ -414,161 +414,195 @@ function renderPendingProjectFiles() {
 
 
 // =====================================
+// =====================================
+// PROJECT FEEDBACK HELPERS
+// =====================================
+
+function showProjectFeedback(options = {}) {
+    const modal = document.getElementById("project-feedback-modal");
+    if (!modal) return;
+
+    const {
+        state = "validation",
+        title = "",
+        message = "",
+        details = "",
+        progress = false,
+        progressLabel = "",
+        percent = 0,
+        actionLabel = "بازگشت به فرم"
+    } = options;
+
+    const icon = document.getElementById("project-feedback-icon");
+    const titleElement = document.getElementById("project-feedback-title");
+    const messageElement = document.getElementById("project-feedback-message");
+    const progressElement = document.getElementById("project-feedback-progress");
+    const progressBar = document.getElementById("project-feedback-progress-bar");
+    const progressLabelElement = document.getElementById("project-feedback-progress-label");
+    const progressPercentElement = document.getElementById("project-feedback-progress-percent");
+    const detailsElement = document.getElementById("project-feedback-details");
+    const actionButton = document.getElementById("project-feedback-action");
+
+    modal.dataset.state = state;
+
+    if (icon) {
+        const symbols = {
+            validation: "!",
+            creating: "",
+            uploading: "",
+            success: "✓",
+            partial: "!",
+            error: "×"
+        };
+        icon.textContent = symbols[state] ?? "!";
+    }
+
+    if (titleElement) titleElement.textContent = title;
+    if (messageElement) messageElement.textContent = message;
+
+    if (progressElement) {
+        progressElement.classList.toggle("hidden", !progress);
+    }
+
+    if (progressBar) {
+        progressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+    }
+
+    if (progressLabelElement) {
+        progressLabelElement.textContent = progressLabel;
+    }
+
+    if (progressPercentElement) {
+        progressPercentElement.textContent = progress ? `${Math.round(percent)}٪` : "";
+    }
+
+    if (detailsElement) {
+        detailsElement.textContent = details;
+        detailsElement.classList.toggle("hidden", !details);
+    }
+
+    if (actionButton) {
+        actionButton.textContent = actionLabel;
+        actionButton.classList.toggle(
+            "hidden",
+            state === "creating" || state === "uploading"
+        );
+    }
+
+    modal.classList.remove("hidden");
+}
+
+function hideProjectFeedback() {
+    const modal = document.getElementById("project-feedback-modal");
+    if (modal) modal.classList.add("hidden");
+}
+
+document.addEventListener("click", event => {
+    const action = event.target.closest("#project-feedback-action");
+    if (!action) return;
+
+    const modal = document.getElementById("project-feedback-modal");
+    const state = modal ? modal.dataset.state : "";
+
+    hideProjectFeedback();
+
+    if (state === "validation" || state === "error") {
+        const titleInput = document.getElementById("project-title");
+        if (titleInput) titleInput.focus();
+    }
+});
+
+
+// =====================================
 // UPLOAD INITIAL PROJECT FILES
 // =====================================
 
-async function uploadInitialProjectFiles(
-    projectId
-) {
-
-    if (
-        pendingProjectFiles.length === 0
-    ) {
-
-        return {
-            uploaded: 0,
-            failed: 0
-        };
-
+async function uploadInitialProjectFiles(projectId, onOverallProgress) {
+    if (pendingProjectFiles.length === 0) {
+        return { uploaded: 0, failed: 0 };
     }
-
 
     let uploaded = 0;
     let failed = 0;
 
+    const files = [...pendingProjectFiles];
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    let completedBytes = 0;
 
-    const files =
-        [...pendingProjectFiles];
+    for (let index = 0; index < files.length; index++) {
+        const file = files[index];
 
-
-    for (
-        let index = 0;
-        index < files.length;
-        index++
-    ) {
-
-        const file =
-            files[index];
-
-
-        const card =
-            document.querySelector(
-                `.initial-file-card[data-file-index="${index}"]`
-            );
-
+        const card = document.querySelector(
+            `.initial-file-card[data-file-index="${index}"]`
+        );
 
         if (!card) {
+            failed++;
             continue;
         }
 
+        const bar = card.querySelector(".initial-file-progress span");
+        const status = card.querySelector(".initial-file-status");
+        const removeButton = card.querySelector(".initial-file-remove");
 
-        const bar =
-            card.querySelector(
-                ".initial-file-progress span"
-            );
-
-
-        const status =
-            card.querySelector(
-                ".initial-file-status"
-            );
-
-
-        const removeButton =
-            card.querySelector(
-                ".initial-file-remove"
-            );
-
-
-        if (removeButton) {
-
-            removeButton.disabled =
-                true;
-
-        }
-
-
-        if (status) {
-
-            status.textContent =
-                "در حال آپلود...";
-
-        }
-
+        if (removeButton) removeButton.disabled = true;
+        if (status) status.textContent = "در حال آپلود...";
 
         try {
-
             await uploadProjectFileCenterFile(
                 projectId,
                 file,
-                percent => {
+                (percent, transfer) => {
+                    if (bar) bar.style.width = `${percent}%`;
+                    if (status) status.textContent = `${percent}٪`;
 
-                    if (bar) {
+                    if (typeof onOverallProgress === "function" && totalBytes > 0) {
+                        const fileRatio = transfer && transfer.total > 0
+                            ? Math.min(1, transfer.loaded / transfer.total)
+                            : percent / 100;
 
-                        bar.style.width =
-                            percent + "%";
+                        const loadedBytes = Math.min(
+                            totalBytes,
+                            completedBytes + (file.size * fileRatio)
+                        );
 
+                        onOverallProgress({
+                            loaded: loadedBytes,
+                            total: totalBytes,
+                            percent: (loadedBytes / totalBytes) * 100,
+                            fileIndex: index,
+                            fileCount: files.length
+                        });
                     }
-
-
-                    if (status) {
-
-                        status.textContent =
-                            percent + "%";
-
-                    }
-
                 }
             );
 
-
             uploaded++;
+            completedBytes += file.size;
 
+            card.classList.add("initial-file-uploaded");
 
-            card.classList.add(
-                "initial-file-uploaded"
-            );
+            if (bar) bar.style.width = "100%";
+            if (status) status.textContent = "✓ آپلود شد";
 
+            const successMark = document.createElement("div");
+            successMark.className = "initial-file-success";
+            successMark.textContent = "✓";
+            card.appendChild(successMark);
 
-            if (bar) {
-
-                bar.style.width =
-                    "100%";
-
+            if (typeof onOverallProgress === "function" && totalBytes > 0) {
+                const loadedBytes = Math.min(totalBytes, completedBytes);
+                onOverallProgress({
+                    loaded: loadedBytes,
+                    total: totalBytes,
+                    percent: (loadedBytes / totalBytes) * 100,
+                    fileIndex: index,
+                    fileCount: files.length
+                });
             }
-
-
-            if (status) {
-
-                status.textContent =
-                    "✓ آپلود شد";
-
-            }
-
-
-            const successMark =
-                document.createElement(
-                    "div"
-                );
-
-
-            successMark.className =
-                "initial-file-success";
-
-            successMark.textContent =
-                "✓";
-
-
-            card.appendChild(
-                successMark
-            );
-
-
         }
         catch (error) {
-
             failed++;
-
 
             console.error(
                 "FEEMAAS Initial File Upload Error:",
@@ -576,37 +610,13 @@ async function uploadInitialProjectFiles(
                 error
             );
 
-
-            card.classList.add(
-                "initial-file-upload-failed"
-            );
-
-
-            if (status) {
-
-                status.textContent =
-                    "آپلود ناموفق";
-
-            }
-
-
-            if (removeButton) {
-
-                removeButton.disabled =
-                    false;
-
-            }
-
+            card.classList.add("initial-file-upload-failed");
+            if (status) status.textContent = "آپلود ناموفق";
+            if (removeButton) removeButton.disabled = false;
         }
-
     }
 
-
-    return {
-        uploaded,
-        failed
-    };
-
+    return { uploaded, failed };
 }
 
 
@@ -615,254 +625,165 @@ async function uploadInitialProjectFiles(
 // =====================================
 
 async function createProject() {
+    const titleInput = document.getElementById("project-title");
+    const descriptionInput = document.getElementById("project-description");
+    const budgetInput = document.getElementById("project-budget");
+    const daysInput = document.getElementById("project-days");
 
-    const titleInput =
-        document.getElementById(
-            "project-title"
-        );
-
-
-    const descriptionInput =
-        document.getElementById(
-            "project-description"
-        );
-
-
-    const budgetInput =
-        document.getElementById(
-            "project-budget"
-        );
-
-
-    const daysInput =
-        document.getElementById(
-            "project-days"
-        );
-
-
-    const title =
-        titleInput
-            ? titleInput.value.trim()
-            : "";
-
-
-    const description =
-        descriptionInput
-            ? descriptionInput.value.trim()
-            : "";
-
-
-    const estimatedBudget =
-        budgetInput
-            ? budgetInput.value
-            : "";
-
-
-    const requiredDeliveryDays =
-        daysInput
-            ? daysInput.value
-            : "";
-
+    const title = titleInput ? titleInput.value.trim() : "";
+    const description = descriptionInput ? descriptionInput.value.trim() : "";
+    const estimatedBudget = budgetInput ? budgetInput.value : "";
+    const requiredDeliveryDays = daysInput ? daysInput.value : "";
 
     if (!title) {
-
-        alert(
-            "لطفاً عنوان پروژه را وارد کنید."
-        );
-
+        showProjectFeedback({
+            state: "validation",
+            title: "عنوان پروژه وارد نشده است",
+            message: "برای ثبت پروژه، ابتدا یک عنوان مناسب وارد کنید."
+        });
         return;
-
     }
-
 
     const payload = {
-
-        title: title,
-
-        description: description,
-
-        estimated_budget:
-            estimatedBudget || null,
-
-        required_delivery_days:
-            requiredDeliveryDays || null
-
+        title,
+        description,
+        estimated_budget: estimatedBudget || null,
+        required_delivery_days: requiredDeliveryDays || null
     };
 
-
-    const saveButton =
-        document.getElementById(
-            "save-project-button"
-        );
-
+    const saveButton = document.getElementById("save-project-button");
 
     if (saveButton) {
-
-        saveButton.disabled =
-            true;
-
-        saveButton.textContent =
-            "در حال ایجاد پروژه...";
-
+        saveButton.disabled = true;
+        saveButton.textContent = "در حال ثبت...";
     }
 
+    showProjectFeedback({
+        state: "creating",
+        title: "در حال ایجاد پروژه",
+        message: "درخواست شما در حال ثبت است. لطفاً این پنجره را نبندید."
+    });
+
+    let project;
 
     try {
-
-        // -----------------------------
-        // 1. CREATE PROJECT
-        // -----------------------------
-
-        const project =
-            await apiPost(
-                "/projects/",
-                payload
-            );
-
-
-        console.log(
-            "FEEMAAS: Project created:",
-            project
-        );
-
-
-        // -----------------------------
-        // 2. UPLOAD INITIAL FILES
-        // -----------------------------
-
-        if (
-            pendingProjectFiles.length > 0
-        ) {
-
-            if (saveButton) {
-
-                saveButton.textContent =
-                    "در حال آپلود فایل‌ها...";
-
-            }
-
-
-            const result =
-                await uploadInitialProjectFiles(
-                    project.id
-                );
-
-
-            console.log(
-                "FEEMAAS Initial Files:",
-                result
-            );
-
-
-            if (
-                result.failed > 0
-            ) {
-
-                alert(
-                    `پروژه ساخته شد.\n` +
-                    `${result.uploaded} فایل با موفقیت آپلود شد و ` +
-                    `${result.failed} فایل ناموفق بود.`
-                );
-
-            }
-
-        }
-
-
-        // -----------------------------
-        // 3. REFRESH PROJECT UI
-        // -----------------------------
-
-        if (
-            typeof loadCustomerProjects ===
-            "function"
-        ) {
-
-            await loadCustomerProjects();
-
-        }
-
-
-        if (
-            typeof loadCustomerDashboard ===
-            "function"
-        ) {
-
-            await loadCustomerDashboard();
-
-        }
-
-
-        // -----------------------------
-        // 4. RESET FORM
-        // -----------------------------
-
-        if (titleInput) {
-            titleInput.value = "";
-        }
-
-
-        if (descriptionInput) {
-            descriptionInput.value = "";
-        }
-
-
-        if (budgetInput) {
-            budgetInput.value = "";
-        }
-
-
-        if (daysInput) {
-            daysInput.value = "";
-        }
-
-
-        pendingProjectFiles = [];
-
-        renderPendingProjectFiles();
-
-
-        closeCreateProjectModal();
-
-
-        alert(
-            "پروژه با موفقیت ثبت شد."
-        );
-
-
+        project = await apiPost("/projects/", payload);
+        console.log("FEEMAAS: Project created:", project);
     }
     catch (error) {
+        console.error("FEEMAAS Create Project Error:", error);
 
-        console.error(
-            "FEEMAAS Create Project Error:",
-            error
-        );
-
-
-        alert(
-            error.message ||
-            "خطا در ایجاد پروژه."
-        );
-
-    }
-    finally {
+        showProjectFeedback({
+            state: "error",
+            title: "ثبت پروژه انجام نشد",
+            message: error.message || "هنگام ثبت پروژه خطایی رخ داد.",
+            actionLabel: "بازگشت به فرم"
+        });
 
         if (saveButton) {
-
-            saveButton.disabled =
-                false;
-
-            saveButton.textContent =
-                "ثبت پروژه";
-
+            saveButton.disabled = false;
+            saveButton.textContent = "ثبت پروژه";
         }
-
+        return;
     }
 
+    let uploadResult = { uploaded: 0, failed: 0 };
+    const fileCount = pendingProjectFiles.length;
+
+    try {
+        if (fileCount > 0) {
+            showProjectFeedback({
+                state: "uploading",
+                title: "در حال ارسال فایل‌ها",
+                message: `در حال آپلود ${fileCount} فایل پیوست پروژه هستیم.`,
+                progress: true,
+                progressLabel: `۰ از ${fileCount} فایل`
+            });
+
+            if (saveButton) saveButton.textContent = "در حال آپلود فایل‌ها...";
+
+            uploadResult = await uploadInitialProjectFiles(
+                project.id,
+                progress => {
+                    showProjectFeedback({
+                        state: "uploading",
+                        title: "در حال ارسال فایل‌ها",
+                        message: `در حال آپلود فایل‌های اولیه پروژه هستیم.`,
+                        progress: true,
+                        progressLabel: `${progress.fileIndex + 1} از ${progress.fileCount} فایل`,
+                        percent: progress.percent
+                    });
+                }
+            );
+
+            console.log("FEEMAAS Initial Files:", uploadResult);
+        }
+    }
+    catch (error) {
+        console.error("FEEMAAS Initial Files Process Error:", error);
+        uploadResult.failed = Math.max(
+            uploadResult.failed,
+            fileCount - uploadResult.uploaded
+        );
+    }
+
+    if (typeof loadCustomerProjects === "function") {
+        try {
+            await loadCustomerProjects();
+        }
+        catch (error) {
+            console.error("FEEMAAS Projects Refresh Error:", error);
+        }
+    }
+
+    if (typeof loadCustomerDashboard === "function") {
+        try {
+            await loadCustomerDashboard();
+        }
+        catch (error) {
+            console.error("FEEMAAS Dashboard Refresh Error:", error);
+        }
+    }
+
+    if (titleInput) titleInput.value = "";
+    if (descriptionInput) descriptionInput.value = "";
+    if (budgetInput) budgetInput.value = "";
+    if (daysInput) daysInput.value = "";
+
+    pendingProjectFiles = [];
+    renderPendingProjectFiles();
+    closeCreateProjectModal();
+
+    if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = "ثبت پروژه";
+    }
+
+    if (uploadResult.failed > 0) {
+        showProjectFeedback({
+            state: "partial",
+            title: "پروژه ثبت شد؛ آپلود ناقص بود",
+            message: "پروژه با موفقیت ایجاد شد، اما همه فایل‌های انتخاب‌شده آپلود نشدند.",
+            details: `${uploadResult.uploaded} فایل با موفقیت آپلود شد.\n${uploadResult.failed} فایل ناموفق بود.`,
+            actionLabel: "متوجه شدم"
+        });
+    }
+    else {
+        showProjectFeedback({
+            state: "success",
+            title: "پروژه با موفقیت ثبت شد",
+            message: "پروژه شما ایجاد شد و آماده پیگیری است.",
+            details: fileCount > 0
+                ? `${uploadResult.uploaded} فایل نیز با موفقیت آپلود شد.`
+                : "می‌توانید وضعیت پروژه را از پنل خود پیگیری کنید.",
+            actionLabel: "متوجه شدم"
+        });
+    }
 }
 
 
 // =====================================
+
 // MODAL EVENTS
 // =====================================
 
