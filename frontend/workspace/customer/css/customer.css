@@ -7000,3 +7000,46 @@ body.collaboration-modal-open {
 }
 
 /* END CUSTOMER MOBILE — FLOATING NAVIGATION */
+
+/* =========================================
+   CUSTOMER MOBILE — CREATE PROJECT MODAL
+   ========================================= */
+@media (max-width: 768px) {
+    #create-project-modal.project-modal {
+        align-items: center;
+        justify-content: center;
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding: max(12px, env(safe-area-inset-top)) 12px
+                 max(12px, env(safe-area-inset-bottom));
+    }
+
+    #create-project-modal .project-modal-box {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 500px;
+        max-height: calc(100vh - 24px);
+        max-height: calc(
+            100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px
+        );
+        min-height: 0;
+        margin: auto 0;
+        padding: 24px 18px 18px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #create-project-modal #save-project-button {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        flex-shrink: 0;
+        margin-top: 16px;
+        margin-bottom: 0;
+        box-shadow: 0 -8px 18px rgba(17, 27, 47, .35);
+    }
+}
+
+/* END CUSTOMER MOBILE — CREATE PROJECT MODAL */
