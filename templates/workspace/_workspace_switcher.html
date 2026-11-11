@@ -1,0 +1,19 @@
+{% if workspace_switcher_items|length > 1 %}
+<form class="workspace-switcher"
+      method="post"
+      action="{% url 'workspace_switch' %}"
+      aria-label="تغییر محیط کاری">
+    {% csrf_token %}
+    {% for item in workspace_switcher_items %}
+    <button
+        type="submit"
+        name="membership_id"
+        value="{{ item.membership_id }}"
+        data-workspace="{{ item.workspace|default:'' }}"
+        class="workspace-switcher-option{% if item.membership_id == active_workspace_membership_id %} is-active{% endif %}"
+        {% if item.membership_id == active_workspace_membership_id %}aria-current="page"{% endif %}
+        title="{{ item.organization_name }}"
+    >{{ item.switcher_label }}</button>
+    {% endfor %}
+</form>
+{% endif %}

@@ -17,6 +17,7 @@ content="width=device-width, initial-scale=1.0">
 
 <link rel="stylesheet"
 href="{% static 'workspace/consultant/css/consultant.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
 
 </head>
@@ -131,6 +132,8 @@ Workspace مشاور
 
 
 
+            {% include "workspace/_workspace_switcher.html" %}
+
 <div class="user-box">
 
 <span>
@@ -144,6 +147,7 @@ Workspace مشاور
 
 
 </div>
+
 
 
 </header>

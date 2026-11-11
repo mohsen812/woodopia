@@ -55,6 +55,32 @@ def _render_active_workspace(request, membership):
 
     context = {}
 
+    # Shared workspace switcher context.
+    workspaces = get_user_workspaces(request.user)
+    workspace_counts = {}
+    for item in workspaces:
+        key = item.get("workspace")
+        workspace_counts[key] = workspace_counts.get(key, 0) + 1
+
+    workspace_labels = {
+        "customer": "مشتری",
+        "consultant": "مشاور",
+        "workshop": "کارگاه",
+        "designer": "طراح",
+    }
+
+    for item in workspaces:
+        key = item.get("workspace")
+        label = workspace_labels.get(key, key or "محیط کاری")
+        if workspace_counts.get(key, 0) > 1:
+            organization_name = item.get("organization_name")
+            if organization_name:
+                label = "{} · {}".format(label, organization_name)
+        item["switcher_label"] = label
+
+    context["workspace_switcher_items"] = workspaces
+    context["active_workspace_membership_id"] = membership.id
+
     if workspace.get("workspace") == "workshop":
         role = (
             membership.role_fk.name

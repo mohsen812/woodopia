@@ -14,6 +14,7 @@
 
 <link rel="stylesheet"
       href="{% static 'workspace/workshop/css/workshop.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
 
 </head>
@@ -186,7 +187,9 @@
             </div>
 
 
-            <div class="workshop-topbar-actions">
+                        {% include "workspace/_workspace_switcher.html" %}
+
+<div class="workshop-topbar-actions">
 
                 <div class="topbar-status">
                     <span class="status-dot"></span>
@@ -236,6 +239,7 @@
                 </div>
 
             </div>
+
 
         </header>
 
