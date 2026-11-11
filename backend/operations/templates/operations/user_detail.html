@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جزئیات کاربر | FEEMAAS Operations</title>
+<style>
+:root {
+    color-scheme:dark;
+    --bg:#080d18;--panel:rgba(17,27,46,.88);--line:rgba(143,173,211,.18);
+    --muted:#8fa2bd;--text:#edf4ff;--cyan:#42e8e0;--blue:#6995ff;
+    --green:#46e5a4;--amber:#ffc76b;--red:#ff7188;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px;background:
+radial-gradient(ellipse at 75% 0%,rgba(40,105,180,.18),transparent 42%),var(--bg);
+color:var(--text);font:13px Tahoma,Arial,sans-serif}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+.container{max-width:1120px;margin:auto}
+.header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:1.4px;margin-bottom:8px}
+h1{font-size:24px;margin:0}
+h2{font-size:15px;margin:0}
+.subtitle{color:var(--muted);line-height:1.9;margin-top:9px}
+.panel{padding:21px;margin-bottom:16px;border:1px solid var(--line);border-radius:16px;
+background:linear-gradient(145deg,rgba(19,31,51,.95),rgba(12,21,37,.92));
+box-shadow:0 18px 45px #00000020;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.item{padding:14px;border:1px solid var(--line);border-radius:11px;background:#0b1424;min-width:0}
+.label{color:var(--muted);font-size:11px;margin-bottom:8px}
+.value{font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--line);
+border-radius:8px;color:var(--muted);font-size:10px}
+.tag.good{color:var(--green);border-color:#46e5a44a}
+.tag.warn{color:var(--amber);border-color:#ffc76b4a}
+.tag.bad{color:var(--red);border-color:#ff71884a}
+.list{display:grid;gap:9px}
+.record{padding:14px;border:1px solid var(--line);border-radius:11px;background:#0b1424}
+.record-title{font-weight:bold;line-height:1.9;margin-bottom:6px;overflow-wrap:anywhere}
+.record-meta{color:var(--muted);font-size:11px;line-height:2;overflow-wrap:anywhere}
+.record-message{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:11px}
+.btn{display:inline-flex;justify-content:center;align-items:center;padding:10px 14px;border-radius:10px;
+border:1px solid var(--line);background:#111c2d;color:var(--text)}
+.btn:hover{border-color:var(--cyan);text-decoration:none;color:var(--cyan)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){body{padding:18px 12px}.header{align-items:flex-start;flex-direction:column}
+.grid{grid-template-columns:1fr}.panel{padding:16px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="container">
+<header class="header">
+    <div>
+        <div class="eyebrow">FEEMAAS / OPERATIONS CENTER</div>
+        <h1>جزئیات کاربر</h1>
+        <div class="subtitle">نمای یکپارچهٔ اطلاعات حساب، درخواست‌ها و عضویت‌های کاربر</div>
+    </div>
+    <a class="btn" href="{% url 'operations:dashboard' %}">بازگشت به داشبورد</a>
+</header>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>اطلاعات حساب</h2>
+        {% if viewed_user.is_active %}<span class="tag good">حساب فعال</span>{% else %}<span class="tag bad">حساب غیرفعال</span>{% endif %}
+    </div>
+    <div class="grid">
+        <div class="item"><div class="label">نام و نام خانوادگی</div><div class="value">{{ viewed_user.get_full_name|default:"ثبت نشده" }}</div></div>
+        <div class="item"><div class="label">نام کاربری</div><div class="value">{{ viewed_user.username }}</div></div>
+        <div class="item"><div class="label">شناسه کاربر</div><div class="value">#{{ viewed_user.pk }}</div></div>
+        <div class="item"><div class="label">ایمیل</div><div class="value">{% if viewed_user.email %}<a href="mailto:{{ viewed_user.email }}">{{ viewed_user.email }}</a>{% else %}ثبت نشده{% endif %}</div></div>
+        <div class="item"><div class="label">شماره تلفن</div><div class="value">{% if viewed_user.phone %}<a href="tel:{{ viewed_user.phone }}">{{ viewed_user.phone }}</a>{% else %}ثبت نشده{% endif %}</div></div>
+        <div class="item"><div class="label">تاریخ عضویت</div><div class="value">{{ viewed_user.date_joined|date:"Y/m/d H:i" }}</div></div>
+        <div class="item"><div class="label">تأیید ایمیل</div><div class="value">{% if viewed_user.is_email_verified %}<span class="tag good">تأیید شده</span>{% else %}<span class="tag warn">تأیید نشده</span>{% endif %}</div></div>
+        <div class="item"><div class="label">تأیید تلفن</div><div class="value">{% if viewed_user.is_phone_verified %}<span class="tag good">تأیید شده</span>{% else %}<span class="tag warn">تأیید نشده</span>{% endif %}</div></div>
+        <div class="item"><div class="label">آخرین ورود</div><div class="value">{{ viewed_user.last_login|date:"Y/m/d H:i"|default:"ثبت نشده" }}</div></div>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>درخواست‌های دسترسی</h2><span class="tag">{{ access_requests|length }} مورد</span></div>
+    <div class="list">
+    {% for item in access_requests %}
+        <article class="record">
+            <div class="record-title"><a href="{% url 'operations:access_request_detail' item.pk %}">{{ item.organization_name|default:item.get_requested_type_display }}</a></div>
+            <div class="record-meta">
+                شناسه: #{{ item.pk }} · نوع: {{ item.get_requested_type_display }} ·
+                تاریخ: {{ item.created_at|date:"Y/m/d H:i" }}
+                · وضعیت:
+                {% if item.status == "pending" %}<span class="tag warn">در انتظار</span>
+                {% elif item.status == "approved" %}<span class="tag good">تأییدشده</span>
+                {% else %}<span class="tag bad">ردشده</span>{% endif %}
+            </div>
+        </article>
+    {% empty %}<div class="empty">درخواستی برای دسترسی ثبت نشده است.</div>{% endfor %}
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>درخواست‌های سازمانی</h2><span class="tag">{{ organization_applications|length }} مورد</span></div>
+    <div class="list">
+    {% for item in organization_applications %}
+        <article class="record">
+            <div class="record-title">{{ item.organization_name|default:"بدون نام سازمان" }}</div>
+            <div class="record-meta">
+                نوع: {{ item.get_requested_type_display }} ·
+                تاریخ: {{ item.created_at|date:"Y/m/d H:i" }} ·
+                وضعیت: {{ item.get_status_display|default:item.status }}
+            </div>
+            {% if item.description %}<div class="record-message">{{ item.description }}</div>{% endif %}
+            {% if item.review_comment %}<div class="record-message">نظر بررسی‌کننده: {{ item.review_comment }}</div>{% endif %}
+        </article>
+    {% empty %}<div class="empty">درخواست سازمانی ثبت نشده است.</div>{% endfor %}
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>عضویت‌ها و محیط‌های کاری</h2><span class="tag">{{ memberships|length }} مورد</span></div>
+    <div class="list">
+    {% for membership in memberships %}
+        <article class="record">
+            <div class="record-title">{{ membership.organization.name }}</div>
+            <div class="record-meta">
+                نقش: {{ membership.get_role_display|default:membership.role }} ·
+                وضعیت: {{ membership.get_status_display|default:membership.status }} ·
+                تاریخ عضویت: {{ membership.joined_at|date:"Y/m/d H:i"|default:"—" }}
+            </div>
+        </article>
+    {% empty %}<div class="empty">عضویتی برای این کاربر ثبت نشده است.</div>{% endfor %}
+    </div>
+</section>
+</div>
+</body>
+</html>

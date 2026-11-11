@@ -1,0 +1,79 @@
+{% extends "operations/base.html" %}
+{% block title %}تاریخچه عملیات | عملیات{% endblock %}
+{% block page_heading %}تاریخچه فعالیت‌ها{% endblock %}
+{% block page_subtitle %}نمای یکپارچه رویدادهای پروژه، کارگاه، مناقصه و سازمان{% endblock %}
+{% block extra_head %}
+<style>
+.ops-activity-page .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.ops-activity-page .filters select{min-width:190px}
+.ops-activity-page .event-list{display:grid;gap:0}
+.ops-activity-page .event-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:14px;align-items:start;padding:15px 12px;border-bottom:1px solid var(--line)}
+.ops-activity-page .event-row:first-child{border-top:1px solid var(--line)}
+.ops-activity-page .event-kind{font-size:10px;color:var(--cyan);padding-top:3px}
+.ops-activity-page .event-title{font-size:12px;font-weight:700;line-height:1.8}
+.ops-activity-page .event-description{font-size:11px;color:#bdc9d9;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
+.ops-activity-page .event-detail{font-size:11px;color:var(--muted);line-height:1.8;margin-top:5px}
+.ops-activity-page .event-time{font-size:10px;color:var(--muted);white-space:nowrap;text-align:left}
+.ops-activity-page .pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:22px 0}
+.ops-activity-page .pagination a{color:var(--cyan);text-decoration:none}
+@media(max-width:650px){.ops-activity-page .event-row{grid-template-columns:1fr auto;gap:5px 10px}.ops-activity-page .event-kind{grid-column:1/-1}.ops-activity-page .event-time{grid-column:2;grid-row:2}.ops-activity-page .event-content{grid-column:1/-1;grid-row:3}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-content ops-activity-page">
+  <form method="get" class="filters">
+    <select class="input" name="kind">
+      <option value="">همه رویدادها</option>
+      <option value="project" {% if filter_kind == "project" %}selected{% endif %}>پروژه‌ها</option>
+      <option value="workshop" {% if filter_kind == "workshop" %}selected{% endif %}>کارگاه‌ها</option>
+      <option value="tender" {% if filter_kind == "tender" %}selected{% endif %}>مناقصه‌ها</option>
+      <option value="organization" {% if filter_kind == "organization" %}selected{% endif %}>سازمان‌ها</option>
+    </select>
+    <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+    <a class="btn" href="{% url 'operations:activity' %}">پاک‌کردن</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>رویدادها</h2>
+    <span class="tag">{{ total_count }} رویداد</span>
+  </div>
+
+  {% if items %}
+  <div class="event-list">
+    {% for event in items %}
+    <article class="event-row">
+      <div class="event-kind">
+        {% if event.kind == "project" %}پروژه
+        {% elif event.kind == "workshop" %}کارگاه
+        {% elif event.kind == "tender" %}مناقصه
+        {% elif event.kind == "organization" %}سازمان
+        {% else %}رویداد{% endif %}
+      </div>
+      <div class="event-content">
+        <div class="event-title">{{ event.title }}</div>
+        {% if event.description %}<div class="event-description">{{ event.description }}</div>{% endif %}
+        {% if event.detail %}<div class="event-detail">{{ event.detail }}</div>{% endif %}
+        <div class="event-detail">
+          عامل رویداد:
+          {% if event.actor %}
+            {% if event.actor.get_full_name %}{{ event.actor.get_full_name }}{% else %}{{ event.actor.username|default:event.actor }}{% endif %}
+          {% else %}سیستم{% endif %}
+        </div>
+      </div>
+      <time class="event-time">{{ event.created_at|date:"Y/m/d H:i" }}</time>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">رویدادی برای نمایش وجود ندارد.</div>
+  {% endif %}
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination">
+    {% if page_obj.has_previous %}<a href="?kind={{ filter_kind|urlencode }}&page={{ page_obj.previous_page_number }}">صفحه قبل</a>{% endif %}
+    <span class="tag">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?kind={{ filter_kind|urlencode }}&page={{ page_obj.next_page_number }}">صفحه بعد</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

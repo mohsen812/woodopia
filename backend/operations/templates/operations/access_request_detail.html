@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جزئیات درخواست دسترسی | FEEMAAS Operations</title>
+<style>
+:root {
+    color-scheme:dark;--bg:#080d18;--line:rgba(143,173,211,.18);
+    --muted:#8fa2bd;--text:#edf4ff;--cyan:#42e8e0;
+    --green:#46e5a4;--amber:#ffc76b;--red:#ff7188;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px;background:
+radial-gradient(ellipse at 75% 0%,rgba(40,105,180,.18),transparent 42%),var(--bg);
+color:var(--text);font:13px Tahoma,Arial,sans-serif}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+.container{max-width:900px;margin:auto}
+.header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:1.4px;margin-bottom:8px}
+h1{font-size:24px;margin:0}
+h2{font-size:15px;margin:0 0 17px}
+.subtitle{color:var(--muted);line-height:1.9;margin-top:9px}
+.panel{padding:22px;margin-bottom:16px;border:1px solid var(--line);border-radius:16px;
+background:linear-gradient(145deg,rgba(19,31,51,.95),rgba(12,21,37,.92));
+box-shadow:0 18px 45px #00000020;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.item{padding:14px;border:1px solid var(--line);border-radius:11px;background:#0b1424;min-width:0}
+.label{color:var(--muted);font-size:11px;margin-bottom:8px}
+.value{font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.full{grid-column:1/-1}
+.message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2}
+.tag{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);
+border-radius:8px;color:var(--muted);font-size:11px}
+.tag.good{color:var(--green);border-color:#46e5a44a}
+.tag.warn{color:var(--amber);border-color:#ffc76b4a}
+.tag.bad{color:var(--red);border-color:#ff71884a}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;justify-content:center;align-items:center;padding:11px 15px;
+border-radius:10px;border:1px solid var(--line);background:#111c2d;color:var(--text);
+font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-approve{background:#123638;border-color:#46e5a45c;color:var(--green)}
+.btn-reject{background:#351a29;border-color:#ff71885c;color:#ff9aaa}
+.btn-primary{background:#123638;border-color:#42e8e05c;color:var(--cyan)}
+form{display:inline}
+.help{color:var(--muted);font-size:11px;line-height:1.9;margin-top:12px}
+@media(max-width:560px){body{padding:18px 12px}.header{align-items:flex-start;flex-direction:column}
+.grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:16px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="container">
+<header class="header">
+    <div>
+        <div class="eyebrow">FEEMAAS / OPERATIONS CENTER</div>
+        <h1>جزئیات درخواست دسترسی #{{ item.pk }}</h1>
+        <div class="subtitle">بررسی اطلاعات متقاضی و تصمیم‌گیری دربارهٔ درخواست</div>
+    </div>
+    <a class="btn" href="{% url 'operations:dashboard' %}">بازگشت به داشبورد</a>
+</header>
+
+<section class="panel">
+    <h2>اطلاعات درخواست</h2>
+    <div class="grid">
+        <div class="item"><div class="label">نام سازمان / عنوان درخواست</div><div class="value">{{ item.organization_name|default:"ثبت نشده" }}</div></div>
+        <div class="item"><div class="label">شناسه درخواست</div><div class="value">#{{ item.pk }}</div></div>
+        <div class="item"><div class="label">نوع درخواست</div><div class="value">{{ item.get_requested_type_display }}</div></div>
+        <div class="item"><div class="label">وضعیت</div><div class="value">
+            {% if item.status == "pending" %}<span class="tag warn">در انتظار بررسی</span>
+            {% elif item.status == "approved" %}<span class="tag good">تأییدشده</span>
+            {% else %}<span class="tag bad">ردشده</span>{% endif %}
+        </div></div>
+        <div class="item"><div class="label">تاریخ ثبت</div><div class="value">{{ item.created_at|date:"Y/m/d H:i" }}</div></div>
+        <div class="item"><div class="label">آخرین بررسی</div><div class="value">{{ item.reviewed_at|date:"Y/m/d H:i"|default:"هنوز بررسی نشده" }}</div></div>
+        <div class="item full"><div class="label">توضیحات متقاضی</div><div class="value message">{{ item.message|default:"توضیحی ثبت نشده است." }}</div></div>
+        {% if item.social_profile %}
+        <div class="item full"><div class="label">پروفایل / شبکه اجتماعی</div><div class="value">
+            {{ item.get_social_network_display|default:"لینک" }} ·
+            <a href="{{ item.social_profile }}" target="_blank" rel="noopener noreferrer">مشاهده پروفایل</a>
+        </div></div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="panel">
+    <h2>اطلاعات متقاضی</h2>
+    <div class="grid">
+        <div class="item"><div class="label">نام و نام خانوادگی</div><div class="value">{{ item.user.get_full_name|default:"ثبت نشده" }}</div></div>
+        <div class="item"><div class="label">نام کاربری</div><div class="value"><a href="{% url 'operations:user_detail' item.user_id %}">{{ item.user.username }}</a></div></div>
+        <div class="item"><div class="label">ایمیل</div><div class="value">{% if item.user.email %}<a href="mailto:{{ item.user.email }}">{{ item.user.email }}</a>{% else %}ثبت نشده{% endif %}</div></div>
+        <div class="item"><div class="label">شماره تلفن</div><div class="value">{% if item.user.phone %}<a href="tel:{{ item.user.phone }}">{{ item.user.phone }}</a>{% else %}ثبت نشده{% endif %}</div></div>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" href="{% url 'operations:user_detail' item.user_id %}">مشاهدهٔ پروندهٔ کامل کاربر</a>
+    </div>
+</section>
+
+{% if item.reviewed_by or item.created_organization or item.created_membership %}
+<section class="panel">
+    <h2>نتیجهٔ بررسی</h2>
+    <div class="grid">
+        <div class="item"><div class="label">بررسی‌کننده</div><div class="value">{{ item.reviewed_by.username|default:"—" }}</div></div>
+        {% if item.created_organization %}
+        <div class="item"><div class="label">سازمان ایجادشده</div><div class="value">{{ item.created_organization.name }}</div></div>
+        {% endif %}
+        {% if item.created_membership %}
+        <div class="item"><div class="label">عضویت ایجادشده</div><div class="value">{{ item.created_membership.get_role_display|default:item.created_membership.role }}</div></div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if item.status == "pending" %}
+<section class="panel">
+    <h2>اقدام عملیاتی</h2>
+    <p class="subtitle">با تأیید درخواست، سازمان و عضویت مربوطه طبق گردش‌کار فعلی ایجاد می‌شود. رد درخواست نیز وضعیت آن را به ردشده تغییر می‌دهد.</p>
+    <div class="actions">
+        <form method="post" action="{% url 'operations:review_access_request' item.pk %}" onsubmit="return confirm('درخواست تأیید شود و سازمان و عضویت مربوطه ایجاد گردد؟')">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="approve">
+            <input type="hidden" name="return_to" value="detail">
+            <button class="btn btn-approve" type="submit">✓ تأیید و ایجاد دسترسی</button>
+        </form>
+        <form method="post" action="{% url 'operations:review_access_request' item.pk %}" onsubmit="return confirm('از رد این درخواست مطمئن هستید؟')">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reject">
+            <input type="hidden" name="return_to" value="detail">
+            <button class="btn btn-reject" type="submit">× رد درخواست</button>
+        </form>
+    </div>
+</section>
+{% else %}
+<section class="panel">
+    <h2>وضعیت بررسی</h2>
+    <p class="subtitle">این درخواست قبلاً بررسی شده است. امکان تغییر مجدد وضعیت از این صفحه وجود ندارد.</p>
+</section>
+{% endif %}
+</div>
+</body>
+</html>

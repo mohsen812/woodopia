@@ -1,0 +1,108 @@
+{% extends "operations/base.html" %}
+{% block title %}درخواست‌های سازمانی | عملیات{% endblock %}
+{% block page_heading %}درخواست‌های سازمانی{% endblock %}
+{% block page_subtitle %}مشاهده درخواست‌های ثبت یا تغییر اطلاعات سازمان‌ها{% endblock %}
+{% block extra_head %}
+<style>
+.ops-org-page .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.ops-org-page .filters input,.ops-org-page .filters select{min-width:150px;flex:1}
+.ops-org-page .card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ops-org-page .org-card{padding:17px;min-width:0;border:1px solid var(--line);border-radius:13px;background:rgba(12,23,39,.72)}
+.ops-org-page .card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ops-org-page .org-name{font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.ops-org-page .meta{font-size:11px;color:var(--muted);line-height:2;overflow-wrap:anywhere}
+.ops-org-page .description{font-size:12px;line-height:1.9;color:#bdc9d9;white-space:pre-wrap;margin-top:12px}
+.ops-org-page .review-box{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.ops-org-page .review-entry{font-size:11px;line-height:1.9;color:var(--muted);padding:7px 0;border-bottom:1px solid #ffffff0b}
+.ops-org-page .pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:22px 0}
+.ops-org-page .pagination a{color:var(--cyan);text-decoration:none}
+@media(max-width:900px){.ops-org-page .card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ops-org-page .card-grid{grid-template-columns:1fr}.ops-org-page .filters>*{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-content ops-org-page">
+  <form method="get" class="filters">
+    <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="جست‌وجوی نام سازمان یا متقاضی">
+    <select class="input" name="status">
+      <option value="">همه وضعیت‌ها</option>
+      <option value="pending" {% if filter_status == "pending" %}selected{% endif %}>در انتظار بررسی</option>
+      <option value="edit_required" {% if filter_status == "edit_required" %}selected{% endif %}>نیازمند اصلاح</option>
+      <option value="approved" {% if filter_status == "approved" %}selected{% endif %}>تأییدشده</option>
+      <option value="rejected" {% if filter_status == "rejected" %}selected{% endif %}>ردشده</option>
+    </select>
+    <select class="input" name="type">
+      <option value="">همه انواع سازمان</option>
+      <option value="customer" {% if filter_type == "customer" %}selected{% endif %}>مشتری</option>
+      <option value="workshop" {% if filter_type == "workshop" %}selected{% endif %}>کارگاه</option>
+      <option value="designer" {% if filter_type == "designer" %}selected{% endif %}>طراح</option>
+      <option value="company" {% if filter_type == "company" %}selected{% endif %}>شرکت</option>
+    </select>
+    <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+    <a class="btn" href="{% url 'operations:organization_requests' %}">پاک‌کردن</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>درخواست‌ها</h2>
+    <span class="tag">{{ total_count }} درخواست</span>
+  </div>
+
+  {% if items %}
+  <div class="card-grid">
+    {% for item in items %}
+    <article class="org-card">
+      <div class="card-top">
+        <div class="org-name">{{ item.organization_name|default:"بدون نام سازمان" }}</div>
+        <span class="status-chip">{{ item.get_status_display }}</span>
+      </div>
+      <div class="meta">
+        <div>نوع: {{ item.get_requested_type_display }}</div>
+        <div>متقاضی:
+          <a class="request-link" href="{% url 'operations:user_detail' item.applicant_id %}">
+            {% if item.applicant.get_full_name %}{{ item.applicant.get_full_name }}{% else %}{{ item.applicant.username }}{% endif %}
+          </a>
+        </div>
+        <div>ایمیل: {{ item.applicant.email|default:"ثبت نشده" }}</div>
+        <div>تلفن: {{ item.applicant.phone|default:"ثبت نشده" }}</div>
+        <div>ثبت: {{ item.created_at|date:"Y/m/d H:i" }}</div>
+      </div>
+      {% if item.description %}<div class="description">{{ item.description }}</div>{% endif %}
+      {% if item.review_comment %}
+      <div class="review-box">
+        <div class="meta">آخرین توضیح بررسی</div>
+        <div class="description">{{ item.review_comment }}</div>
+      </div>
+      {% endif %}
+      {% if item.reviewed_by %}
+      <div class="meta">بررسی‌کننده: {% if item.reviewed_by.get_full_name %}{{ item.reviewed_by.get_full_name }}{% else %}{{ item.reviewed_by.username }}{% endif %} · {{ item.reviewed_at|date:"Y/m/d H:i" }}</div>
+      {% endif %}
+      {% with logs=item.review_logs.all %}
+        {% if logs %}
+        <div class="review-box">
+          <div class="meta">سوابق بررسی</div>
+          {% for log in logs %}
+          <div class="review-entry">
+            {{ log.created_at|date:"Y/m/d H:i" }}
+            {% if log.actor %} · {{ log.actor }}{% endif %}
+            {% if log.comment %}<div>{{ log.comment }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">درخواست سازمانی با این مشخصات پیدا نشد.</div>
+  {% endif %}
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination">
+    {% if page_obj.has_previous %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&type={{ filter_type|urlencode }}&page={{ page_obj.previous_page_number }}">صفحه قبل</a>{% endif %}
+    <span class="tag">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&type={{ filter_type|urlencode }}&page={{ page_obj.next_page_number }}">صفحه بعد</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

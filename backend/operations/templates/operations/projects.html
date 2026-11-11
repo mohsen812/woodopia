@@ -1,0 +1,92 @@
+{% extends "operations/base.html" %}
+{% block title %}پروژه‌ها | عملیات{% endblock %}
+{% block page_heading %}مدیریت پروژه‌ها{% endblock %}
+{% block page_subtitle %}مشاهده وضعیت پروژه‌ها و مدیریت انتساب مشاور{% endblock %}
+{% block extra_head %}
+<style>
+.ops-projects-page .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.ops-projects-page .filters input,.ops-projects-page .filters select{min-width:160px;flex:1}
+.ops-projects-page .card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ops-projects-page .project-card{padding:16px;min-width:0;border:1px solid var(--line);border-radius:13px;background:rgba(12,23,39,.72)}
+.ops-projects-page .project-title{font-size:13px;font-weight:700;line-height:1.8;overflow-wrap:anywhere}
+.ops-projects-page .meta{font-size:11px;color:var(--muted);line-height:2;overflow-wrap:anywhere}
+.ops-projects-page .assignment{margin-top:12px;padding:10px;border-radius:9px;background:#ffffff08;font-size:11px;line-height:1.9}
+.ops-projects-page .reassign-form{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.ops-projects-page .reassign-form select{width:100%;margin:8px 0}
+.ops-projects-page .reassign-form button{width:100%}
+.ops-projects-page .pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:22px 0}
+.ops-projects-page .pagination a{color:var(--cyan);text-decoration:none}
+@media(max-width:1050px){.ops-projects-page .card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ops-projects-page .card-grid{grid-template-columns:1fr}.ops-projects-page .filters>*{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-content ops-projects-page">
+  <form method="get" class="filters">
+    <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="جست‌وجوی عنوان یا مشتری">
+    <select class="input" name="status">
+      <option value="">همه وضعیت‌ها</option>
+      {% for value,label in project_status_labels.items %}
+      <option value="{{ value }}" {% if filter_status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+    <a class="btn" href="{% url 'operations:projects' %}">پاک‌کردن</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>فهرست پروژه‌ها</h2>
+    <span class="tag">{{ total_count }} پروژه</span>
+  </div>
+
+  {% if items %}
+  <div class="card-grid">
+    {% for project in items %}
+    <article class="project-card">
+      <div class="project-title">{{ project.title }}</div>
+      <div class="meta">
+        <div>مشتری: {{ project.customer.name|default:"—" }}</div>
+        <div>وضعیت: <span class="status-chip">{{ project.get_status_display }}</span></div>
+        <div>آخرین تغییر: {{ project.updated_at|date:"Y/m/d H:i" }}</div>
+        {% if project.location %}<div>موقعیت: {{ project.location }}</div>{% endif %}
+      </div>
+      <div class="assignment">
+        <strong>مشاور فعلی</strong>
+        {% for assignment in project.active_consultant_assignments %}
+          <div>{% if assignment.membership.user.get_full_name %}{{ assignment.membership.user.get_full_name }}{% else %}{{ assignment.membership.user.username }}{% endif %}</div>
+          <div class="meta">{{ assignment.membership.organization.name }}</div>
+        {% empty %}
+          <div class="meta">هنوز مشاوری به پروژه منتسب نشده است.</div>
+        {% endfor %}
+      </div>
+      {% if available_consultant_memberships %}
+      <form class="reassign-form" method="post" action="{% url 'operations:reassign_consultant' project.pk %}" onsubmit="return confirm('انتساب مشاور این پروژه تغییر کند؟')">
+        {% csrf_token %}
+        <label for="consultant-{{ project.pk }}">انتساب یا تغییر مشاور</label>
+        <select class="input" id="consultant-{{ project.pk }}" name="membership_id" required>
+          <option value="">انتخاب مشاور</option>
+          {% for membership in available_consultant_memberships %}
+          <option value="{{ membership.pk }}" {% for assignment in project.active_consultant_assignments %}{% if assignment.membership_id == membership.pk %}selected{% endif %}{% endfor %}>
+            {% if membership.user.get_full_name %}{{ membership.user.get_full_name }}{% else %}{{ membership.user.username }}{% endif %} — {{ membership.organization.name }}
+          </option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">ثبت انتساب مشاور</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">پروژه‌ای با این مشخصات پیدا نشد.</div>
+  {% endif %}
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination">
+    {% if page_obj.has_previous %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&page={{ page_obj.previous_page_number }}">صفحه قبل</a>{% endif %}
+    <span class="tag">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&page={{ page_obj.next_page_number }}">صفحه بعد</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

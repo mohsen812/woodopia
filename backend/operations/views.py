@@ -3,6 +3,7 @@ from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
 from datetime import timedelta
 
@@ -21,7 +22,8 @@ from operations.models import (
     WorkshopStatusLog,
     TenderAvailabilityLog,
 )
-from projects.models import Project, ProjectAssignment
+from organizations.models import OrganizationReviewLog
+from projects.models import Project, ProjectAssignment, ProjectActivity
 from projects.services import reassign_project_consultant
 from django.contrib.auth import get_user_model
 
@@ -227,6 +229,296 @@ def operations_dashboard(request):
     return render(request, "operations/dashboard.html", context)
 
 
+def _operations_navigation_context():
+    """Accurate sidebar counters shared by Operations Center pages."""
+    return {
+        "nav_pending_access_count": AccessRequest.objects.filter(
+            status="pending"
+        ).count(),
+        "nav_pending_application_count": OrganizationApplication.objects.filter(
+            status__in=["pending", "edit_required"]
+        ).count(),
+        "nav_unassigned_project_count": Project.objects.filter(
+            status__in=["consulting", "tender", "production"]
+        ).exclude(
+            assignments__status="active"
+        ).distinct().count(),
+        "nav_workshop_count": Organization.objects.filter(
+            organization_type="workshop"
+        ).count(),
+    }
+
+
+def _operations_page_context(request, extra=None):
+    context = _operations_navigation_context()
+    context["operations_section"] = ""
+    if extra:
+        context.update(extra)
+    return context
+
+
+@login_required
+@require_GET
+def operations_access_requests(request):
+    _require_operations_access(request.user)
+
+    queryset = AccessRequest.objects.select_related(
+        "user", "reviewed_by", "created_organization", "created_membership"
+    ).order_by("-created_at")
+
+    status = request.GET.get("status", "").strip()
+    request_type = request.GET.get("type", "").strip()
+    search = request.GET.get("q", "").strip()
+
+    if status in {"pending", "approved", "rejected"}:
+        queryset = queryset.filter(status=status)
+    else:
+        status = ""
+
+    if request_type in {"workshop", "consultant", "designer"}:
+        queryset = queryset.filter(requested_type=request_type)
+    else:
+        request_type = ""
+
+    if search:
+        queryset = queryset.filter(
+            Q(user__email__icontains=search)
+            | Q(user__first_name__icontains=search)
+            | Q(user__last_name__icontains=search)
+            | Q(organization_name__icontains=search)
+        )
+
+    page_obj = Paginator(queryset, 20).get_page(request.GET.get("page"))
+    context = _operations_page_context(request, {
+        "operations_section": "access_requests",
+        "page_obj": page_obj,
+        "items": page_obj.object_list,
+        "filter_status": status,
+        "filter_type": request_type,
+        "search_query": search,
+        "total_count": queryset.count(),
+    })
+    return render(request, "operations/access_requests.html", context)
+
+
+@login_required
+@require_GET
+def operations_organization_requests(request):
+    _require_operations_access(request.user)
+
+    queryset = OrganizationApplication.objects.select_related(
+        "applicant", "reviewed_by"
+    ).prefetch_related(
+        "review_logs", "review_logs__reviewer"
+    ).order_by("-created_at")
+
+    status = request.GET.get("status", "").strip()
+    request_type = request.GET.get("type", "").strip()
+    search = request.GET.get("q", "").strip()
+
+    if status in {"pending", "edit_required", "approved", "rejected"}:
+        queryset = queryset.filter(status=status)
+    else:
+        status = ""
+
+    if request_type in {"customer", "workshop", "designer", "company"}:
+        queryset = queryset.filter(requested_type=request_type)
+    else:
+        request_type = ""
+
+    if search:
+        queryset = queryset.filter(
+            Q(applicant__email__icontains=search)
+            | Q(applicant__first_name__icontains=search)
+            | Q(applicant__last_name__icontains=search)
+            | Q(organization_name__icontains=search)
+        )
+
+    page_obj = Paginator(queryset, 20).get_page(request.GET.get("page"))
+    context = _operations_page_context(request, {
+        "operations_section": "organization_requests",
+        "page_obj": page_obj,
+        "items": page_obj.object_list,
+        "filter_status": status,
+        "filter_type": request_type,
+        "search_query": search,
+        "total_count": queryset.count(),
+    })
+    return render(request, "operations/organization_requests.html", context)
+
+
+@login_required
+@require_GET
+def operations_projects(request):
+    _require_operations_access(request.user)
+
+    queryset = Project.objects.select_related(
+        "customer", "created_by"
+    ).prefetch_related(
+        Prefetch(
+            "assignments",
+            queryset=ProjectAssignment.objects.filter(
+                status="active"
+            ).select_related(
+                "membership__user", "membership__organization", "assigned_by"
+            ),
+            to_attr="active_consultant_assignments",
+        )
+    ).order_by("-updated_at")
+
+    status = request.GET.get("status", "").strip()
+    search = request.GET.get("q", "").strip()
+
+    valid_statuses = {value for value, _label in Project.STATUS_CHOICES}
+    if status in valid_statuses:
+        queryset = queryset.filter(status=status)
+    else:
+        status = ""
+
+    if search:
+        queryset = queryset.filter(
+            Q(title__icontains=search)
+            | Q(customer__name__icontains=search)
+        )
+
+    page_obj = Paginator(queryset, 20).get_page(request.GET.get("page"))
+    available_consultant_memberships = Membership.objects.filter(
+        status="active",
+        role_fk__name="consultant",
+        organization__status="active",
+        user__is_active=True,
+    ).select_related(
+        "user", "organization", "role_fk"
+    ).order_by("organization__name", "user__username")
+
+    context = _operations_page_context(request, {
+        "operations_section": "projects",
+        "page_obj": page_obj,
+        "items": page_obj.object_list,
+        "filter_status": status,
+        "search_query": search,
+        "total_count": queryset.count(),
+        "project_status_labels": dict(Project.STATUS_CHOICES),
+        "available_consultant_memberships": available_consultant_memberships,
+    })
+    return render(request, "operations/projects.html", context)
+
+
+@login_required
+@require_GET
+def operations_workshops(request):
+    _require_operations_access(request.user)
+
+    queryset = Organization.objects.filter(
+        organization_type="workshop"
+    ).select_related("owner").order_by("name")
+
+    status = request.GET.get("status", "").strip()
+    search = request.GET.get("q", "").strip()
+
+    if status in {"pending", "active", "suspended", "rejected"}:
+        queryset = queryset.filter(status=status)
+    else:
+        status = ""
+
+    if search:
+        queryset = queryset.filter(
+            Q(name__icontains=search)
+            | Q(account_code__icontains=search)
+            | Q(owner__email__icontains=search)
+        )
+
+    page_obj = Paginator(queryset, 20).get_page(request.GET.get("page"))
+    context = _operations_page_context(request, {
+        "operations_section": "workshops",
+        "page_obj": page_obj,
+        "items": page_obj.object_list,
+        "filter_status": status,
+        "search_query": search,
+        "total_count": queryset.count(),
+    })
+    return render(request, "operations/workshops.html", context)
+
+
+@login_required
+@require_GET
+def operations_activity(request):
+    _require_operations_access(request.user)
+
+    kind = request.GET.get("kind", "").strip()
+    events = []
+
+    if kind in {"", "project"}:
+        for item in ProjectActivity.objects.select_related(
+            "project", "actor"
+        ).order_by("-created_at")[:60]:
+            events.append({
+                "kind": "project",
+                "created_at": item.created_at,
+                "actor": item.actor,
+                "title": item.get_event_type_display(),
+                "description": item.project.title,
+                "object": item.project,
+            })
+
+    if kind in {"", "workshop"}:
+        for item in WorkshopStatusLog.objects.filter(
+            organization__organization_type="workshop"
+        ).select_related(
+            "organization", "changed_by"
+        ).order_by("-created_at")[:60]:
+            events.append({
+                "kind": "workshop",
+                "created_at": item.created_at,
+                "actor": item.changed_by,
+                "title": "تغییر وضعیت کارگاه",
+                "description": item.organization.name,
+                "detail": item.reason,
+                "object": item.organization,
+            })
+
+    if kind in {"", "tender"}:
+        for item in TenderAvailabilityLog.objects.filter(
+            organization__organization_type="workshop"
+        ).select_related(
+            "organization", "changed_by"
+        ).order_by("-created_at")[:60]:
+            events.append({
+                "kind": "tender",
+                "created_at": item.created_at,
+                "actor": item.changed_by,
+                "title": "تغییر دسترس‌پذیری مناقصه",
+                "description": item.organization.name,
+                "object": item.organization,
+            })
+
+    if kind in {"", "organization"}:
+        for item in OrganizationReviewLog.objects.select_related(
+            "application", "application__applicant", "reviewer"
+        ).order_by("-created_at")[:60]:
+            events.append({
+                "kind": "organization",
+                "created_at": item.created_at,
+                "actor": item.reviewer,
+                "title": item.get_action_display(),
+                "description": item.application.organization_name,
+                "detail": item.comment,
+                "object": item.application,
+            })
+
+    events.sort(key=lambda event: event["created_at"], reverse=True)
+    page_obj = Paginator(events, 30).get_page(request.GET.get("page"))
+
+    context = _operations_page_context(request, {
+        "operations_section": "activity",
+        "page_obj": page_obj,
+        "items": page_obj.object_list,
+        "filter_kind": kind,
+        "total_count": len(events),
+    })
+    return render(request, "operations/activity.html", context)
+
+
 @login_required
 @require_GET
 def api_online_users(request):
@@ -271,6 +563,7 @@ def review_access_request(request, request_id):
     _require_operations_access(request.user)
 
     action = request.POST.get("action", "").strip()
+    return_to_detail = request.POST.get("return_to") == "detail"
 
     with transaction.atomic():
         access_request = get_object_or_404(
@@ -283,6 +576,11 @@ def review_access_request(request, request_id):
                 request,
                 "این درخواست قبلاً بررسی شده است؛ وضعیت آن تغییر نکرد.",
             )
+            if return_to_detail:
+                return redirect(
+                    "operations:access_request_detail",
+                    request_id=request_id,
+                )
             return redirect("operations:dashboard")
 
         if action == "approve":
@@ -304,6 +602,11 @@ def review_access_request(request, request_id):
         else:
             messages.error(request, "عملیات درخواستی معتبر نیست.")
 
+    if return_to_detail:
+        return redirect(
+            "operations:access_request_detail",
+            request_id=request_id,
+        )
     return redirect("operations:dashboard")
 
 
@@ -439,3 +742,51 @@ def change_workshop_tender_availability(request, organization_id):
         messages.success(request, "دریافت دعوت‌های جدید برای این کارگاه غیرفعال شد.")
 
     return redirect("operations:dashboard")
+
+
+@login_required
+@require_GET
+def user_detail(request, user_id):
+    _require_operations_access(request.user)
+
+    User = get_user_model()
+    viewed_user = get_object_or_404(User, pk=user_id)
+
+    access_requests = viewed_user.access_requests.select_related(
+        "reviewed_by", "created_organization", "created_membership"
+    ).order_by("-created_at")
+
+    organization_applications = viewed_user.organization_applications.select_related(
+        "reviewed_by",
+    ).order_by("-created_at")
+
+    memberships = Membership.objects.filter(
+        user=viewed_user,
+    ).select_related(
+        "organization", "role_fk"
+    ).order_by("-joined_at")
+
+    return render(request, "operations/user_detail.html", {
+        "viewed_user": viewed_user,
+        "access_requests": access_requests,
+        "organization_applications": organization_applications,
+        "memberships": memberships,
+    })
+
+
+@login_required
+@require_GET
+def access_request_detail(request, request_id):
+    _require_operations_access(request.user)
+
+    access_request = get_object_or_404(
+        AccessRequest.objects.select_related(
+            "user", "reviewed_by", "created_organization", "created_membership"
+        ),
+        pk=request_id,
+    )
+    return render(
+        request,
+        "operations/access_request_detail.html",
+        {"item": access_request},
+    )

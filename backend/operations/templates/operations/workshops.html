@@ -1,0 +1,100 @@
+{% extends "operations/base.html" %}
+{% block title %}کارگاه‌ها | عملیات{% endblock %}
+{% block page_heading %}مدیریت کارگاه‌ها{% endblock %}
+{% block page_subtitle %}وضعیت فعالیت و دریافت دعوت مناقصه کارگاه‌ها{% endblock %}
+{% block extra_head %}
+<style>
+.ops-workshops-page .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.ops-workshops-page .filters input,.ops-workshops-page .filters select{min-width:160px;flex:1}
+.ops-workshops-page .card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ops-workshops-page .workshop-card{padding:16px;min-width:0;border:1px solid var(--line);border-radius:13px;background:rgba(12,23,39,.72)}
+.ops-workshops-page .workshop-title{font-size:13px;font-weight:700;overflow-wrap:anywhere;line-height:1.8}
+.ops-workshops-page .meta{font-size:11px;color:var(--muted);line-height:2;overflow-wrap:anywhere}
+.ops-workshops-page .management-form{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.ops-workshops-page .management-form select,.ops-workshops-page .management-form textarea{width:100%;margin:7px 0}
+.ops-workshops-page .management-form button{width:100%}
+.ops-workshops-page .pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:22px 0}
+.ops-workshops-page .pagination a{color:var(--cyan);text-decoration:none}
+@media(max-width:1050px){.ops-workshops-page .card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ops-workshops-page .card-grid{grid-template-columns:1fr}.ops-workshops-page .filters>*{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-content ops-workshops-page">
+  <form method="get" class="filters">
+    <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="جست‌وجوی نام، کد یا ایمیل مالک">
+    <select class="input" name="status">
+      <option value="">همه وضعیت‌ها</option>
+      <option value="pending" {% if filter_status == "pending" %}selected{% endif %}>در انتظار بررسی</option>
+      <option value="active" {% if filter_status == "active" %}selected{% endif %}>فعال</option>
+      <option value="suspended" {% if filter_status == "suspended" %}selected{% endif %}>تعلیق‌شده</option>
+      <option value="rejected" {% if filter_status == "rejected" %}selected{% endif %}>ردشده</option>
+    </select>
+    <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+    <a class="btn" href="{% url 'operations:workshops' %}">پاک‌کردن</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>فهرست کارگاه‌ها</h2>
+    <span class="tag">{{ total_count }} کارگاه</span>
+  </div>
+
+  {% if items %}
+  <div class="card-grid">
+    {% for workshop in items %}
+    <article class="workshop-card">
+      <div class="workshop-title">{{ workshop.name }}</div>
+      <div class="meta">
+        <div>کد حساب: {{ workshop.account_code|default:"—" }}</div>
+        <div>وضعیت: <span class="status-chip">{{ workshop.get_status_display }}</span></div>
+        <div>نوع شخصیت: {{ workshop.get_legal_type_display|default:"—" }}</div>
+        <div>مالک: {% if workshop.owner.get_full_name %}{{ workshop.owner.get_full_name }}{% else %}{{ workshop.owner.username }}{% endif %}</div>
+        <div>ایمیل مالک: {{ workshop.owner.email|default:"ثبت نشده" }}</div>
+        <div>تلفن مالک: {{ workshop.owner.phone|default:"ثبت نشده" }}</div>
+        <div>ثبت: {{ workshop.created_at|date:"Y/m/d H:i" }}</div>
+        <div>دریافت دعوت مناقصه:
+          {% if workshop.is_tender_available %}فعال{% else %}غیرفعال{% endif %}
+        </div>
+      </div>
+
+      {% if workshop.status == "active" or workshop.status == "suspended" %}
+      <form class="management-form" method="post" action="{% url 'operations:change_workshop_status' workshop.pk %}" onsubmit="return confirm('وضعیت فعالیت کارگاه تغییر کند؟')">
+        {% csrf_token %}
+        <label>تغییر وضعیت فعالیت</label>
+        <select class="input" name="status" required>
+          {% if workshop.status == "active" %}
+          <option value="suspended">تعلیق کارگاه</option>
+          {% else %}
+          <option value="active">فعال‌سازی کارگاه</option>
+          {% endif %}
+        </select>
+        <textarea class="input" name="reason" rows="2" maxlength="500" required placeholder="دلیل تغییر وضعیت (اجباری)"></textarea>
+        <button class="btn btn-sm btn-primary" type="submit">ثبت تغییر وضعیت</button>
+      </form>
+      {% endif %}
+
+      <form class="management-form" method="post" action="{% url 'operations:change_workshop_tender_availability' workshop.pk %}" onsubmit="return confirm('تنظیم دریافت دعوت مناقصه ذخیره شود؟')">
+        {% csrf_token %}
+        <label>دریافت دعوت مناقصه</label>
+        <select class="input" name="is_tender_available" required>
+          <option value="true" {% if workshop.is_tender_available %}selected{% endif %}>فعال</option>
+          <option value="false" {% if not workshop.is_tender_available %}selected{% endif %}>غیرفعال</option>
+        </select>
+        <button class="btn btn-sm" type="submit">ذخیره تنظیم</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">کارگاهی با این مشخصات پیدا نشد.</div>
+  {% endif %}
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination">
+    {% if page_obj.has_previous %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&page={{ page_obj.previous_page_number }}">صفحه قبل</a>{% endif %}
+    <span class="tag">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&page={{ page_obj.next_page_number }}">صفحه بعد</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -200,6 +200,117 @@ class AccessRequestReviewEndpointTests(TestCase):
         self.assertEqual(Organization.objects.count(), 0)
         self.assertEqual(Membership.objects.count(), 0)
 
+
+    def test_operations_user_can_open_user_and_access_request_details(self):
+        self.client.force_login(self.operations_user)
+
+        user_response = self.client.get(
+            reverse("operations:user_detail", args=[self.applicant.pk])
+        )
+        request_response = self.client.get(
+            reverse(
+                "operations:access_request_detail",
+                args=[self.access_request.pk],
+            )
+        )
+
+        self.assertEqual(user_response.status_code, 200)
+        self.assertEqual(request_response.status_code, 200)
+        self.assertContains(user_response, self.applicant.email)
+        self.assertContains(user_response, self.access_request.organization_name)
+        self.assertContains(request_response, self.applicant.email)
+        self.assertContains(request_response, self.access_request.organization_name)
+
+    def test_normal_user_cannot_open_user_or_access_request_details(self):
+        self.client.force_login(self.normal_user)
+
+        user_response = self.client.get(
+            reverse("operations:user_detail", args=[self.applicant.pk])
+        )
+        request_response = self.client.get(
+            reverse(
+                "operations:access_request_detail",
+                args=[self.access_request.pk],
+            )
+        )
+
+        self.assertEqual(user_response.status_code, 403)
+        self.assertEqual(request_response.status_code, 403)
+
+    def test_anonymous_user_is_redirected_from_both_detail_pages(self):
+        user_response = self.client.get(
+            reverse("operations:user_detail", args=[self.applicant.pk])
+        )
+        request_response = self.client.get(
+            reverse(
+                "operations:access_request_detail",
+                args=[self.access_request.pk],
+            )
+        )
+
+        self.assertEqual(user_response.status_code, 302)
+        self.assertIn("/accounts/login/", user_response.url)
+        self.assertEqual(request_response.status_code, 302)
+        self.assertIn("/accounts/login/", request_response.url)
+
+    def test_reject_from_detail_returns_to_access_request_detail(self):
+        self.client.force_login(self.operations_user)
+
+        response = self.client.post(
+            self.review_url(),
+            {
+                "action": "reject",
+                "return_to": "detail",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "operations:access_request_detail",
+                args=[self.access_request.pk],
+            ),
+        )
+        self.access_request.refresh_from_db()
+        self.assertEqual(self.access_request.status, "rejected")
+
+    def test_approve_from_detail_returns_to_access_request_detail(self):
+        self.client.force_login(self.operations_user)
+
+        response = self.client.post(
+            self.review_url(),
+            {
+                "action": "approve",
+                "return_to": "detail",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "operations:access_request_detail",
+                args=[self.access_request.pk],
+            ),
+        )
+        self.access_request.refresh_from_db()
+        self.assertEqual(self.access_request.status, "approved")
+
+    def test_untrusted_return_to_value_does_not_change_dashboard_redirect(self):
+        self.client.force_login(self.operations_user)
+
+        response = self.client.post(
+            self.review_url(),
+            {
+                "action": "reject",
+                "return_to": "https://example.com",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("operations:dashboard"),
+        )
+
 class WorkshopStatusManagementTests(TestCase):
     @classmethod
     def setUpTestData(cls):

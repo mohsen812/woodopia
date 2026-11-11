@@ -1,0 +1,108 @@
+{% extends "operations/base.html" %}
+{% block title %}درخواست‌های دسترسی | عملیات{% endblock %}
+{% block page_heading %}درخواست‌های دسترسی{% endblock %}
+{% block page_subtitle %}بررسی و مدیریت درخواست ورود به محیط‌های کاری{% endblock %}
+{% block extra_head %}
+<style>
+.ops-access-page .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.ops-access-page .filters input,.ops-access-page .filters select{min-width:150px;flex:1}
+.ops-access-page .card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ops-access-page .request-card{min-width:0;padding:17px;border:1px solid var(--line);border-radius:13px;background:rgba(12,23,39,.72)}
+.ops-access-page .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ops-access-page .request-name{font-size:13px;font-weight:700;line-height:1.8}
+.ops-access-page .request-meta{font-size:11px;color:var(--muted);line-height:2;overflow-wrap:anywhere}
+.ops-access-page .request-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;margin:12px 0;color:#bdc9d9;font-size:12px}
+.ops-access-page .request-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.ops-access-page .request-links a{color:var(--cyan);font-size:11px;text-decoration:none}
+.ops-access-page .request-links a:hover{text-decoration:underline}
+.ops-access-page .request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ops-access-page .request-actions form{display:inline}
+.ops-access-page .request-actions button{cursor:pointer}
+.ops-access-page .pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:22px 0}
+.ops-access-page .pagination a{color:var(--cyan);text-decoration:none}
+@media(max-width:900px){.ops-access-page .card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ops-access-page .card-grid{grid-template-columns:1fr}.ops-access-page .filters>*{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-content ops-access-page">
+  <form method="get" class="filters">
+    <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="جست‌وجوی نام، ایمیل یا سازمان">
+    <select class="input" name="status">
+      <option value="">همه وضعیت‌ها</option>
+      <option value="pending" {% if filter_status == "pending" %}selected{% endif %}>در انتظار بررسی</option>
+      <option value="approved" {% if filter_status == "approved" %}selected{% endif %}>تأییدشده</option>
+      <option value="rejected" {% if filter_status == "rejected" %}selected{% endif %}>ردشده</option>
+    </select>
+    <select class="input" name="type">
+      <option value="">همه انواع درخواست</option>
+      <option value="workshop" {% if filter_type == "workshop" %}selected{% endif %}>کارگاه</option>
+      <option value="consultant" {% if filter_type == "consultant" %}selected{% endif %}>مشاور</option>
+      <option value="designer" {% if filter_type == "designer" %}selected{% endif %}>طراح</option>
+    </select>
+    <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+    <a class="btn" href="{% url 'operations:access_requests' %}">پاک‌کردن</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>فهرست درخواست‌ها</h2>
+    <span class="tag">{{ total_count }} درخواست</span>
+  </div>
+
+  {% if items %}
+  <div class="card-grid">
+    {% for item in items %}
+    <article class="request-card">
+      <div class="card-top">
+        <div>
+          <div class="request-name">
+            {% if item.user.get_full_name %}{{ item.user.get_full_name }}{% else %}{{ item.user.username }}{% endif %}
+          </div>
+          <div class="request-meta">{{ item.get_requested_type_display }} · {{ item.created_at|date:"Y/m/d H:i" }}</div>
+        </div>
+        <span class="status-chip">{{ item.get_status_display }}</span>
+      </div>
+      <div class="request-meta">
+        <div>ایمیل: <a class="request-link" href="mailto:{{ item.user.email }}">{{ item.user.email|default:"ثبت نشده" }}</a></div>
+        <div>تلفن: {{ item.user.phone|default:"ثبت نشده" }}</div>
+        <div>نام سازمان: {{ item.organization_name|default:"—" }}</div>
+        {% if item.social_network %}<div>شبکه اجتماعی: {{ item.social_network }}</div>{% endif %}
+        {% if item.social_profile %}<div>نشانی پروفایل: {{ item.social_profile }}</div>{% endif %}
+      </div>
+      {% if item.message %}<div class="request-message">{{ item.message }}</div>{% endif %}
+      <div class="request-links">
+        <a href="{% url 'operations:access_request_detail' item.pk %}">جزئیات درخواست</a>
+        <a href="{% url 'operations:user_detail' item.user_id %}">مشاهده حساب کاربر</a>
+      </div>
+      {% if item.status == "pending" %}
+      <div class="request-actions">
+        <form method="post" action="{% url 'operations:review_access_request' item.pk %}" onsubmit="return confirm('درخواست دسترسی تأیید شود؟')">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="approve">
+          <input type="hidden" name="return_to" value="detail">
+          <button class="btn btn-sm btn-approve" type="submit">تأیید درخواست</button>
+        </form>
+        <form method="post" action="{% url 'operations:review_access_request' item.pk %}" onsubmit="return confirm('درخواست دسترسی رد شود؟')">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reject">
+          <input type="hidden" name="return_to" value="detail">
+          <button class="btn btn-sm btn-reject" type="submit">رد درخواست</button>
+        </form>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">درخواستی با این مشخصات پیدا نشد.</div>
+  {% endif %}
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination">
+    {% if page_obj.has_previous %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&type={{ filter_type|urlencode }}&page={{ page_obj.previous_page_number }}">صفحه قبل</a>{% endif %}
+    <span class="tag">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?q={{ search_query|urlencode }}&status={{ filter_status|urlencode }}&type={{ filter_type|urlencode }}&page={{ page_obj.next_page_number }}">صفحه بعد</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
