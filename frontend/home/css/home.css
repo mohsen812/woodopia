@@ -184,6 +184,39 @@ img {
 }
 
 
+/* Subtle release marker beside the brand. */
+.brand-beta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-inline-start: 2px;
+    padding: 5px 8px;
+    border: 1px solid rgba(128, 185, 75, .28);
+    border-radius: 999px;
+    background: rgba(128, 185, 75, .08);
+    color: var(--text-secondary, var(--text-muted));
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+.brand-beta i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 7px var(--lime);
+}
+
+@media (max-width: 600px) {
+    .brand-beta {
+        gap: 4px;
+        padding: 4px 6px;
+        font-size: 7px;
+    }
+}
+
 /* NAV */
 
 .main-nav {
@@ -1278,136 +1311,119 @@ img {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 34px 30px;
+    gap: 9px;
+    padding: 38px 24px 30px;
     border: 1px solid var(--border);
-    border-radius: 24px;
-    background: var(--bg);
+    border-radius: 26px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(92, 190, 190, .07), transparent 65%),
+        var(--bg);
     position: relative;
+    isolation: isolate;
 }
 
 .process-item {
     --step-color: var(--cyan);
 
     display: flex;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    min-width: 80px;
+    justify-content: center;
+    gap: 5px;
+    min-width: 100px;
+    min-height: 112px;
     position: relative;
     z-index: 1;
-    padding: 5px 7px 9px;
-    border-radius: 14px;
-    background: transparent;
-    animation: process-step-glow 12s ease-in-out infinite both;
+    padding: 9px 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--step-color) 22%, var(--border));
+    border-radius: 17px;
+    background: color-mix(in srgb, var(--step-color) 6%, var(--bg));
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--step-color) 7%, transparent);
+    animation: process-step-glow 16s ease-in-out infinite both;
+    scroll-snap-align: center;
 }
 
-.process-item:nth-child(3) {
-    --step-color: var(--purple);
-}
-
-.process-item:nth-child(5) {
-    --step-color: var(--orange);
-}
-
-.process-item:nth-child(7) {
-    --step-color: var(--lime);
-}
-
-.process-item:nth-child(9) {
-    --step-color: var(--cyan);
-}
-
-.process-item:nth-child(11) {
-    --step-color: var(--purple);
-}
+.process-item:nth-child(1)  { --step-color: #28b8c7; }
+.process-item:nth-child(3)  { --step-color: #8b75df; }
+.process-item:nth-child(5)  { --step-color: #d49a43; }
+.process-item:nth-child(7)  { --step-color: #80b94b; }
+.process-item:nth-child(9)  { --step-color: #4d91d5; }
+.process-item:nth-child(11) { --step-color: #d47aa9; }
+.process-item:nth-child(13) { --step-color: #48a98d; }
+.process-item:nth-child(15) { --step-color: #c28b48; }
 
 .process-number {
     position: absolute;
-    top: -20px;
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--text);
+    top: -21px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    color: var(--step-color);
     transition: color .3s ease;
 }
 
 .process-icon {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     display: grid;
     place-items: center;
-    border-radius: 16px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    box-shadow: 0 8px 20px rgba(0,0,0,.05);
-    font-size: 19px;
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--step-color) 10%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--step-color) 48%, var(--border));
+    box-shadow:
+        0 5px 16px color-mix(in srgb, var(--step-color) 17%, transparent),
+        inset 0 1px 0 rgba(255,255,255,.35);
+    font-size: 20px;
     color: var(--step-color);
-    border-color: color-mix(in srgb, var(--step-color) 45%, var(--border));
-    box-shadow: 0 5px 16px color-mix(in srgb, var(--step-color) 16%, transparent);
-    transition: color .3s ease, border-color .3s ease;
-}
-
-.process-item:nth-child(1) .process-icon {
-    color: var(--cyan);
-}
-
-.process-item:nth-child(3) .process-icon {
-    color: var(--purple);
-}
-
-.process-item:nth-child(5) .process-icon {
-    color: var(--orange);
-}
-
-.process-item:nth-child(7) .process-icon {
-    color: var(--lime);
+    transition: transform .3s ease, box-shadow .3s ease;
 }
 
 .process-item strong {
     font-size: 9px;
-    letter-spacing: .1em;
+    letter-spacing: .07em;
     color: var(--text);
-    font-weight: 700;
-    transition: color .3s ease;
+    font-weight: 800;
+    white-space: nowrap;
 }
 
 .process-item small {
+    max-width: 100%;
     font-size: 9px;
     color: var(--text-secondary, var(--text-muted));
-    font-weight: 500;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-/* Soft pulse underneath the active stage. */
 .process-item::after {
     content: "";
     position: absolute;
-    width: 38px;
+    width: 42px;
     height: 5px;
     left: 50%;
-    bottom: 0;
+    bottom: 3px;
     border-radius: 50%;
     background: var(--step-color);
-    filter: blur(7px);
+    filter: blur(8px);
     opacity: 0;
     transform: translateX(-50%) scale(.65);
     pointer-events: none;
-    animation: process-underlight 12s ease-in-out infinite both;
+    animation: process-underlight 16s ease-in-out infinite both;
 }
 
 .process-connector {
     --transfer-color: var(--cyan);
 
-    flex: 1;
-    transform: translateY(-14px);
+    flex: 1 0 13px;
+    transform: translateY(-12px);
     height: 2px;
-    min-width: 12px;
+    min-width: 13px;
     position: relative;
     z-index: 0;
     border-radius: 2px;
-    background: var(--border);
+    background: color-mix(in srgb, var(--transfer-color) 30%, var(--border));
 }
 
-/* The moving electronic light travels toward the next stage. */
 .process-connector::after {
     content: "";
     position: absolute;
@@ -1424,144 +1440,107 @@ img {
         0 0 18px var(--transfer-color);
     opacity: 0;
     transform: translateY(-50%);
-    animation: process-energy-transfer 12s ease-in-out infinite both;
+    animation: process-energy-transfer 16s ease-in-out infinite both;
 }
 
-.process-connector:nth-child(2) {
-    --transfer-color: var(--cyan);
-}
+.process-connector:nth-child(2)  { --transfer-color: #28b8c7; }
+.process-connector:nth-child(4)  { --transfer-color: #8b75df; }
+.process-connector:nth-child(6)  { --transfer-color: #d49a43; }
+.process-connector:nth-child(8)  { --transfer-color: #80b94b; }
+.process-connector:nth-child(10) { --transfer-color: #4d91d5; }
+.process-connector:nth-child(12) { --transfer-color: #d47aa9; }
+.process-connector:nth-child(14) { --transfer-color: #48a98d; }
 
-.process-connector:nth-child(4) {
-    --transfer-color: var(--purple);
-}
+.process-item:nth-child(1), .process-item:nth-child(1)::after   { animation-delay: 0s; }
+.process-item:nth-child(3), .process-item:nth-child(3)::after   { animation-delay: 2s; }
+.process-item:nth-child(5), .process-item:nth-child(5)::after   { animation-delay: 4s; }
+.process-item:nth-child(7), .process-item:nth-child(7)::after   { animation-delay: 6s; }
+.process-item:nth-child(9), .process-item:nth-child(9)::after   { animation-delay: 8s; }
+.process-item:nth-child(11), .process-item:nth-child(11)::after { animation-delay: 10s; }
+.process-item:nth-child(13), .process-item:nth-child(13)::after { animation-delay: 12s; }
+.process-item:nth-child(15), .process-item:nth-child(15)::after { animation-delay: 14s; }
 
-.process-connector:nth-child(6) {
-    --transfer-color: var(--orange);
-}
-
-.process-connector:nth-child(8) {
-    --transfer-color: var(--lime);
-}
-
-.process-connector:nth-child(10) {
-    --transfer-color: var(--cyan);
-}
-
-/* Six stages: two seconds per stage. */
-.process-item:nth-child(1),
-.process-item:nth-child(1)::after {
-    animation-delay: 0s;
-}
-
-.process-item:nth-child(3),
-.process-item:nth-child(3)::after {
-    animation-delay: 2s;
-}
-
-.process-item:nth-child(5),
-.process-item:nth-child(5)::after {
-    animation-delay: 4s;
-}
-
-.process-item:nth-child(7),
-.process-item:nth-child(7)::after {
-    animation-delay: 6s;
-}
-
-.process-item:nth-child(9),
-.process-item:nth-child(9)::after {
-    animation-delay: 8s;
-}
-
-.process-item:nth-child(11),
-.process-item:nth-child(11)::after {
-    animation-delay: 10s;
-}
-
-/* Each transfer starts with its source stage and reaches the next stage. */
-.process-connector:nth-child(2)::after {
-    animation-delay: 0s;
-}
-
-.process-connector:nth-child(4)::after {
-    animation-delay: 2s;
-}
-
-.process-connector:nth-child(6)::after {
-    animation-delay: 4s;
-}
-
-.process-connector:nth-child(8)::after {
-    animation-delay: 6s;
-}
-
-.process-connector:nth-child(10)::after {
-    animation-delay: 8s;
-}
+.process-connector:nth-child(2)::after  { animation-delay: 0s; }
+.process-connector:nth-child(4)::after  { animation-delay: 2s; }
+.process-connector:nth-child(6)::after  { animation-delay: 4s; }
+.process-connector:nth-child(8)::after  { animation-delay: 6s; }
+.process-connector:nth-child(10)::after { animation-delay: 8s; }
+.process-connector:nth-child(12)::after { animation-delay: 10s; }
+.process-connector:nth-child(14)::after { animation-delay: 12s; }
 
 @keyframes process-step-glow {
-    0%, 16.66% {
-        background: color-mix(in srgb, var(--step-color) 10%, transparent);
+    0%, 12.5% {
+        background: color-mix(in srgb, var(--step-color) 17%, var(--bg));
+        border-color: color-mix(in srgb, var(--step-color) 65%, var(--border));
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--step-color) 17%, transparent);
         transform: translateY(-3px);
     }
-
-    18%, 100% {
-        background: transparent;
+    14%, 100% {
+        background: color-mix(in srgb, var(--step-color) 6%, var(--bg));
+        border-color: color-mix(in srgb, var(--step-color) 22%, var(--border));
+        box-shadow: 0 5px 16px color-mix(in srgb, var(--step-color) 7%, transparent);
         transform: translateY(0);
     }
 }
 
 @keyframes process-underlight {
-    0%, 16.66% {
+    0%, 12.5% {
         opacity: .9;
         transform: translateX(-50%) scale(1.15);
     }
-
-    18%, 100% {
+    14%, 100% {
         opacity: 0;
         transform: translateX(-50%) scale(.55);
     }
 }
 
 @keyframes process-energy-transfer {
-    0% {
-        right: 0;
-        opacity: 0;
-    }
-
-    2% {
-        opacity: 1;
-    }
-
-    14% {
-        right: calc(100% - 7px);
-        opacity: 1;
-    }
-
-    16.66% {
-        right: calc(100% - 7px);
-        opacity: 0;
-    }
-
-    100% {
-        right: 0;
-        opacity: 0;
-    }
+    0% { right: 0; opacity: 0; }
+    2% { opacity: 1; }
+    12% { right: calc(100% - 7px); opacity: 1; }
+    14% { right: calc(100% - 7px); opacity: 0; }
+    100% { right: 0; opacity: 0; }
 }
 
-/* Mobile keeps the existing horizontal scrolling behavior. */
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
     .process {
-        overflow-x: auto;
         justify-content: flex-start;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
     }
 
     .process-connector {
-        min-width: 35px;
+        flex-basis: 28px;
+        min-width: 28px;
     }
 
     .process-item {
         flex-shrink: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .process-wrapper {
+        margin-top: 75px;
+    }
+
+    .process {
+        gap: 8px;
+        padding: 34px 16px 24px;
+        border-radius: 20px;
+    }
+
+    .process-item {
+        min-width: 112px;
+        min-height: 108px;
+    }
+
+    .process-connector {
+        flex-basis: 24px;
+        min-width: 24px;
     }
 }
 
@@ -2620,6 +2599,25 @@ img {
     font-size: 9px;
 }
 
+
+/* Independent maker signature below the footer. */
+.footer-signature {
+    padding: 16px 24px 19px;
+    border-top: 1px solid rgba(255,255,255,.07);
+    background: #101212;
+    color: rgba(255,255,255,.43);
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.9;
+    letter-spacing: .01em;
+}
+
+@media (max-width: 600px) {
+    .footer-signature {
+        padding: 14px 20px 17px;
+        font-size: 9px;
+    }
+}
 
 /* =========================================================
    RESPONSIVE
