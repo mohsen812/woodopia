@@ -1,0 +1,355 @@
+/* FEENET - Centered workspace identity card */
+.workspace-account-card {
+    direction: rtl;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    margin: 18px 0 13px;
+    padding: 20px 14px 17px;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid rgba(119, 160, 208, .20);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(103, 232, 249, .15), transparent 48%),
+        linear-gradient(155deg, rgba(25, 39, 67, .98), rgba(12, 22, 41, .99));
+    color: #edf4ff;
+    text-decoration: none;
+    box-shadow: 0 9px 25px rgba(0, 0, 0, .16),
+                inset 0 1px 0 rgba(255,255,255,.045);
+    transition: border-color .2s ease, background .2s ease,
+                box-shadow .2s ease, transform .2s ease;
+    cursor: pointer;
+}
+
+.workspace-account-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, #818cf8, #67e8f9, #34d399);
+    opacity: .9;
+    pointer-events: none;
+}
+
+.workspace-account-card:hover {
+    border-color: rgba(103, 232, 249, .48);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(103, 232, 249, .19), transparent 50%),
+        linear-gradient(155deg, rgba(29, 48, 79, .99), rgba(13, 27, 49, .99));
+    transform: translateY(-2px);
+    box-shadow: 0 13px 28px rgba(0, 0, 0, .22),
+                inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.workspace-account-card:focus-within {
+    border-color: rgba(103, 232, 249, .55);
+}
+
+.workspace-account-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    border-radius: inherit;
+    color: inherit;
+    text-decoration: none;
+}
+
+.workspace-account-link:focus-visible {
+    outline: 2px solid #67e8f9;
+    outline-offset: -4px;
+}
+
+.workspace-account-avatar-shell {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 0 0 76px;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    border: 1px solid rgba(129, 140, 248, .52);
+    border-radius: 23px;
+    background: linear-gradient(145deg, rgba(129, 140, 248, .24), rgba(103, 232, 249, .12));
+    box-shadow: 0 7px 20px rgba(0, 0, 0, .22),
+                inset 0 1px 0 rgba(255,255,255,.09);
+    pointer-events: none;
+}
+
+.workspace-account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #818cf8, #22b8cf);
+    color: #fff;
+    font-size: 27px;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(34, 184, 207, .22);
+}
+
+.workspace-account-avatar-image {
+    display: block;
+    object-fit: cover;
+    object-position: center;
+}
+
+.workspace-account-status {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid #14213a;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 9px rgba(52, 211, 153, .38);
+}
+
+.workspace-avatar-form {
+    position: absolute;
+    inset: 0;
+    display: block;
+    min-width: 0;
+    pointer-events: none;
+}
+
+.workspace-avatar-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.workspace-avatar-camera {
+    position: absolute;
+    left: -6px;
+    bottom: -6px;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid #17243d;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #22c5d6, #4388df);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform .18s ease, filter .18s ease;
+}
+
+.workspace-avatar-camera:hover {
+    transform: scale(1.08);
+    filter: brightness(1.12);
+}
+
+.workspace-avatar-input:focus-visible + .workspace-avatar-camera {
+    outline: 2px solid #67e8f9;
+    outline-offset: 3px;
+}
+
+.workspace-account-details {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    pointer-events: none;
+}
+
+.workspace-account-caption {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    color: #91a4c5;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.workspace-account-caption-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #67e8f9;
+    box-shadow: 0 0 7px rgba(103, 232, 249, .55);
+}
+
+.workspace-account-name {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #f4f7ff;
+    font-size: 14px;
+    font-weight: 850;
+    line-height: 1.8;
+    text-align: center;
+}
+
+.workspace-account-identity-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 31px;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1.5;
+    text-align: center;
+    unicode-bidi: plaintext;
+}
+
+.workspace-account-identity-row svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.workspace-account-identity-row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.workspace-account-username-row {
+    border-color: rgba(45, 212, 191, .27);
+    background: rgba(20, 184, 166, .10);
+    color: #7ce8d8;
+    direction: ltr;
+}
+
+.workspace-account-role {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    max-width: 100%;
+    margin-top: 3px;
+    padding: 5px 11px;
+    border: 1px solid rgba(103, 232, 249, .23);
+    border-radius: 20px;
+    background: rgba(34, 184, 207, .10);
+    color: #8ceaf1;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.7;
+    text-align: center;
+}
+
+.workspace-account-role-mark {
+    flex: 0 0 auto;
+    color: #67e8f9;
+    font-size: 9px;
+}
+
+.workspace-account-role > span:last-child {
+    overflow-wrap: anywhere;
+}
+
+.workspace-avatar-save {
+    position: relative;
+    z-index: 4;
+    align-self: center;
+    margin-top: 3px;
+    padding: 6px 14px;
+    border: 1px solid rgba(52, 211, 153, .38);
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, .19), rgba(52, 211, 153, .09));
+    color: #a7f3d0;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background .18s ease, border-color .18s ease;
+}
+
+.workspace-avatar-save:hover {
+    border-color: rgba(52, 211, 153, .7);
+    background: rgba(16, 185, 129, .25);
+}
+
+.workspace-avatar-save[hidden] {
+    display: none !important;
+}
+
+.workspace-avatar-error {
+    max-width: 100%;
+    color: #fca5a5;
+    font-size: 10px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+@media (max-width: 380px) {
+    .workspace-account-card {
+        gap: 10px;
+        padding: 17px 10px 14px;
+    }
+
+    .workspace-account-avatar-shell {
+        flex-basis: 68px;
+        width: 68px;
+        height: 68px;
+    }
+
+    .workspace-account-avatar {
+        width: 57px;
+        height: 57px;
+        font-size: 24px;
+    }
+
+    .workspace-account-name {
+        font-size: 13px;
+    }
+
+    .workspace-account-identity-row {
+        min-height: 29px;
+        padding: 4px 9px;
+        font-size: 10px;
+    }
+
+    .workspace-account-role {
+        font-size: 9px;
+    }
+
+    .workspace-avatar-camera {
+        width: 27px;
+        height: 27px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-account-card,
+    .workspace-avatar-camera,
+    .workspace-avatar-save {
+        transition: none;
+    }
+}

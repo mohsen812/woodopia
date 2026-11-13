@@ -9,10 +9,14 @@ from .views import (
     FEEMAASPasswordResetConfirmView,
     FEEMAASPasswordResetCompleteView,
     customer_profile_update,
+    customer_account,
+    customer_avatar_update,
     customer_password_change,
 )
 
 urlpatterns = [
+    path("account/", customer_account, name="customer_account"),
+    path("avatar/", customer_avatar_update, name="customer_avatar_update"),
     path(
         "profile/",
         customer_profile_update,

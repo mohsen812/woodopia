@@ -16,6 +16,7 @@
       href="{% static 'workspace/workshop/css/workshop.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 
 </head>
 
@@ -41,6 +42,7 @@
 
         </div>
 
+        {% include "workspace/_account_identity.html" %}
 
         <nav class="workshop-nav">
 
@@ -124,27 +126,6 @@
 
 
         <div class="sidebar-bottom">
-
-            <div class="workshop-account">
-
-                <div class="account-avatar">
-                    ک
-                </div>
-
-                <div class="account-info">
-
-                    <strong>
-                        حساب کارگاه
-                    </strong>
-
-                    <span>
-                        کارگاه
-                    </span>
-
-                </div>
-
-            </div>
-
 
             <a
                 href="/users/logout/"

@@ -358,18 +358,28 @@ function createProjectCard(project) {
         ? new Intl.NumberFormat("fa-IR").format(budget)
         : "تعیین نشده";
 
-    let lastActivity = "اطلاعات موجود نیست";
+    let lastActivityDate = "اطلاعات موجود نیست";
+    let lastActivityTime = "";
 
     if (project.updated_at) {
         const updated = new Date(project.updated_at);
 
         if (!Number.isNaN(updated.getTime())) {
-            lastActivity = updated.toLocaleDateString(
+            lastActivityDate = updated.toLocaleDateString(
                 "fa-IR",
                 {
                     year: "numeric",
                     month: "short",
                     day: "numeric"
+                }
+            );
+
+            lastActivityTime = updated.toLocaleTimeString(
+                "fa-IR",
+                {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true
                 }
             );
         }
@@ -486,43 +496,45 @@ function createProjectCard(project) {
 
             <div class="project-info-box">
 
-                <span class="project-info-label">
-                    فایل‌ها
-                </span>
-
                 <div class="metric-value">
                     ${filesCount}
                 </div>
+
+                <span class="project-info-label">
+                    فایل‌ها
+                </span>
 
             </div>
 
 
             <div class="project-info-box">
-
-                <span class="project-info-label">
-                    بودجه
-                </span>
 
                 <div class="metric-value project-budget">
                     ${escapeHtml(formattedBudget)}
                 </div>
 
+                <span class="project-info-label">
+                    بودجه
+                </span>
+
             </div>
 
 
             <div class="project-info-box">
 
+                <div class="metric-value">
+                    <span class="delivery-days-value">
+                        ${
+                            project.required_delivery_days
+                            ? `${project.required_delivery_days}`
+                            : "—"
+                        }
+                    </span>
+                </div>
+
                 <span class="project-info-label">
                     تحویل
                 </span>
-
-                <div class="metric-value">
-                    ${
-                        project.required_delivery_days
-                        ? `${project.required_delivery_days}`
-                        : "—"
-                    }
-                </div>
 
             </div>
 
@@ -532,7 +544,14 @@ function createProjectCard(project) {
         <div class="project-card-bottom">
 
             <span class="project-last-update">
-                آخرین تغییر: ${escapeHtml(lastActivity)}
+                <span class="project-last-update-date">
+                    آخرین تغییر: ${escapeHtml(lastActivityDate)}
+                </span>
+                ${
+                    lastActivityTime
+                    ? `<span class="project-last-update-time">${escapeHtml(lastActivityTime)}</span>`
+                    : ""
+                }
             </span>
 
         </div>

@@ -7,6 +7,8 @@ from django.http import (
 from django.contrib.auth.decorators import login_required
 
 from organizations.models import Membership
+from projects.models import Project
+from tenders.models import Tender
 
 from .services import (
     get_workspace_identity,
@@ -81,6 +83,57 @@ def _render_active_workspace(request, membership):
     context["workspace_switcher_items"] = workspaces
     context["active_workspace_membership_id"] = membership.id
 
+    active_workspace_type = workspace.get("workspace")
+    active_workspace_label = workspace_labels.get(
+        active_workspace_type,
+        active_workspace_type or "محیط کاری",
+    )
+    active_organization_name = workspace.get("organization_name")
+    if active_organization_name:
+        active_workspace_label = "{} · {}".format(
+            active_workspace_label,
+            active_organization_name,
+        )
+    context["active_workspace_label"] = active_workspace_label
+
+    # Resolve the image and edit permission from the active workspace.
+    active_role = (
+        membership.role_fk.name
+        if membership.role_fk
+        else membership.role
+    )
+
+    if active_workspace_type == "customer":
+        active_image = request.user.avatar
+        can_manage_active_image = True
+        active_image_label = "تصویر پروفایل"
+
+    elif active_workspace_type == "workshop":
+        active_image = membership.organization.logo
+        can_manage_active_image = (
+            membership.organization.owner_id == request.user.id
+            or active_role in ("owner", "manager")
+        )
+        active_image_label = "لوگوی کارگاه"
+
+    elif active_workspace_type in ("consultant", "designer"):
+        active_image = membership.workspace_avatar
+        can_manage_active_image = True
+        active_image_label = "تصویر محیط کاری"
+
+    else:
+        active_image = None
+        can_manage_active_image = False
+        active_image_label = "تصویر محیط کاری"
+
+    context["active_workspace_avatar_url"] = (
+        active_image.url if active_image else ""
+    )
+    context["active_workspace_avatar_can_manage"] = (
+        can_manage_active_image
+    )
+    context["active_workspace_avatar_label"] = active_image_label
+
     if workspace.get("workspace") == "workshop":
         role = (
             membership.role_fk.name
@@ -95,8 +148,28 @@ def _render_active_workspace(request, membership):
 
     if workspace.get("workspace") == "customer":
         from django.contrib.auth.forms import PasswordChangeForm
-        from organizations.models import Membership
         from users.account_forms import CustomerProfileForm
+
+        customer_organization = membership.organization
+
+        context["customer_dashboard_counts"] = {
+            "active_projects": (
+                Project.objects
+                .filter(customer=customer_organization)
+                .exclude(status__in=["completed", "cancelled"])
+                .count()
+            ),
+            "active_tenders": (
+                Tender.objects
+                .filter(
+                    project__customer=customer_organization,
+                    status="open",
+                )
+                .count()
+            ),
+            "contracts": 0,
+            "new_messages": 0,
+        }
 
         context["customer_profile_form"] = CustomerProfileForm(
             instance=request.user,

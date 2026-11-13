@@ -10,6 +10,7 @@ from organizations.models import (
 )
 
 from projects.models import Project
+from tenders.models import Tender
 
 from .services import (
     get_user_workspaces,
@@ -603,4 +604,83 @@ class WorkspaceContextTests(APITestCase):
         self.assertContains(
             response,
             "Workshop Workspace",
+        )
+
+    def test_customer_dashboard_counts_are_scoped_to_active_organization(self):
+        Project.objects.create(
+            title="Customer Consulting Project",
+            customer=self.customer_org,
+            created_by=self.user,
+            status="consulting",
+        )
+
+        customer_tender_project = Project.objects.create(
+            title="Customer Tender Project",
+            customer=self.customer_org,
+            created_by=self.user,
+            status="tender",
+        )
+
+        Project.objects.create(
+            title="Completed Project",
+            customer=self.customer_org,
+            created_by=self.user,
+            status="completed",
+        )
+
+        Project.objects.create(
+            title="Cancelled Project",
+            customer=self.customer_org,
+            created_by=self.user,
+            status="cancelled",
+        )
+
+        other_project = Project.objects.create(
+            title="Other Organization Project",
+            customer=self.workshop_org,
+            created_by=self.user,
+            status="production",
+        )
+
+        Tender.objects.create(
+            project=customer_tender_project,
+            title="Open Customer Tender",
+            status="open",
+        )
+
+        Tender.objects.create(
+            project=customer_tender_project,
+            title="Draft Customer Tender",
+            status="draft",
+        )
+
+        Tender.objects.create(
+            project=customer_tender_project,
+            title="Closed Customer Tender",
+            status="closed",
+        )
+
+        Tender.objects.create(
+            project=other_project,
+            title="Open Other Organization Tender",
+            status="open",
+        )
+
+        self.assertTrue(self.login_user())
+
+        session = self.client.session
+        session["active_membership_id"] = self.customer_membership.id
+        session.save()
+
+        response = self.client.get("/workspace/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["customer_dashboard_counts"],
+            {
+                "active_projects": 2,
+                "active_tenders": 1,
+                "contracts": 0,
+                "new_messages": 0,
+            },
         )

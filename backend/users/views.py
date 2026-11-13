@@ -13,19 +13,25 @@ from django.contrib.auth.views import (
 )
 from django.contrib import messages
 from django.core.cache import cache
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 from django.utils.decorators import method_decorator
 
 from organizations.models import Membership, Organization, OrganizationRole
 from .forms import CustomerRegistrationForm, UserLoginForm
-from .account_forms import CustomerProfileForm
+from .account_forms import CustomerProfileForm, ProfileAvatarForm
 from .models import User
 from .services import get_user_landing_page
+from workspace.services import (
+    get_active_membership,
+    set_active_membership,
+    get_workspace_for_membership,
+)
 
 
 def _auth_rate_key(scope, value):
@@ -263,6 +269,66 @@ class FEEMAASPasswordResetCompleteView(PasswordResetCompleteView):
 
 
 
+
+
+def _get_password_change_form(user, data=None):
+    form = PasswordChangeForm(user=user, data=data)
+    form.fields["old_password"].label = "رمز عبور فعلی"
+    form.fields["new_password1"].label = "رمز عبور جدید"
+    form.fields["new_password2"].label = "تکرار رمز عبور جدید"
+    return form
+
+
+@login_required
+def customer_account(request):
+    from organizations.models import Membership
+    from workspace.services import (
+        get_active_membership,
+        get_workspace_for_membership,
+    )
+
+    active_workspace_label = "محیط کاری"
+    membership = get_active_membership(request)
+
+    if membership:
+        workspace = get_workspace_for_membership(membership)
+        workspace_type = workspace.get("workspace")
+        labels = {
+            "customer": "مشتری",
+            "consultant": "مشاور",
+            "workshop": "کارگاه",
+            "designer": "طراح",
+        }
+        active_workspace_label = labels.get(
+            workspace_type,
+            workspace_type or "محیط کاری",
+        )
+
+        organization_name = workspace.get("organization_name")
+        if organization_name:
+            active_workspace_label = "{} · {}".format(
+                active_workspace_label,
+                organization_name,
+            )
+
+    context = {
+        "profile_form": CustomerProfileForm(instance=request.user),
+        "password_form": _get_password_change_form(request.user),
+        "account_memberships": (
+            Membership.objects.filter(
+                user=request.user,
+                status="active",
+            )
+            .select_related("organization", "role_fk")
+            .order_by("organization__name")
+        ),
+        "active_workspace_label": active_workspace_label,
+        "active_membership_id": membership.pk if membership else None,
+    }
+
+    return render(request, "users/account.html", context)
+
+
 @login_required
 @require_POST
 def customer_profile_update(request):
@@ -287,17 +353,126 @@ def customer_profile_update(request):
             for error in errors:
                 messages.error(request, f"{label}: {error}")
 
-    return redirect("/workspace/")
+    return redirect("/users/account/")
+
+
+
+@login_required
+@require_POST
+def customer_avatar_update(request):
+    next_url = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = "/users/account/"
+
+    if next_url.split("?", 1)[0].rstrip("/") == "/workspace/switch":
+        next_url = "/workspace/"
+
+    if request.user.is_staff or request.user.is_superuser:
+        return HttpResponseForbidden("Avatar update is not available here.")
+
+    membership = get_active_membership(request)
+
+    if membership is None:
+        active_memberships = list(
+            Membership.objects.filter(
+                user=request.user,
+                status="active",
+            ).select_related("organization", "role_fk")[:2]
+        )
+
+        if len(active_memberships) == 1:
+            membership = active_memberships[0]
+            set_active_membership(request, membership)
+        elif len(active_memberships) > 1:
+            messages.info(
+                request,
+                "ابتدا محیط کاری موردنظر را انتخاب کنید.",
+            )
+            return redirect("/workspace/")
+        else:
+            messages.error(
+                request,
+                "برای تغییر تصویر، حساب شما باید محیط کاری فعال داشته باشد.",
+            )
+            return redirect("/workspace/")
+
+    workspace = get_workspace_for_membership(membership)
+    workspace_type = workspace.get("workspace")
+    role = membership.role_fk.name if membership.role_fk else membership.role
+
+    if workspace_type == "customer":
+        target = request.user
+        field_name = "avatar"
+
+    elif workspace_type == "workshop":
+        can_manage_logo = (
+            membership.organization.owner_id == request.user.id
+            or role in ("owner", "manager")
+        )
+        if not can_manage_logo:
+            return HttpResponseForbidden(
+                "You do not have permission to change the workshop logo."
+            )
+        target = membership.organization
+        field_name = "logo"
+
+    elif workspace_type in ("consultant", "designer"):
+        target = membership
+        field_name = "workspace_avatar"
+
+    else:
+        return HttpResponseForbidden(
+            "Avatar update is not supported for this workspace."
+        )
+
+    old_field = getattr(target, field_name)
+    old_name = old_field.name if old_field else ""
+    storage = old_field.storage
+
+    if request.POST.get("action") == "delete":
+        if not old_name:
+            messages.info(request, "تصویری برای حذف وجود ندارد.")
+            return redirect(next_url)
+
+        setattr(target, field_name, None)
+        target.save(update_fields=[field_name])
+        storage.delete(old_name)
+        messages.success(request, "تصویر محیط کاری حذف شد.")
+        return redirect(next_url)
+
+    form = ProfileAvatarForm(request.POST, request.FILES)
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+        return redirect(next_url)
+
+    uploaded_image = form.cleaned_data["avatar"]
+    target_field = getattr(target, field_name)
+    target_field.save(uploaded_image.name, uploaded_image, save=False)
+    target.save(update_fields=[field_name])
+
+    new_name = getattr(target, field_name).name
+    if old_name and old_name != new_name:
+        storage.delete(old_name)
+
+    if workspace_type == "workshop":
+        messages.success(request, "لوگوی کارگاه با موفقیت به‌روزرسانی شد.")
+    else:
+        messages.success(request, "تصویر محیط کاری با موفقیت به‌روزرسانی شد.")
+
+    return redirect(next_url)
 
 
 @login_required
 @require_POST
 @sensitive_post_parameters("old_password", "new_password1", "new_password2")
 def customer_password_change(request):
-    form = PasswordChangeForm(
-        user=request.user,
-        data=request.POST,
-    )
+    form = _get_password_change_form(request.user, request.POST)
 
     if form.is_valid():
         user = form.save()
@@ -316,4 +491,4 @@ def customer_password_change(request):
             for error in errors:
                 messages.error(request, f"{label}: {error}")
 
-    return redirect("/workspace/")
+    return redirect("/users/account/")

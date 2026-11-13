@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b19">
+<title>حساب کاربری | FEENET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#080b19;
+  --panel:rgba(18,24,48,.78);
+  --line:rgba(177,190,255,.16);
+  --text:#f5f7ff;
+  --muted:#a7b0ce;
+  --violet:#a78bfa;
+  --cyan:#67e8f9;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;padding:30px 18px;
+  font-family:"Vazirmatn",Tahoma,sans-serif;color:var(--text);
+  background:
+    radial-gradient(ellipse at 12% 10%,rgba(124,58,237,.2),transparent 38%),
+    radial-gradient(ellipse at 90% 90%,rgba(6,182,212,.15),transparent 38%),
+    var(--bg);
+}
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.12;
+  background-image:linear-gradient(rgba(148,163,184,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.2) 1px,transparent 1px);
+  background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+.container{width:min(920px,100%);margin:auto}
+.header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:11px;direction:ltr}
+.brand-mark{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;color:#080b19;font-size:23px;font-weight:900;background:linear-gradient(135deg,var(--violet),var(--cyan))}
+.brand-name{font-weight:900;letter-spacing:2px}
+.back{color:var(--cyan);text-decoration:none;font-size:13px;font-weight:700}
+.back:hover{text-decoration:underline}
+.intro{margin:28px 0}
+.kicker{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1px}
+h1{font-size:clamp(25px,4vw,34px);margin:7px 0}
+.subtitle{color:var(--muted);font-size:13px;line-height:2;margin:0}
+.card{border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(18px);box-shadow:0 22px 65px rgba(0,0,0,.22);padding:26px;margin-bottom:18px}
+.card-heading{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.card-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;color:var(--cyan);background:rgba(103,232,249,.09);border:1px solid rgba(103,232,249,.16);font-size:18px}
+.card-heading h2{font-size:16px;margin:0}
+.card-heading p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.field{min-width:0}
+label{display:block;margin-bottom:7px;color:#d7ddf2;font-size:12px;font-weight:700}
+input{display:block;width:100%;min-height:47px;padding:11px 13px;border:1px solid rgba(177,190,255,.2);border-radius:11px;background:rgba(5,9,24,.58);color:var(--text);font:inherit;font-size:13px;outline:none;transition:.2s}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(103,232,249,.09)}
+input[dir=ltr]{text-align:left}
+.help{color:#8792b2;font-size:10px;line-height:1.8;margin-top:5px}
+.errors{color:#fca5a5;font-size:11px;line-height:1.8;margin-top:5px}
+.field-error{padding:11px 13px;border:1px solid rgba(248,113,113,.25);border-radius:10px;background:rgba(127,29,29,.17);color:#fecaca;font-size:12px;margin-bottom:15px}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:23px}
+.primary{border:0;border-radius:11px;padding:12px 24px;min-height:45px;color:#080b19;background:linear-gradient(105deg,#c4b5fd,#67e8f9);font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.secondary{color:var(--muted);font-size:12px;text-decoration:none}
+.messages{margin-bottom:18px}
+.message{padding:12px 15px;border:1px solid var(--line);border-radius:11px;background:rgba(103,232,249,.06);color:#d9faff;font-size:12px;line-height:1.9;margin-bottom:8px}
+.message.error{border-color:rgba(248,113,113,.3);background:rgba(127,29,29,.18);color:#fecaca}
+.identity{display:flex;align-items:center;gap:15px}
+.avatar{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:19px;border:1px solid rgba(103,232,249,.3);background:linear-gradient(145deg,rgba(124,58,237,.35),rgba(8,145,178,.25));color:#e8eaff;font-size:22px;font-weight:900}
+.identity-name{font-size:16px;font-weight:800}
+.username{direction:ltr;text-align:right;color:var(--cyan);font-size:12px;margin-top:4px}
+.active-label{display:inline-flex;margin-top:7px;padding:4px 10px;border:1px solid rgba(167,139,250,.22);border-radius:20px;color:#d5c7ff;background:rgba(124,58,237,.1);font-size:10px}
+.memberships{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.membership{padding:14px;border:1px solid var(--line);border-radius:13px;background:rgba(5,9,24,.3);min-width:0}
+.membership-name{font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.membership-meta{color:var(--muted);font-size:10px;margin-top:5px}
+.status{display:inline-block;color:#86efac;font-size:10px;margin-top:8px}
+.empty{color:var(--muted);font-size:12px;line-height:2}
+.footer{text-align:center;color:#75809f;font-size:10px;padding:15px}
+.footer a{color:#c4b5fd;text-decoration:none}
+@media(max-width:620px){
+  body{padding:18px 12px}
+  .card{padding:19px 16px;border-radius:17px}
+  .grid,.memberships{grid-template-columns:1fr}
+  .header{align-items:flex-start}
+  .brand-mark{width:38px;height:38px}
+  .actions{align-items:stretch}
+  .primary{width:100%}
+  .identity{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Account identity and membership refinement */
+.identity-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 8% 10%, rgba(103,232,249,.10), transparent 42%),
+    radial-gradient(ellipse at 95% 100%, rgba(167,139,250,.12), transparent 45%),
+    var(--panel);
+}
+.identity-card:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 26px;
+  width: 72px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  border-radius: 0 0 4px 4px;
+}
+.identity { gap: 19px; }
+.avatar-wrap {
+  position: relative;
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(103,232,249,.25);
+  border-radius: 23px;
+  background: rgba(103,232,249,.045);
+}
+.avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.avatar-indicator {
+  position: absolute;
+  left: -3px;
+  bottom: 28px;
+  width: 13px;
+  height: 13px;
+  border: 3px solid #11182d;
+  border-radius: 50%;
+  background: #4ade80;
+}
+.identity-content { min-width: 0; }
+.identity-caption, .identity-username-label {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.identity-name { margin-top: 3px; font-size: 18px; }
+.identity-username-label { margin-top: 9px; }
+.username {
+  display: inline-block;
+  margin-top: 2px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+.active-label { align-items: center; gap: 7px; }
+.active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 9px rgba(103,232,249,.55);
+}
+.identity-note {
+  margin-top: 19px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(177,190,255,.10);
+  color: #929dbb;
+  font-size: 10px;
+  line-height: 2;
+}
+.username-help {
+  padding: 8px 10px;
+  border-right: 2px solid rgba(103,232,249,.5);
+  border-radius: 5px 9px 9px 5px;
+  background: rgba(103,232,249,.045);
+}
+.membership {
+  position: relative;
+  padding: 17px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(17,26,49,.72), rgba(8,14,31,.48));
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
+}
+.membership:hover {
+  border-color: rgba(103,232,249,.32);
+  transform: translateY(-2px);
+}
+.membership.is-current {
+  border-color: rgba(103,232,249,.42);
+  background: linear-gradient(145deg, rgba(20,52,66,.56), rgba(13,24,47,.72));
+}
+.membership-top, .membership-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.membership-type {
+  color: #a5b4fc;
+  font-size: 10px;
+  font-weight: 800;
+}
+.current-badge {
+  padding: 3px 8px;
+  border: 1px solid rgba(103,232,249,.22);
+  border-radius: 20px;
+  color: var(--cyan);
+  background: rgba(103,232,249,.07);
+  font-size: 9px;
+}
+.membership-name {
+  margin-top: 13px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.membership-code {
+  margin-top: 4px;
+  color: #8390b0;
+  font-size: 10px;
+  letter-spacing: .35px;
+}
+.membership-bottom {
+  margin-top: 15px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(177,190,255,.10);
+}
+.role-badge {
+  padding: 4px 9px;
+  border: 1px solid rgba(167,139,250,.2);
+  border-radius: 8px;
+  color: #d5c7ff;
+  background: rgba(124,58,237,.10);
+  font-size: 10px;
+  font-weight: 700;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #86efac;
+  font-size: 10px;
+}
+.status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 7px rgba(74,222,128,.4);
+}
+@media(max-width:620px) {
+  .identity { gap: 13px; }
+  .avatar-wrap { flex-basis: 62px; width: 62px; height: 62px; border-radius: 19px; }
+  .avatar { width: 50px; height: 50px; border-radius: 15px; }
+  .identity-name { font-size: 15px; }
+  .identity-note { margin-top: 15px; }
+}
+
+
+/* Profile avatar upload controls */
+.avatar-wrap {
+  height: 102px;
+  align-self: flex-start;
+}
+
+.avatar-preview-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+}
+
+.avatar-image {
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.account-avatar-controls {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 150px;
+}
+
+.account-avatar-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.account-avatar-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.account-avatar-camera,
+.account-avatar-save,
+.account-avatar-delete button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 4px 7px;
+  border: 1px solid rgba(103, 232, 249, .30);
+  border-radius: 8px;
+  background: rgba(15, 36, 57, .92);
+  color: #a5f3fc;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-avatar-camera {
+  width: 27px;
+  padding: 3px;
+  font-size: 13px;
+}
+
+.account-avatar-save {
+  border-color: rgba(52, 211, 153, .35);
+  background: rgba(6, 78, 59, .92);
+  color: #a7f3d0;
+}
+
+.account-avatar-save[hidden] {
+  display: none;
+}
+
+.account-avatar-delete button {
+  border-color: rgba(248, 113, 113, .28);
+  color: #fca5a5;
+}
+
+.account-avatar-error {
+  flex-basis: 100%;
+  max-width: 145px;
+  color: #dc2626;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.account-avatar-input:focus-visible + .account-avatar-camera {
+  outline: 2px solid #0891b2;
+  outline-offset: 2px;
+}
+
+@media(max-width:620px) {
+  .avatar-wrap {
+    height: 94px;
+  }
+
+  .avatar-preview-frame {
+    width: 62px;
+    height: 62px;
+  }
+
+  .avatar-indicator {
+    bottom: 32px;
+  }
+
+  .account-avatar-controls {
+    bottom: 0;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<main class="container">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-name">FEENET</div>
+      <div class="brand-mark">F</div>
+    </div>
+    <a class="back" href="/workspace/">بازگشت به فضای کاری ←</a>
+  </header>
+
+  <section class="intro">
+    <div class="kicker">ACCOUNT &amp; IDENTITY</div>
+    <h1>حساب کاربری من</h1>
+    <p class="subtitle">اطلاعات هویتی و دسترسی‌های حساب خود را مدیریت کنید.</p>
+  </section>
+
+  {% if messages %}
+  <div class="messages" aria-live="polite">
+    {% for message in messages %}
+      <div class="message{% if message.tags == 'error' %} error{% endif %}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="card identity-card">
+    <div class="identity">
+      <div class="avatar-wrap">
+        <div class="avatar-preview-frame">
+          {% if request.user.avatar %}
+            <img id="account-avatar-preview"
+                 class="avatar avatar-image"
+                 src="{{ request.user.avatar.url }}"
+                 alt="تصویر پروفایل">
+          {% else %}
+            <div id="account-avatar-fallback" class="avatar">
+              {% if request.user.first_name %}
+                {{ request.user.first_name|slice:":1" }}
+              {% else %}
+                {{ request.user.username|slice:":1"|upper }}
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+        <span class="avatar-indicator" aria-label="حساب فعال"></span>
+
+        <div class="account-avatar-controls">
+          <form class="account-avatar-form"
+                method="post"
+                action="/users/avatar/"
+                enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input id="account-avatar-input"
+                   class="account-avatar-input"
+                   type="file"
+                   name="avatar"
+                   accept="image/jpeg,image/png,image/webp"
+                   aria-label="انتخاب تصویر پروفایل">
+            <label class="account-avatar-camera"
+                   for="account-avatar-input"
+                   title="انتخاب تصویر پروفایل"
+                   aria-label="انتخاب تصویر پروفایل">📷</label>
+            <button class="account-avatar-save" type="submit" hidden>ذخیره عکس</button>
+            <span class="account-avatar-error" role="alert" aria-live="polite"></span>
+          </form>
+
+          {% if request.user.avatar %}
+            <form class="account-avatar-delete"
+                  method="post"
+                  action="/users/avatar/">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" onclick="return confirm('تصویر پروفایل حذف شود؟')">حذف عکس</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="identity-content">
+        <span class="identity-caption">هویت شخصی در FEENET</span>
+        <div class="identity-name">
+          {{ request.user.get_full_name|default:request.user.username }}
+        </div>
+        <div class="identity-username-label">شناسه کاربری</div>
+        <div class="username" dir="ltr">@{{ request.user.username }}</div>
+        <div class="active-label">
+          <span class="active-dot"></span>
+          محیط فعال: {{ active_workspace_label }}
+        </div>
+      </div>
+    </div>
+    <div class="identity-note">
+      این بخش به حساب شخصی شما مربوط است؛ عضویت‌ها و نقش‌های سازمانی در قسمت محیط‌های کاری نمایش داده می‌شوند.
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-heading">
+      <div class="card-icon">◈</div>
+      <div>
+        <h2>اطلاعات حساب</h2>
+        <p>مشخصات شخصی و شناسه یکتای شما در FEENET</p>
+      </div>
+    </div>
+
+    <form method="post" action="/users/profile/">
+      {% csrf_token %}
+      {% if profile_form.non_field_errors %}
+        <div class="field-error">{{ profile_form.non_field_errors }}</div>
+      {% endif %}
+      <div class="grid">
+        {% for field in profile_form %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.name == "username" %}
+              <div class="help username-help">
+                شناسه یکتای شما برای شناسایی در FEENET است و مستقل از ایمیل حساب شماست. بهتر است از یک نام کوتاه و قابل‌تشخیص استفاده کنید.
+              </div>
+            {% elif field.help_text %}
+              <div class="help">{{ field.help_text }}</div>
+            {% endif %}
+            {% for error in field.errors %}<div class="errors">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit">ذخیره تغییرات حساب</button>
+        <a class="secondary" href="/workspace/">انصراف</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-heading">
+      <div class="card-icon">◇</div>
+      <div>
+        <h2>تغییر رمز عبور</h2>
+        <p>برای امنیت حساب، رمز فعلی و رمز جدید را وارد کنید.</p>
+      </div>
+    </div>
+    <form method="post" action="/users/password-change/">
+      {% csrf_token %}
+      {% if password_form.non_field_errors %}
+        <div class="field-error">{{ password_form.non_field_errors }}</div>
+      {% endif %}
+      <div class="grid">
+        {% for field in password_form %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}
+            {% for error in field.errors %}<div class="errors">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit">تغییر رمز عبور</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-heading">
+      <div class="card-icon">⌘</div>
+      <div>
+        <h2>محیط‌های کاری فعال</h2>
+        <p>سازمان‌ها و نقش‌هایی که با این حساب به آن‌ها دسترسی دارید</p>
+      </div>
+    </div>
+    {% if account_memberships %}
+      <div class="memberships">
+        {% for membership in account_memberships %}
+          <article class="membership{% if membership.pk == active_membership_id %} is-current{% endif %}">
+            <div class="membership-top">
+              <span class="membership-type">
+                {{ membership.organization.get_organization_type_display }}
+              </span>
+              {% if membership.pk == active_membership_id %}
+                <span class="current-badge">محیط انتخاب‌شده</span>
+              {% endif %}
+            </div>
+            <div class="membership-name">{{ membership.organization.name }}</div>
+            <div class="membership-code" dir="ltr">
+              {{ membership.organization.account_code|default:"بدون شناسه" }}
+            </div>
+            <div class="membership-bottom">
+              <span class="role-badge">
+                {% if membership.role_fk %}
+                  {{ membership.role_fk.get_name_display }}
+                {% else %}
+                  {{ membership.get_role_display }}
+                {% endif %}
+              </span>
+              <span class="status"><i></i> عضویت فعال</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">در حال حاضر عضویت فعال دیگری برای این حساب ثبت نشده است.</p>
+    {% endif %}
+  </section>
+
+  <footer class="footer">
+    <a href="/workspace/">بازگشت به پیشخوان</a>
+    <span> · </span>
+    حساب کاربری FEENET
+  </footer>
+</main>
+
+<script>
+(function () {
+    var form = document.querySelector(".account-avatar-form");
+    if (!form) return;
+
+    var input = form.querySelector(".account-avatar-input");
+    var saveButton = form.querySelector(".account-avatar-save");
+    var error = form.querySelector(".account-avatar-error");
+    var previewUrl = null;
+
+    input.addEventListener("change", function () {
+        error.textContent = "";
+        saveButton.hidden = true;
+
+        var file = input.files && input.files[0];
+        if (!file) return;
+
+        var allowed = ["image/jpeg", "image/png", "image/webp"];
+        if (allowed.indexOf(file.type) === -1) {
+            error.textContent = "فقط تصویر JPEG، PNG یا WebP مجاز است.";
+            input.value = "";
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            error.textContent = "حجم تصویر نباید بیشتر از ۵ مگابایت باشد.";
+            input.value = "";
+            return;
+        }
+
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+
+        var image = document.getElementById("account-avatar-preview");
+        if (!image) {
+            image = document.createElement("img");
+            image.id = "account-avatar-preview";
+            image.className = "avatar avatar-image";
+            image.alt = "پیش‌نمایش تصویر پروفایل";
+            var fallback = document.getElementById("account-avatar-fallback");
+            if (fallback) fallback.replaceWith(image);
+        }
+        image.src = previewUrl;
+        saveButton.hidden = false;
+    });
+})();
+</script>
+
+</body>
+</html>

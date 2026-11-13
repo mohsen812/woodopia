@@ -2,6 +2,22 @@ from django.db import models
 from django.conf import settings
 import secrets
 import random
+import os
+import uuid
+
+
+def organization_logo_upload_to(instance, filename):
+    extension = os.path.splitext(filename)[1].lower()
+    if extension not in (".jpg", ".jpeg", ".png", ".webp"):
+        extension = ".jpg"
+    return "organizations/logos/{}{}".format(uuid.uuid4().hex, extension)
+
+
+def membership_avatar_upload_to(instance, filename):
+    extension = os.path.splitext(filename)[1].lower()
+    if extension not in (".jpg", ".jpeg", ".png", ".webp"):
+        extension = ".jpg"
+    return "workspaces/avatars/{}{}".format(uuid.uuid4().hex, extension)
 
 
 class Organization(models.Model):
@@ -21,6 +37,12 @@ class Organization(models.Model):
     ]
 
     name = models.CharField(max_length=255)
+
+    logo = models.ImageField(
+        upload_to=organization_logo_upload_to,
+        blank=True,
+        null=True,
+    )
 
     # Stable identifier; unlike the display name, this must not change
     # when the owner edits the account name.
@@ -234,6 +256,12 @@ class Membership(models.Model):
         max_length=20,
         choices=STATUS_CHOICES,
         default='active'
+    )
+
+    workspace_avatar = models.ImageField(
+        upload_to=membership_avatar_upload_to,
+        blank=True,
+        null=True,
     )
 
     joined_at = models.DateTimeField(

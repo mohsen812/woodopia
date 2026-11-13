@@ -1,4 +1,9 @@
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+import tempfile
+from io import BytesIO
+import os
 from django.urls import reverse
 from django.test import override_settings
 from django.core.cache import cache
@@ -105,6 +110,12 @@ class CustomerRegistrationTests(TestCase):
 
 class CustomerAccountTests(TestCase):
     def setUp(self):
+        self.media_temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.media_temp.cleanup)
+        self.media_settings = override_settings(MEDIA_ROOT=self.media_temp.name)
+        self.media_settings.enable()
+        self.addCleanup(self.media_settings.disable)
+
         self.user = User.objects.create_user(
             username="account-customer",
             email="account@example.com",
@@ -132,6 +143,128 @@ class CustomerAccountTests(TestCase):
 
         self.client.force_login(self.user)
 
+    def make_avatar(self, color=(20, 120, 180)):
+        buffer = BytesIO()
+        Image.new("RGB", (20, 20), color=color).save(buffer, format="PNG")
+        return SimpleUploadedFile(
+            "avatar.png",
+            buffer.getvalue(),
+            content_type="image/png",
+        )
+
+    def test_avatar_can_be_uploaded(self):
+        response = self.client.post(
+            reverse("customer_avatar_update"),
+            {
+                "next": "/users/account/",
+                "avatar": self.make_avatar(),
+            },
+        )
+
+        self.assertRedirects(response, "/users/account/")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.avatar)
+        self.assertTrue(self.user.avatar.storage.exists(self.user.avatar.name))
+        self.assertTrue(self.user.avatar.name.startswith("profile/avatars/"))
+
+    def test_avatar_rejects_invalid_file(self):
+        invalid_file = SimpleUploadedFile(
+            "not-an-image.txt",
+            b"This is not an image.",
+            content_type="text/plain",
+        )
+        response = self.client.post(
+            reverse("customer_avatar_update"),
+            {
+                "next": "/users/account/",
+                "avatar": invalid_file,
+            },
+            follow=True,
+        )
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)
+        self.assertContains(response, "تصویر معتبر نیست")
+
+    def test_replacing_avatar_deletes_old_file(self):
+        self.client.post(
+            reverse("customer_avatar_update"),
+            {"next": "/users/account/", "avatar": self.make_avatar()},
+        )
+        self.user.refresh_from_db()
+        old_name = self.user.avatar.name
+        storage = self.user.avatar.storage
+        self.assertTrue(storage.exists(old_name))
+
+        self.client.post(
+            reverse("customer_avatar_update"),
+            {
+                "next": "/users/account/",
+                "avatar": self.make_avatar(color=(180, 80, 40)),
+            },
+        )
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.avatar)
+        self.assertNotEqual(self.user.avatar.name, old_name)
+        self.assertFalse(storage.exists(old_name))
+        self.assertTrue(storage.exists(self.user.avatar.name))
+
+    def test_avatar_can_be_deleted(self):
+        self.client.post(
+            reverse("customer_avatar_update"),
+            {"next": "/users/account/", "avatar": self.make_avatar()},
+        )
+        self.user.refresh_from_db()
+        old_name = self.user.avatar.name
+        storage = self.user.avatar.storage
+
+        response = self.client.post(
+            reverse("customer_avatar_update"),
+            {
+                "action": "delete",
+                "next": "/users/account/",
+            },
+        )
+
+        self.assertRedirects(response, "/users/account/")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)
+        self.assertFalse(storage.exists(old_name))
+
+    def test_avatar_rejects_files_larger_than_five_megabytes(self):
+        image = Image.frombytes(
+            "RGB",
+            (1500, 1500),
+            os.urandom(1500 * 1500 * 3),
+        )
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        image_data = buffer.getvalue()
+
+        self.assertGreater(len(image_data), 5 * 1024 * 1024)
+
+        large_file = SimpleUploadedFile(
+            "large-avatar.png",
+            image_data,
+            content_type="image/png",
+        )
+        response = self.client.post(
+            reverse("customer_avatar_update"),
+            {
+                "next": "/users/account/",
+                "avatar": large_file,
+            },
+            follow=True,
+        )
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)
+        self.assertContains(
+            response,
+            "حجم تصویر نباید بیشتر از ۵ مگابایت باشد.",
+        )
+
     def test_profile_can_be_updated(self):
         response = self.client.post(
             "/users/profile/",
@@ -143,7 +276,7 @@ class CustomerAccountTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, "/workspace/")
+        self.assertRedirects(response, "/users/account/")
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "نام جدید")
         self.assertEqual(self.user.last_name, "نام خانوادگی جدید")
@@ -169,7 +302,7 @@ class CustomerAccountTests(TestCase):
             follow=True,
         )
 
-        self.assertRedirects(response, "/workspace/")
+        self.assertRedirects(response, "/users/account/")
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, "account@example.com")
         self.assertContains(response, "این ایمیل قبلاً برای حساب دیگری ثبت شده است.")
@@ -185,7 +318,7 @@ class CustomerAccountTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, "/workspace/")
+        self.assertRedirects(response, "/users/account/")
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, "account@example.com")
         self.assertTrue(self.user.is_email_verified)
@@ -200,7 +333,7 @@ class CustomerAccountTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, "/workspace/")
+        self.assertRedirects(response, "/users/account/")
         self.user.refresh_from_db()
         self.assertTrue(
             self.user.check_password("New-Secure-Password-937!x")
@@ -221,7 +354,7 @@ class CustomerAccountTests(TestCase):
             follow=True,
         )
 
-        self.assertRedirects(response, "/workspace/")
+        self.assertRedirects(response, "/users/account/")
         self.user.refresh_from_db()
         self.assertTrue(
             self.user.check_password("Current-Secure-Password-482!")

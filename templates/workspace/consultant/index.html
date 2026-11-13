@@ -19,6 +19,7 @@ content="width=device-width, initial-scale=1.0">
 href="{% static 'workspace/consultant/css/consultant.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 
 </head>
 
@@ -46,7 +47,7 @@ Consultant Workspace
 
 </div>
 
-
+{% include "workspace/_account_identity.html" %}
 
 <nav class="consultant-menu">
 
@@ -136,9 +137,7 @@ Workspace مشاور
 
 <div class="user-box">
 
-<span>
-{{request.user.username}}
-</span>
+<a href="/users/account/" class="user-account-link" dir="ltr">@{{ request.user.username }}</a>
 
 
 <a href="/accounts/logout/">

@@ -30,6 +30,7 @@
 >
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 
 </head>
 
@@ -67,27 +68,7 @@
 
 
         <!-- USER / ROLE -->
-
-        <div class="user-panel">
-
-            <div class="user-avatar">
-                م
-            </div>
-
-            <div class="user-info">
-
-                <strong>
-                    کاربر
-                </strong>
-
-                <span>
-                    مشتری
-                </span>
-
-            </div>
-
-        </div>
-
+        {% include "workspace/_account_identity.html" %}
 
         <!-- NAVIGATION -->
 
@@ -212,33 +193,31 @@
         </nav>
 
 
-        <!-- SIDEBAR BOTTOM -->
 
- <button  
-    class="nav-item" 
-    data-view="settings"
->
-    ⚙
-    تنظیمات
-</button>
+        <!-- ACCOUNT AND SETTINGS -->
+        <div class="sidebar-secondary">
+            <div class="nav-section-title">حساب و تنظیمات</div>
 
+            <button class="nav-item" data-view="profile">
+                <span class="nav-icon">●</span>
+                <span>حساب کاربری</span>
+            </button>
 
-<button  
-    class="nav-item" 
-    data-view="profile"
->
-    ●
-    حساب کاربری
-</button>
+            <button class="nav-item" data-view="settings">
+                <span class="nav-icon">⚙</span>
+                <span>تنظیمات</span>
+            </button>
+        </div>
 
-<button
-    type="button"
-    class="nav-item collaboration-request-trigger"
-    data-action="collaboration-request"
->
-    ✦
-    درخواست همکاری
-</button>
+        <!-- SIDEBAR FOOTER -->
+        <div class="sidebar-footer">
+            <button type="button"
+                    class="nav-item collaboration-request-trigger"
+                    data-action="collaboration-request">
+                <span class="nav-icon">✦</span>
+                <span>درخواست همکاری</span>
+            </button>
+        </div>
 </aside>
 
 
@@ -264,17 +243,7 @@
         <header class="topbar">
 
 
-            <div class="topbar-heading">
 
-                <div class="breadcrumb">
-                    FEEMAAS / Workspace
-                </div>
-
-                <h1>
-                    Workspace
-                </h1>
-
-            </div>
 
 
                         {% include "workspace/_workspace_switcher.html" %}
@@ -338,29 +307,20 @@
 </div>
 
 
-<div class="welcome-panel-action">
+</div>
 
-    <span class="welcome-panel-action-label">
-        شروع یک پروژه جدید
-    </span>
-
+<div class="dashboard-primary-action">
     <button
         type="button"
         class="primary-button dashboard-create-project-button"
         id="dashboard-create-project-button"
     >
-        <span class="dashboard-create-project-icon">
-            ✦
-        </span>
-
-        <span>
-            ایجاد پروژه جدید
-        </span>
+        <span class="dashboard-create-project-icon" aria-hidden="true">✦</span>
+        <span>ایجاد پروژه جدید</span>
     </button>
-
 </div>
 
-</div>
+
 
 
 
@@ -368,58 +328,27 @@
 
             <div class="stats-grid">
 
-                <div class="stat-card">
+    <div class="stat-card stat-card-projects">
+        <span>پروژه‌های فعال</span>
+        <strong>{{ customer_dashboard_counts.active_projects|default:0 }}</strong>
+    </div>
 
-                    <span>
-                        پروژه‌های فعال
-                    </span>
+    <div class="stat-card stat-card-tenders">
+        <span>مناقصه‌های فعال</span>
+        <strong>{{ customer_dashboard_counts.active_tenders|default:0 }}</strong>
+    </div>
 
-                    <strong>
-                        1
-                    </strong>
+    <div class="stat-card stat-card-contracts">
+        <span>قراردادها</span>
+        <strong>{{ customer_dashboard_counts.contracts|default:0 }}</strong>
+    </div>
 
-                </div>
+    <div class="stat-card stat-card-messages">
+        <span>پیام‌های جدید</span>
+        <strong>{{ customer_dashboard_counts.new_messages|default:0 }}</strong>
+    </div>
 
-
-                <div class="stat-card">
-
-                    <span>
-                        مناقصه‌های فعال
-                    </span>
-
-                    <strong>
-                        0
-                    </strong>
-
-                </div>
-
-
-                <div class="stat-card">
-
-                    <span>
-                        قراردادها
-                    </span>
-
-                    <strong>
-                        0
-                    </strong>
-
-                </div>
-
-
-                <div class="stat-card">
-
-                    <span>
-                        پیام‌های جدید
-                    </span>
-
-                    <strong>
-                        0
-                    </strong>
-
-                </div>
-
-            </div>
+</div>
 
 
             <!-- RECENT PROJECTS -->
@@ -690,42 +619,10 @@
             <span class="project-status">فعال</span>
         </div>
 
-        <form method="post" action="/users/profile/" class="account-form">
-            {% csrf_token %}
-
-            {% if customer_profile_form.non_field_errors %}
-                <div class="account-form-errors">
-                    {{ customer_profile_form.non_field_errors }}
-                </div>
-            {% endif %}
-
-            <div class="account-form-field">
-                <label for="{{ customer_profile_form.first_name.id_for_label }}">نام</label>
-                {{ customer_profile_form.first_name }}
-                {{ customer_profile_form.first_name.errors }}
-            </div>
-
-            <div class="account-form-field">
-                <label for="{{ customer_profile_form.last_name.id_for_label }}">نام خانوادگی</label>
-                {{ customer_profile_form.last_name }}
-                {{ customer_profile_form.last_name.errors }}
-            </div>
-
-            <div class="account-form-field">
-                <label for="{{ customer_profile_form.email.id_for_label }}">ایمیل</label>
-                {{ customer_profile_form.email }}
-                {{ customer_profile_form.email.errors }}
-                <small>در صورت تغییر ایمیل، تأیید ایمیل قبلی دیگر معتبر محسوب نمی‌شود.</small>
-            </div>
-
-            <div class="account-form-field">
-                <label for="{{ customer_profile_form.phone.id_for_label }}">شماره تلفن</label>
-                {{ customer_profile_form.phone }}
-                {{ customer_profile_form.phone.errors }}
-            </div>
-
-            <button type="submit" class="primary-button">ذخیره اطلاعات</button>
-        </form>
+        <div class="account-form">
+            <p>اطلاعات شخصی، نام کاربری و رمز عبور از صفحه مشترک حساب مدیریت می‌شوند.</p>
+            <a href="/users/account/" class="primary-button">مشاهده و ویرایش حساب کاربری</a>
+        </div>
     </div>
 
     <div class="project-detail-card account-panel">
@@ -774,18 +671,32 @@
                 <button type="button" id="mobile-more-close"
                         aria-label="بستن">×</button>
             </div>
-            <div class="mobile-more-grid">
-                <button class="mobile-more-item active" data-view="dashboard">⌂ <span>خانه</span></button>
-                <button class="mobile-more-item" data-view="projects">▣ <span>پروژه‌ها</span></button>
-                <button class="mobile-more-item" data-view="messages">✉ <span>پیام‌ها</span></button>
-                <button class="mobile-more-item" data-view="tenders">◇ <span>مناقصه‌ها</span></button>
-                <button class="mobile-more-item" data-view="contracts">▤ <span>قراردادها</span></button>
-                <button class="mobile-more-item" data-view="payments">◈ <span>پرداخت‌ها</span></button>
-                <button class="mobile-more-item" data-view="files">□ <span>فایل‌ها</span></button>
-                <button class="mobile-more-item" data-view="settings">⚙ <span>تنظیمات</span></button>
-                <button class="mobile-more-item" data-view="profile">● <span>حساب کاربری</span></button>
+            <div class="mobile-more-section">
+                <div class="mobile-more-section-title">بخش‌های کاری</div>
+                <div class="mobile-more-grid">
+                    <button class="mobile-more-item active" data-view="dashboard">⌂ <span>خانه</span></button>
+                    <button class="mobile-more-item" data-view="projects">▣ <span>پروژه‌ها</span></button>
+                    <button class="mobile-more-item" data-view="messages">✉ <span>پیام‌ها</span></button>
+                    <button class="mobile-more-item" data-view="tenders">◇ <span>مناقصه‌ها</span></button>
+                    <button class="mobile-more-item" data-view="contracts">▤ <span>قراردادها</span></button>
+                    <button class="mobile-more-item" data-view="payments">◈ <span>پرداخت‌ها</span></button>
+                    <button class="mobile-more-item" data-view="files">□ <span>فایل‌ها</span></button>
+                </div>
+            </div>
+
+            <div class="mobile-more-section">
+                <div class="mobile-more-section-title">حساب و تنظیمات</div>
+                <div class="mobile-more-grid">
+                    <button class="mobile-more-item" data-view="profile">● <span>حساب کاربری</span></button>
+                    <button class="mobile-more-item" data-view="settings">⚙ <span>تنظیمات</span></button>
+                </div>
+            </div>
+
+            <div class="mobile-more-footer">
                 <button class="mobile-more-item collaboration-request-trigger"
-                        data-action="collaboration-request">✦ <span>درخواست همکاری</span></button>
+                        data-action="collaboration-request">
+                    ✦ <span>درخواست همکاری</span>
+                </button>
             </div>
         </section>
 
