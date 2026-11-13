@@ -7417,3 +7417,74 @@ body.collaboration-modal-open {
 }
 
 /* END CUSTOMER SIDEBAR GROUPS V1 */
+
+
+/* FEENET: shared identity card and topbar alignment */
+.topbar {
+    direction: rtl;
+    justify-content: space-between;
+}
+.topbar > .workspace-switcher {
+    direction: rtl;
+}
+.topbar > .topbar-actions {
+    direction: rtl;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        display: flex !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 8px 12px 0 !important;
+        margin: 0 !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        z-index: 1;
+    }
+
+    .sidebar > .brand,
+    .sidebar > .dashboard-nav,
+    .sidebar > .sidebar-secondary,
+    .sidebar > .sidebar-footer {
+        display: none !important;
+    }
+
+    .sidebar .workspace-account-card {
+        width: 100%;
+        max-width: 340px;
+        margin: 0 auto 10px;
+    }
+
+    .topbar {
+        direction: rtl !important;
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+    }
+
+    .topbar > .workspace-switcher {
+        direction: rtl;
+        width: auto;
+        max-width: calc(100% - 112px);
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow-x: auto;
+        justify-content: flex-start;
+    }
+
+    .topbar > .topbar-actions {
+        direction: rtl;
+        flex: 0 0 auto;
+        margin-left: 8px;
+    }
+}

@@ -4989,3 +4989,64 @@ body.consultant-file-preview-open {
     }
 }
 
+
+
+/* FEENET: shared identity card mobile visibility */
+@media (max-width: 900px) {
+    .consultant-shell {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-height: 100vh;
+    }
+
+    .consultant-sidebar {
+        display: flex !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        padding: 8px 12px 0 !important;
+        margin: 0 !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        border: 0 !important;
+    }
+
+    .consultant-sidebar > .brand-box,
+    .consultant-sidebar > .consultant-menu,
+    .consultant-sidebar > .sidebar-footer {
+        display: none !important;
+    }
+
+    .consultant-sidebar .workspace-account-card {
+        width: 100%;
+        max-width: 340px;
+        margin: 0 auto 10px;
+    }
+
+    .consultant-main {
+        width: 100%;
+        min-width: 0;
+        padding: 16px !important;
+    }
+
+    .top-header {
+        direction: ltr;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .top-header > div:first-child,
+    .top-header .user-box {
+        direction: rtl;
+    }
+
+    .top-header > .workspace-switcher {
+        direction: rtl;
+        max-width: 100%;
+        width: auto;
+    }
+}

@@ -1,8 +1,10 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261113">
 <title>مرکز عملیات | FEEMAAS</title>
 <style>
 :root {
@@ -609,7 +611,8 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
         <div><strong>FEEMAAS</strong><small>OPERATIONS CENTER · 01</small></div>
     </div>
     <div>
-        <div class="nav-title">مرکز کنترل</div>
+        {% include "workspace/_account_identity.html" %}
+      <div class="nav-title">مرکز کنترل</div>
         <nav>
             <a class="active" href="#overview"><span class="nav-icon">◈</span> نمای کلی</a>
             <a href="#performance"><span class="nav-icon">◉</span> عملکرد سامانه</a>

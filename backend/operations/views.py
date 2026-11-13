@@ -10,6 +10,7 @@ from datetime import timedelta
 from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
@@ -225,6 +226,20 @@ def operations_dashboard(request):
         context["project_close_rate"] * 1.8 - 90
     )
     context["review_angle"] = context["review_rate"] * 1.8 - 90
+
+    avatar = getattr(request.user, "avatar", None)
+    try:
+        avatar_url = avatar.url if avatar and avatar.name else ""
+    except (ValueError, OSError):
+        avatar_url = ""
+
+    context.update({
+        "active_workspace_avatar_url": avatar_url,
+        "active_workspace_avatar_label": "\u062a\u0635\u0648\u06cc\u0631 \u067e\u0631\u0648\u0641\u0627\u06cc\u0644",
+        "active_workspace_avatar_can_manage": False,
+        "active_workspace_label": "\u0645\u0631\u06a9\u0632 \u0639\u0645\u0644\u06cc\u0627\u062a",
+        "workspace_account_url": reverse("operations:account"),
+    })
 
     return render(request, "operations/dashboard.html", context)
 
