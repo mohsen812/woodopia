@@ -3408,3 +3408,145 @@ body {
         transition: none;
     }
 }
+
+/* WORKSHOP ACCOUNT NAVIGATION LINK */
+.workshop-nav-link {
+    text-decoration: none;
+}
+
+
+/* ==================================================
+   WORKSHOP DASHBOARD — TENDER AVAILABILITY SWITCH
+================================================== */
+
+.tender-availability-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    margin: 0 0 16px;
+    padding: 13px 16px;
+    border: 1px solid rgba(85, 232, 255, .15);
+    border-radius: 12px;
+    background: linear-gradient(
+        110deg,
+        rgba(20, 38, 48, .88),
+        rgba(13, 24, 32, .96)
+    );
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+}
+
+.tender-availability-copy {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 11px;
+    min-width: 0;
+}
+
+.tender-availability-title {
+    color: #e6edf3;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.tender-availability-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 1px solid rgba(52, 211, 153, .2);
+    border-radius: 20px;
+    background: rgba(52, 211, 153, .08);
+    color: #6ee7b7;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.tender-availability-indicator::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.tender-availability-control[data-available="false"] .tender-availability-indicator {
+    border-color: rgba(148, 163, 184, .2);
+    background: rgba(148, 163, 184, .08);
+    color: #a1aab7;
+}
+
+.tender-availability-toggle {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-start;
+    direction: ltr;
+    width: 52px;
+    height: 30px;
+    padding: 3px;
+    border: 1px solid rgba(148, 163, 184, .3);
+    border-radius: 30px;
+    background: #475569;
+    cursor: pointer;
+    transition: background .22s ease, border-color .22s ease, opacity .2s ease;
+}
+
+.tender-availability-toggle:hover:not(:disabled) {
+    filter: brightness(1.12);
+}
+
+.tender-availability-control[data-available="true"] .tender-availability-toggle {
+    border-color: rgba(52, 211, 153, .65);
+    background: #059669;
+}
+
+.tender-availability-switch-thumb {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .28);
+    transform: translateX(0);
+    transition: transform .22s ease;
+}
+
+.tender-availability-control[data-available="true"] .tender-availability-switch-thumb {
+    transform: translateX(22px);
+}
+
+.tender-availability-toggle:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
+.tender-availability-toggle:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.tender-availability-control.is-saving .tender-availability-indicator {
+    opacity: .65;
+}
+
+.tender-availability-error {
+    flex-basis: 100%;
+    color: #ff8585;
+    font-size: 11px;
+    text-align: right;
+}
+
+@media (max-width: 480px) {
+    .tender-availability-control {
+        padding: 12px;
+    }
+
+    .tender-availability-copy {
+        gap: 8px;
+    }
+}

@@ -29,23 +29,24 @@
             control.dataset.available = String(available);
 
             if (status) {
-                status.textContent = available
-                    ? "آماده دریافت دعوت‌های جدید"
-                    : "دریافت دعوت جدید غیرفعال";
+                status.textContent = available ? "فعال" : "غیرفعال";
             }
 
             if (button) {
-                button.textContent = available
-                    ? "غیرفعال‌کردن دریافت دعوت"
-                    : "فعال‌کردن دریافت دعوت";
+                button.setAttribute("aria-checked", String(available));
                 button.setAttribute("aria-pressed", String(available));
+                button.setAttribute(
+                    "aria-label",
+                    available
+                        ? "غیرفعال‌کردن دریافت دعوت مناقصه"
+                        : "فعال‌کردن دریافت دعوت مناقصه"
+                );
             }
         }
 
-        if (!button) {
-            render();
-            return;
-        }
+        render();
+
+        if (!button) return;
 
         button.addEventListener("click", async function () {
             if (button.disabled) return;
@@ -59,6 +60,7 @@
             }
 
             button.disabled = true;
+            control.classList.add("is-saving");
 
             try {
                 const response = await fetch(control.dataset.url, {
@@ -83,7 +85,8 @@
 
                 if (!response.ok || data.success !== true) {
                     throw new Error(
-                        data.error || data.detail || "ذخیره وضعیت انجام نشد. دوباره تلاش کنید."
+                        data.error || data.detail ||
+                        "ذخیره وضعیت انجام نشد. دوباره تلاش کنید."
                     );
                 }
 
@@ -91,14 +94,14 @@
                 render();
             } catch (err) {
                 if (error) {
-                    error.textContent = err.message || "خطا در ارتباط با سرور.";
+                    error.textContent =
+                        err.message || "خطا در ارتباط با سرور.";
                     error.hidden = false;
                 }
             } finally {
                 button.disabled = false;
+                control.classList.remove("is-saving");
             }
         });
-
-        render();
     });
 })();

@@ -3847,7 +3847,7 @@ class WorkshopTenderInvitationProgressAPITests(TestCase):
             owner=self.user,
         )
 
-        Membership.objects.create(
+        self.workshop_membership = Membership.objects.create(
             user=self.user,
             organization=self.workshop,
             status="active",
@@ -3874,6 +3874,10 @@ class WorkshopTenderInvitationProgressAPITests(TestCase):
 
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
+
+        session = self.client.session
+        session["active_membership_id"] = self.workshop_membership.id
+        session.save()
 
     def test_invitation_response_contains_canonical_project_progress(self):
         from projects.services import get_project_progress
@@ -4035,13 +4039,9 @@ class WorkshopTenderInvitationProgressAPITests(TestCase):
         }
 
         own_invitation = by_participant[self.participant.id]
-        other_invitation = by_participant[other_participant.id]
 
         self.assertTrue(own_invitation["is_preliminary_winner"])
-        self.assertFalse(other_invitation["is_preliminary_winner"])
-
-        self.assertNotIn("organization", other_invitation)
-        self.assertNotIn("winning_workshop", other_invitation)
+        self.assertNotIn(other_participant.id, by_participant)
 
     def test_preliminary_winner_indicator_disappears_after_final_award(self):
         tender_round = TenderRound.objects.create(

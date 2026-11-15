@@ -254,11 +254,16 @@
                         "dashboard-invitation-count"
                     );
 
+                const pendingInvitationCount =
+                    this.invitations.filter(
+                        invitation =>
+                            invitation.response_status === "pending"
+                    ).length;
 
                 if (count) {
 
                     count.textContent =
-                        this.invitations.length;
+                        pendingInvitationCount;
 
                 }
 

@@ -28,6 +28,7 @@ from evaluation.services import evaluate_tender
 from evaluation.reports import build_tender_report
 
 from projects.views import get_visible_projects
+from workspace.services import get_active_membership
 
 from .visibility import tender_is_revealed
 from .authorization import (
@@ -818,19 +819,24 @@ class WorkshopTenderInvitationListView(
 
     def get_queryset(self):
 
+        membership = get_active_membership(self.request)
+
+        if (
+            not membership
+            or membership.organization.organization_type != "workshop"
+        ):
+            return TenderParticipant.objects.none()
+
         return (
             TenderParticipant.objects
             .filter(
-                organization__organization_type="workshop",
-                organization__members__user=self.request.user,
-                organization__members__status="active",
+                organization=membership.organization,
             )
             .select_related(
                 "tender",
                 "tender__project",
                 "organization",
             )
-            .distinct()
             .order_by(
                 "-invited_at"
             )

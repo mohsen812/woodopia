@@ -5,10 +5,12 @@ from django.http import (
     HttpResponseForbidden,
 )
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.utils import timezone
 
 from organizations.models import Membership
 from projects.models import Project
-from tenders.models import Tender
+from tenders.models import Tender, TenderParticipant, Bid
 
 from .services import (
     get_workspace_identity,
@@ -145,6 +147,47 @@ def _render_active_workspace(request, membership):
             membership.organization.owner_id == request.user.id
             or role in ("owner", "manager")
         )
+
+        workshop_organization = membership.organization
+        current_time = timezone.now()
+
+        context["workshop_dashboard_counts"] = {
+            "pending_invitations": (
+                TenderParticipant.objects
+                .filter(
+                    organization=workshop_organization,
+                    response_status="pending",
+                )
+                .count()
+            ),
+            "active_tenders": (
+                Tender.objects
+                .filter(
+                    participants__organization=workshop_organization,
+                    participants__response_status="accepted",
+                    rounds__status="open",
+                    status="open",
+                )
+                .filter(
+                    Q(deadline__isnull=True)
+                    | Q(deadline__gte=current_time)
+                )
+                .distinct()
+                .count()
+            ),
+            "submitted_bids": (
+                Bid.objects
+                .filter(
+                    workshop=workshop_organization,
+                    status__in=[
+                        "submitted",
+                        "under_review",
+                        "selected",
+                    ],
+                )
+                .count()
+            ),
+        }
 
     if workspace.get("workspace") == "customer":
         from django.contrib.auth.forms import PasswordChangeForm

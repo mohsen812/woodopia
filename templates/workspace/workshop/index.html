@@ -122,6 +122,16 @@
 
             </button>
 
+
+            <a
+                href="/users/account/"
+                class="workshop-nav-item workshop-nav-link">
+
+                <span class="nav-icon">◎</span>
+                <span>حساب کاربری</span>
+
+            </a>
+
         </nav>
 
 
@@ -177,47 +187,6 @@
                     <span>محیط کارگاه</span>
                 </div>
 
-                <div
-                    class="tender-availability-control"
-                    id="workshop-tender-availability"
-                    data-url="/api/organizations/workshop/tender-availability/"
-                    data-available="{{ workshop_organization.is_tender_available|yesno:'true,false' }}"
-                >
-                    <span
-                        class="tender-availability-indicator"
-                        id="workshop-tender-availability-status"
-                        aria-live="polite"
-                    >
-                        {% if workshop_organization.is_tender_available %}
-                            آماده دریافت دعوت‌های جدید
-                        {% else %}
-                            دریافت دعوت جدید غیرفعال
-                        {% endif %}
-                    </span>
-
-                    {% if workshop_tender_availability_can_manage %}
-                        <button
-                            type="button"
-                            class="tender-availability-toggle"
-                            id="workshop-tender-availability-toggle"
-                            aria-pressed="{{ workshop_organization.is_tender_available|yesno:'true,false' }}"
-                        >
-                            {% if workshop_organization.is_tender_available %}
-                                غیرفعال‌کردن دریافت دعوت
-                            {% else %}
-                                فعال‌کردن دریافت دعوت
-                            {% endif %}
-                        </button>
-                    {% endif %}
-
-                    <span
-                        class="tender-availability-error"
-                        id="workshop-tender-availability-error"
-                        role="status"
-                        aria-live="polite"
-                        hidden
-                    ></span>
-                </div>
 
             </div>
 
@@ -250,26 +219,72 @@
             </div>
 
 
+            <div
+    class="tender-availability-control"
+    id="workshop-tender-availability"
+    data-url="/api/organizations/workshop/tender-availability/"
+    data-available="{{ workshop_organization.is_tender_available|yesno:'true,false' }}"
+>
+    <div class="tender-availability-copy">
+        <span class="tender-availability-title">
+            دریافت دعوت مناقصه
+        </span>
+        <span
+            class="tender-availability-indicator"
+            id="workshop-tender-availability-status"
+            aria-live="polite"
+        >
+            {% if workshop_organization.is_tender_available %}
+                فعال
+            {% else %}
+                غیرفعال
+            {% endif %}
+        </span>
+    </div>
+
+    {% if workshop_tender_availability_can_manage %}
+        <button
+            type="button"
+            class="tender-availability-toggle"
+            id="workshop-tender-availability-toggle"
+            role="switch"
+            aria-label="تغییر وضعیت دریافت دعوت مناقصه"
+            aria-checked="{{ workshop_organization.is_tender_available|yesno:'true,false' }}"
+            aria-pressed="{{ workshop_organization.is_tender_available|yesno:'true,false' }}"
+        >
+            <span class="tender-availability-switch-thumb" aria-hidden="true"></span>
+        </button>
+    {% endif %}
+
+    <span
+        class="tender-availability-error"
+        id="workshop-tender-availability-error"
+        role="status"
+        aria-live="polite"
+        hidden
+    ></span>
+</div>
+
             <div class="dashboard-cards">
 
                 <div class="dashboard-card" data-tone="cyan">
                     <span class="card-icon" aria-hidden="true">▤</span>
                     <span class="card-label">دعوت‌های جدید</span>
-                    <strong id="dashboard-invitation-count">-</strong>
+                    <strong id="dashboard-invitation-count">{{ workshop_dashboard_counts.pending_invitations|default:0 }}</strong>
                     <span class="card-caption">دعوت‌های دریافتی کارگاه</span>
                 </div>
 
                 <div class="dashboard-card" data-tone="violet">
                     <span class="card-icon" aria-hidden="true">◈</span>
                     <span class="card-label">مناقصه‌های فعال</span>
-                    <strong>-</strong>
+                    <strong id="dashboard-active-tender-count">{{ workshop_dashboard_counts.active_tenders|default:0 }}</strong>
                     <span class="card-caption">فرصت‌های قابل مشارکت</span>
                 </div>
 
                 <div class="dashboard-card" data-tone="lime">
                     <span class="card-icon" aria-hidden="true">↗</span>
                     <span class="card-label">پیشنهادهای ارسال‌شده</span>
-                    <strong>-</strong>
+                    <strong id="dashboard-submitted-bid-count">{{ workshop_dashboard_counts.submitted_bids|default:0 }}</strong>
                     <span class="card-caption">پیشنهادهای ثبت‌شده کارگاه</span>
                 </div>
 
@@ -554,6 +569,8 @@
                 <div class="empty-state">
                     تنظیمات کارگاه در این بخش قرار خواهد گرفت.
                 </div>
+
+
 
             </div>
 
