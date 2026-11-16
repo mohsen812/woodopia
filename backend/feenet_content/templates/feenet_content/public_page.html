@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.seo_title|default:page.title }}</title>
+    {% if page.seo_description %}
+    <meta name="description" content="{{ page.seo_description }}">
+    {% elif page.summary %}
+    <meta name="description" content="{{ page.summary }}">
+    {% endif %}
+    <style>
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #080d18;
+            color: #e8eef9;
+            font-family: Tahoma, Arial, sans-serif;
+            line-height: 1.9;
+        }
+        .public-header {
+            padding: 18px clamp(18px, 5vw, 72px);
+            border-bottom: 1px solid rgba(148, 163, 184, .16);
+            background: rgba(12, 20, 35, .88);
+        }
+        .public-header a { color: #8bd5ff; text-decoration: none; font-weight: 700; }
+        .public-content {
+            width: min(1100px, calc(100% - 36px));
+            margin: 42px auto;
+        }
+        .public-title { margin: 0 0 22px; font-size: clamp(24px, 4vw, 38px); }
+        .public-summary { color: #a9b8cc; margin-bottom: 28px; }
+    </style>
+    {% if page.css_content %}
+    <style>{{ page.css_content|safe }}</style>
+    {% endif %}
+</head>
+<body>
+    <header class="public-header">
+        <a href="/">FEENET</a>
+    </header>
+    <main class="public-content">
+        {% if page.html_content %}
+            {{ page.html_content|safe }}
+        {% else %}
+            <h1 class="public-title">{{ page.title }}</h1>
+            {% if page.summary %}<p class="public-summary">{{ page.summary }}</p>{% endif %}
+            <div>{{ page.body|linebreaks }}</div>
+        {% endif %}
+    </main>
+    {% if page.js_content %}
+    <script>{{ page.js_content|safe }}</script>
+    {% endif %}
+</body>
+</html>

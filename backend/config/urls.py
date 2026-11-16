@@ -1,11 +1,13 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from feenet_content.views import public_page
 
 urlpatterns = [
     path("api/access/", include("access.urls")),
     path("operations/", include("operations.urls")),
+    path("studio/", include("feenet_content.urls")),
 
     path(
         "",
@@ -56,3 +58,12 @@ urlpatterns += static(
     settings.MEDIA_URL,
     document_root=settings.MEDIA_ROOT
 )
+
+# Public CMS pages: keep this catch-all after all fixed application routes.
+urlpatterns += [
+    re_path(
+        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|api/?$|static/?$|media/?$)(?P<slug>[-\w]+)/?$",
+        public_page,
+        name="public_page",
+    ),
+]

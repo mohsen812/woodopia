@@ -1,0 +1,47 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}تاریخچه نسخه‌ها{% endblock %}
+{% block header_subtitle %}مشاهده و بازگردانی نسخه‌های ذخیره‌شده صفحه{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>{{ page.title }}</h2>
+            <p>تاریخچه تغییرات این صفحه؛ بازگردانی، نسخه جدیدی ایجاد می‌کند و تاریخچه قبلی حفظ می‌شود.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{% url 'feenet_content:page_edit' page.pk %}">ویرایش صفحه</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:page_list' %}">بازگشت</a>
+        </div>
+    </div>
+
+    <div class="page-revision-list">
+        {% for revision in revisions %}
+        <article class="page-revision-card panel">
+            <div class="page-revision-number">V{{ revision.revision_number }}</div>
+            <div class="page-revision-info">
+                <h3>{{ revision.title }}</h3>
+                <p>
+                    {{ revision.status }}
+                    <span>·</span>
+                    {{ revision.created_at|date:"Y/m/d - H:i" }}
+                    <span>·</span>
+                    {% if revision.created_by %}{{ revision.created_by.get_full_name|default:revision.created_by.username }}{% else %}کاربر نامشخص{% endif %}
+                </p>
+                <small dir="ltr">/{{ revision.slug }}/</small>
+            </div>
+            <form method="post" action="{% url 'feenet_content:page_restore_revision' page.pk revision.pk %}" onsubmit="return confirm('محتوای صفحه با این نسخه جایگزین شود؟ یک نسخه جدید از وضعیت فعلی نیز در تاریخچه ثبت خواهد شد.');">
+                {% csrf_token %}
+                <button class="studio-action secondary" type="submit">بازگردانی این نسخه</button>
+            </form>
+        </article>
+        {% empty %}
+        <div class="page-empty-state panel">
+            <h3>تاریخچه‌ای وجود ندارد</h3>
+            <p>هنوز نسخه‌ای برای این صفحه ثبت نشده است.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

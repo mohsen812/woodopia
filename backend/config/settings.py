@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'home',
     'operations',
+    'feenet_content',
 ]
 
 MIDDLEWARE = [

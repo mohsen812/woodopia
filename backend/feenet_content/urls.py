@@ -1,0 +1,34 @@
+from django.urls import path
+
+from . import views
+
+
+app_name = "feenet_content"
+
+urlpatterns = [
+    path("", views.studio_dashboard, name="dashboard"),
+
+    path("pages/", views.page_list, name="page_list"),
+    path("pages/new/", views.page_create, name="page_create"),
+    path("pages/<int:page_id>/edit/", views.page_edit, name="page_edit"),
+    path(
+        "pages/<int:page_id>/revisions/",
+        views.page_revisions,
+        name="page_revisions",
+    ),
+    path(
+        "pages/<int:page_id>/publish/",
+        views.page_publish,
+        name="page_publish",
+    ),
+    path(
+        "pages/<int:page_id>/archive/",
+        views.page_archive,
+        name="page_archive",
+    ),
+    path(
+        "pages/<int:page_id>/revisions/<int:revision_id>/restore/",
+        views.page_restore_revision,
+        name="page_restore_revision",
+    ),
+]

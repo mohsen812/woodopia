@@ -1,0 +1,119 @@
+{% extends "feenet_content/base.html" %}
+{% load static %}
+
+{% block header_title %}{{ form_title }}{% endblock %}
+{% block header_subtitle %}اطلاعات صفحه و تنظیمات بهینه‌سازی موتورهای جست‌وجو{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>{{ form_title }}</h2>
+            <p>فیلدهای ستاره‌دار الزامی هستند. صفحه جدید ابتدا به‌صورت پیش‌نویس ذخیره می‌شود.</p>
+        </div>
+        <a class="studio-action ghost" href="{% url 'feenet_content:page_list' %}">بازگشت به صفحات</a>
+    </div>
+
+    <form class="page-editor panel" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="page-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="page-editor-section">
+            <h3>محتوای اصلی</h3>
+            {% for field in form %}
+                {% if field.name == "title" or field.name == "slug" or field.name == "summary" or field.name == "body" %}
+                <div class="page-form-field {% if field.name == 'body' %}full{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<div class="page-field-error">{{ field.errors }}</div>{% endif %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <section class="page-code-editor" data-page-code-editor>
+            <div class="page-code-heading">
+                <div>
+                    <h3>ویرایش مستقیم کد صفحه</h3>
+                    <p>کدهای HTML، CSS و JavaScript را جداگانه ویرایش و پیش‌نمایش را بررسی کنید.</p>
+                </div>
+                <span class="page-code-mode">CODE EDITOR</span>
+            </div>
+
+            <div class="page-code-tabs" role="tablist" aria-label="زبان کدنویسی">
+                <button type="button" class="page-code-tab active" data-code-tab="html" role="tab" aria-selected="true">HTML</button>
+                <button type="button" class="page-code-tab" data-code-tab="css" role="tab" aria-selected="false">CSS</button>
+                <button type="button" class="page-code-tab" data-code-tab="js" role="tab" aria-selected="false">JavaScript</button>
+            </div>
+
+            <div class="page-code-panels">
+                <div class="page-code-panel" data-code-panel="html">
+                    <div class="page-form-field full">
+                        <label for="{{ form.html_content.id_for_label }}">ساختار HTML</label>
+                        {{ form.html_content }}
+                        {% if form.html_content.errors %}<div class="page-field-error">{{ form.html_content.errors }}</div>{% endif %}
+                    </div>
+                </div>
+                <div class="page-code-panel" data-code-panel="css" hidden>
+                    <div class="page-form-field full">
+                        <label for="{{ form.css_content.id_for_label }}">استایل CSS</label>
+                        {{ form.css_content }}
+                        {% if form.css_content.errors %}<div class="page-field-error">{{ form.css_content.errors }}</div>{% endif %}
+                    </div>
+                </div>
+                <div class="page-code-panel" data-code-panel="js" hidden>
+                    <div class="page-form-field full">
+                        <label for="{{ form.js_content.id_for_label }}">کد JavaScript</label>
+                        {{ form.js_content }}
+                        {% if form.js_content.errors %}<div class="page-field-error">{{ form.js_content.errors }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-code-preview">
+                <div class="page-code-preview-heading">
+                    <div>
+                        <h4>پیش‌نمایش صفحه</h4>
+                        <p>این پیش‌نمایش در یک محیط ایزوله اجرا می‌شود.</p>
+                    </div>
+                    <button type="button" class="studio-action secondary" data-preview-refresh>به‌روزرسانی پیش‌نمایش</button>
+                </div>
+                <iframe
+                    class="page-code-preview-frame"
+                    data-code-preview
+                    title="پیش‌نمایش ایزوله صفحه"
+                    sandbox="allow-scripts"
+                    referrerpolicy="no-referrer"
+                    loading="lazy"></iframe>
+            </div>
+        </section>
+
+        <div class="page-editor-section">
+            <h3>تنظیمات SEO</h3>
+            {% for field in form %}
+                {% if field.name == "seo_title" or field.name == "seo_description" %}
+                <div class="page-form-field {% if field.name == 'seo_description' %}full{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="page-field-error">{{ field.errors }}</div>{% endif %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-actions">
+            <button class="studio-action primary" type="submit">{% if page %}ذخیره تغییرات{% else %}ذخیره پیش‌نویس{% endif %}</button>
+            <a class="studio-action ghost" href="{% url 'feenet_content:page_list' %}">انصراف</a>
+            {% if page %}
+            <a class="studio-action secondary" href="{% url 'feenet_content:page_revisions' page.pk %}">مشاهده تاریخچه نسخه‌ها</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}\n
+{% block extra_scripts %}
+<script src="{% static 'studio/js/page-editor.js' %}" defer></script>
+{% endblock %}

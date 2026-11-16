@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title|default:"FEENET Studio" }}</title>
+    <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}">
+    <link rel="stylesheet" href="{% static 'studio/css/studio.css' %}">
+</head>
+<body>
+<div class="studio-layout">
+    <aside class="studio-sidebar">
+        <a class="studio-brand" href="{% url 'feenet_content:dashboard' %}">
+            <span class="studio-brand-mark">F</span>
+            <span>
+                <strong>FEENET</strong>
+                <small>CONTENT STUDIO</small>
+            </span>
+        </a>
+
+        <section class="studio-account panel">
+            {% include "workspace/_account_identity.html" %}
+        </section>
+
+        <div class="studio-nav-caption">مدیریت محتوا</div>
+        <nav class="studio-nav">
+            <a href="{% url 'feenet_content:dashboard' %}"><span>◈</span> نمای کلی</a>
+            <a class="{% if active_section == 'pages' %}active{% endif %}" href="{% url 'feenet_content:page_list' %}"><span>▤</span> صفحات سایت</a>
+            <a href="{% url 'feenet_content:dashboard' %}#homepage"><span>▦</span> صفحه اصلی</a>
+            <a href="{% url 'feenet_content:dashboard' %}#menus"><span>☷</span> منوها و لینک‌ها</a>
+            <a href="{% url 'feenet_content:dashboard' %}#media"><span>▧</span> کتابخانه رسانه</a>
+            <a href="{% url 'feenet_content:dashboard' %}#drafts"><span>◷</span> پیش‌نویس‌ها</a>
+            <a href="{% url 'feenet_content:dashboard' %}#settings"><span>⚙</span> تنظیمات Studio</a>
+            <a href="{{ workspace_account_url }}"><span>◎</span> حساب کاربری</a>
+            <form class="studio-logout-form" method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="studio-logout-button" type="submit"><span>↪</span> خروج از حساب</button>
+            </form>
+        </nav>
+
+        <div class="studio-sidebar-bottom">
+            <span class="studio-status-dot"></span>
+            محیط مدیریت محتوا فعال است
+            <a href="/">← بازگشت به وب‌سایت</a>
+        </div>
+    </aside>
+
+    <main class="studio-main">
+        <header class="studio-topbar">
+            <div>
+                <div class="studio-eyebrow">FEENET / CONTENT MANAGEMENT</div>
+                <h1>{% block header_title %}مدیریت محتوا{% endblock %}</h1>
+                <p>{% block header_subtitle %}مدیریت محتوای وب‌سایت FEENET{% endblock %}</p>
+            </div>
+            <span class="studio-version">STUDIO · V1</span>
+        </header>
+
+        {% if messages %}
+        <div class="studio-messages" aria-live="polite">
+            {% for message in messages %}
+            <div class="studio-message {{ message.tags }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="studio-footer">
+            <span>FEENET STUDIO</span>
+            <span>محتوا مستقل از عملیات و داده‌های اصلی سامانه مدیریت می‌شود.</span>
+        </footer>
+    </main>
+</div>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

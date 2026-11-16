@@ -386,7 +386,7 @@ input[dir=ltr]{text-align:left}
       <div class="brand-name">FEENET</div>
       <div class="brand-mark">F</div>
     </div>
-    <a class="back" href="/workspace/">بازگشت به فضای کاری ←</a>
+    <a class="back" href="{{ account_return_url }}">بازگشت به فضای کاری ←</a>
   </header>
 
   <section class="intro">
@@ -487,6 +487,7 @@ input[dir=ltr]{text-align:left}
 
     <form method="post" action="/users/profile/">
       {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
       {% if profile_form.non_field_errors %}
         <div class="field-error">{{ profile_form.non_field_errors }}</div>
       {% endif %}
@@ -508,7 +509,7 @@ input[dir=ltr]{text-align:left}
       </div>
       <div class="actions">
         <button class="primary" type="submit">ذخیره تغییرات حساب</button>
-        <a class="secondary" href="/workspace/">انصراف</a>
+        <a class="secondary" href="{{ account_return_url }}">انصراف</a>
       </div>
     </form>
   </section>
@@ -523,6 +524,7 @@ input[dir=ltr]{text-align:left}
     </div>
     <form method="post" action="/users/password-change/">
       {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
       {% if password_form.non_field_errors %}
         <div class="field-error">{{ password_form.non_field_errors }}</div>
       {% endif %}
@@ -585,7 +587,7 @@ input[dir=ltr]{text-align:left}
   </section>
 
   <footer class="footer">
-    <a href="/workspace/">بازگشت به پیشخوان</a>
+    <a href="{{ account_return_url }}">بازگشت به پیشخوان</a>
     <span> · </span>
     حساب کاربری FEENET
   </footer>

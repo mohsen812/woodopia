@@ -1,0 +1,101 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}مدیریت صفحات سایت{% endblock %}
+{% block header_subtitle %}ساخت، ویرایش، انتشار و مدیریت صفحات مستقل وب‌سایت{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>کتابخانه صفحات</h2>
+            <p>فهرست صفحات محتوایی FEENET</p>
+        </div>
+        <a class="studio-action primary" href="{% url 'feenet_content:page_create' %}">＋ ساخت صفحه جدید</a>
+    </div>
+
+    <div class="page-stats-grid">
+        <div class="page-stat-card"><span>همه صفحات</span><strong>{{ total_pages }}</strong></div>
+        <div class="page-stat-card"><span>پیش‌نویس‌ها</span><strong>{{ draft_count }}</strong></div>
+        <div class="page-stat-card"><span>منتشرشده</span><strong>{{ published_count }}</strong></div>
+        <div class="page-stat-card"><span>بایگانی‌شده</span><strong>{{ archived_count }}</strong></div>
+    </div>
+
+    <form class="page-filter-form panel" method="get">
+        <div class="page-filter-search">
+            <label for="page-search">جست‌وجوی صفحه</label>
+            <input id="page-search" type="search" name="q" value="{{ search_query }}" placeholder="عنوان، آدرس یا خلاصه صفحه...">
+        </div>
+        <div class="page-filter-status">
+            <label for="page-status">وضعیت</label>
+            <select id="page-status" name="status">
+                <option value="">همه وضعیت‌ها</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="studio-action secondary" type="submit">اعمال فیلتر</button>
+        <a class="studio-action ghost" href="{% url 'feenet_content:page_list' %}">پاک‌کردن</a>
+    </form>
+
+    <div class="page-table-wrap panel">
+        {% if pages %}
+        <table class="page-table">
+            <thead>
+                <tr>
+                    <th>عنوان صفحه</th>
+                    <th>آدرس</th>
+                    <th>وضعیت</th>
+                    <th>آخرین ویرایش</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in pages %}
+                <tr>
+                    <td>
+                        <strong>{{ item.title }}</strong>
+                        {% if item.summary %}<small>{{ item.summary|truncatechars:85 }}</small>{% endif %}
+                    </td>
+                    <td>
+                        {% if item.status == "published" %}
+                        <a href="{% url 'public_page' item.slug %}" target="_blank" rel="noopener"><code dir="ltr">/{{ item.slug }}/</code></a>
+                        {% else %}
+                        <code dir="ltr">/{{ item.slug }}/</code>
+                        {% endif %}
+                    </td>
+                    <td><span class="page-status {{ item.status }}">{{ item.get_status_display }}</span></td>
+                    <td>{{ item.updated_at|date:"Y/m/d - H:i" }}</td>
+                    <td>
+                        <div class="page-row-actions">
+                            <a href="{% url 'feenet_content:page_edit' item.pk %}">ویرایش</a>
+                            <a href="{% url 'feenet_content:page_revisions' item.pk %}">تاریخچه</a>
+                            {% if item.status != "published" %}
+                            <form method="post" action="{% url 'feenet_content:page_publish' item.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">انتشار</button>
+                            </form>
+                            {% endif %}
+                            {% if item.status != "archived" %}
+                            <form method="post" action="{% url 'feenet_content:page_archive' item.pk %}" onsubmit="return confirm('این صفحه به بایگانی منتقل شود؟');">
+                                {% csrf_token %}
+                                <button class="danger" type="submit">بایگانی</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="page-empty-state">
+            <span>▤</span>
+            <h3>صفحه‌ای پیدا نشد</h3>
+            <p>هنوز صفحه‌ای ایجاد نشده یا نتیجه‌ای با فیلترهای انتخاب‌شده وجود ندارد.</p>
+            <a class="studio-action primary" href="{% url 'feenet_content:page_create' %}">ساخت اولین صفحه</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

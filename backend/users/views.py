@@ -198,6 +198,11 @@ class UserLoginView(LoginView):
 
     def get_success_url(self):
         if self.request.user.groups.filter(
+            name="FEENET Studio"
+        ).exists():
+            return "/studio/"
+
+        if self.request.user.groups.filter(
             name="FEEMAAS Operations"
         ).exists():
             return "/operations/"
@@ -279,6 +284,33 @@ def _get_password_change_form(user, data=None):
     return form
 
 
+def _get_account_return_url(request):
+    candidate = request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return "/workspace/"
+    path = candidate.split("?", 1)[0].rstrip("/")
+    if path not in {"/studio", "/workspace", "/operations"}:
+        return "/workspace/"
+    return path + "/"
+
+
+def _get_account_form_redirect(request):
+    candidate = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return "/users/account/"
+    if candidate.split("?", 1)[0].rstrip("/") != "/users/account":
+        return "/users/account/"
+    return candidate
+
+
 @login_required
 def customer_account(request):
     from organizations.models import Membership
@@ -324,6 +356,7 @@ def customer_account(request):
         ),
         "active_workspace_label": active_workspace_label,
         "active_membership_id": membership.pk if membership else None,
+        "account_return_url": _get_account_return_url(request),
     }
 
     return render(request, "users/account.html", context)
@@ -353,7 +386,7 @@ def customer_profile_update(request):
             for error in errors:
                 messages.error(request, f"{label}: {error}")
 
-    return redirect("/users/account/")
+    return redirect(_get_account_form_redirect(request))
 
 
 
@@ -491,4 +524,4 @@ def customer_password_change(request):
             for error in errors:
                 messages.error(request, f"{label}: {error}")
 
-    return redirect("/users/account/")
+    return redirect(_get_account_form_redirect(request))

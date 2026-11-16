@@ -1,0 +1,64 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}استودیو مدیریت محتوا{% endblock %}
+{% block header_subtitle %}مدیریت صفحات، محتوای صفحه اصلی و ساختار وب‌سایت FEENET{% endblock %}
+
+{% block content %}
+<section class="studio-welcome panel" id="overview">
+    <div>
+        <span class="studio-welcome-label">CONTENT COMMAND CENTER</span>
+        <h2>مرکز مدیریت محتوای FEENET</h2>
+        <p>از این محیط می‌توانی محتوای وب‌سایت را بدون دخالت در بخش‌های عملیاتی FEENET مدیریت کنی.</p>
+    </div>
+    <div class="studio-welcome-icon">✦</div>
+</section>
+
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>ابزارهای مدیریت</h2>
+            <p>بخش موردنظر را برای شروع انتخاب کن</p>
+        </div>
+        <span class="studio-section-tag">۶ MODULES</span>
+    </div>
+
+    <div class="studio-modules">
+        <a class="studio-module studio-module-link" id="pages" href="{% url 'feenet_content:page_list' %}">
+            <span class="module-icon blue">▤</span>
+            <h3>صفحات سایت</h3>
+            <p>ساخت، ویرایش و انتشار صفحات مستقل وب‌سایت</p>
+            <span class="module-state">مدیریت صفحات</span>
+        </a>
+        <article class="studio-module" id="homepage">
+            <span class="module-icon cyan">▦</span>
+            <h3>ویرایش صفحه اصلی</h3>
+            <p>مدیریت بخش‌ها، ترتیب نمایش و تنظیمات ظاهری</p>
+            <span class="module-state">در حال آماده‌سازی</span>
+        </article>
+        <article class="studio-module" id="menus">
+            <span class="module-icon purple">☷</span>
+            <h3>منوها و لینک‌ها</h3>
+            <p>مدیریت منوی سربرگ، پابرگ و مسیرهای دسترسی</p>
+            <span class="module-state">در حال آماده‌سازی</span>
+        </article>
+        <article class="studio-module" id="media">
+            <span class="module-icon amber">▧</span>
+            <h3>کتابخانه رسانه</h3>
+            <p>مدیریت تصاویر و فایل‌های مورد استفاده در سایت</p>
+            <span class="module-state">در حال آماده‌سازی</span>
+        </article>
+        <article class="studio-module" id="drafts">
+            <span class="module-icon green">◷</span>
+            <h3>پیش‌نویس‌ها</h3>
+            <p>بازبینی، پیش‌نمایش و مدیریت محتوای منتشرنشده</p>
+            <span class="module-state">در حال آماده‌سازی</span>
+        </article>
+        <article class="studio-module" id="settings">
+            <span class="module-icon red">⚙</span>
+            <h3>تنظیمات Studio</h3>
+            <p>مدیریت دسترسی‌ها و تنظیمات محیط محتوا</p>
+            <span class="module-state">در حال آماده‌سازی</span>
+        </article>
+    </div>
+</section>
+{% endblock %}
