@@ -8,6 +8,10 @@ app_name = "feenet_content"
 urlpatterns = [
     path("", views.studio_dashboard, name="dashboard"),
 
+    path("media/", views.media_list, name="media_list"),
+    path("media/upload/", views.media_upload, name="media_upload"),
+    path("media/<int:media_id>/edit/", views.media_edit, name="media_edit"),
+
     path("pages/", views.page_list, name="page_list"),
     path("pages/new/", views.page_create, name="page_create"),
     path("pages/<int:page_id>/edit/", views.page_edit, name="page_edit"),

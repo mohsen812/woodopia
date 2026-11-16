@@ -1,0 +1,80 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}{{ form_title }}{% endblock %}
+{% block header_subtitle %}افزودن فایل یا ویرایش اطلاعات توصیفی رسانه{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>{{ form_title }}</h2>
+            <p>فرمت‌های مجاز: JPG، PNG، WEBP، GIF و PDF — حداکثر ۱۰ مگابایت</p>
+        </div>
+        <a class="studio-action ghost" href="{% url 'feenet_content:media_list' %}">بازگشت به کتابخانه</a>
+    </div>
+
+    <form class="page-editor panel media-editor" method="post" {% if not media_asset %}enctype="multipart/form-data"{% endif %}>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="page-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% if media_asset %}
+        <div class="media-current-file">
+            {% if media_asset.file.name|lower|slice:"-4:" == ".pdf" %}
+            <span class="media-file-icon">PDF</span>
+            {% else %}
+            <img src="{{ media_asset.file.url }}" alt="{{ media_asset.alt_text|default:media_asset.title }}">
+            {% endif %}
+
+            <div>
+                <strong>{{ media_asset.title|default:media_asset.file.name }}</strong>
+                <a href="{{ media_asset.file.url }}" target="_blank" rel="noopener">مشاهده فایل اصلی</a>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="page-editor-section">
+            <h3>انتخاب فایل</h3>
+
+            <div class="page-form-field full">
+                <label for="{{ form.file.id_for_label }}">{{ form.file.label }} *</label>
+                {{ form.file }}
+
+                {% if form.file.errors %}
+                <div class="page-field-error">{{ form.file.errors }}</div>
+                {% endif %}
+
+                <small>فایل‌های SVG، HTML، JavaScript و سایر فرمت‌ها پذیرفته نمی‌شوند.</small>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="page-editor-section">
+            <h3>اطلاعات رسانه</h3>
+
+            {% for field in form %}
+                {% if field.name != "file" %}
+                <div class="page-form-field {% if field.name == 'description' or field.name == 'caption' %}full{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+
+                    {% if field.errors %}
+                    <div class="page-field-error">{{ field.errors }}</div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-actions">
+            <button class="studio-action primary" type="submit">
+                {% if media_asset %}ذخیره مشخصات{% else %}بارگذاری رسانه{% endif %}
+            </button>
+
+            <a class="studio-action ghost" href="{% url 'feenet_content:media_list' %}">انصراف</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

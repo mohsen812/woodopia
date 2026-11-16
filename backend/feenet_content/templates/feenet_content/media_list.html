@@ -1,0 +1,89 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}کتابخانه رسانه{% endblock %}
+{% block header_subtitle %}مدیریت فایل‌ها و تصاویر مورد استفاده در وب‌سایت FEENET{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>کتابخانه رسانه</h2>
+            <p>فایل‌های بارگذاری‌شده در محیط مدیریت محتوا</p>
+        </div>
+        <a class="studio-action primary" href="{% url 'feenet_content:media_upload' %}">＋ افزودن رسانه</a>
+    </div>
+
+    <div class="page-stats-grid media-stats-grid">
+        <div class="page-stat-card">
+            <span>کل فایل‌ها</span>
+            <strong>{{ total_media }}</strong>
+        </div>
+        <div class="page-stat-card">
+            <span>نتایج این صفحه</span>
+            <strong>{{ media_assets|length }}</strong>
+        </div>
+    </div>
+
+    <form class="page-filter-form panel" method="get">
+        <div class="page-filter-search">
+            <label for="media-search">جست‌وجوی رسانه</label>
+            <input id="media-search" type="search" name="q" value="{{ search_query }}" placeholder="عنوان، نام فایل یا توضیحات...">
+        </div>
+        <button class="studio-action secondary" type="submit">جست‌وجو</button>
+        <a class="studio-action ghost" href="{% url 'feenet_content:media_list' %}">پاک‌کردن</a>
+    </form>
+
+    {% if media_assets %}
+    <div class="media-grid">
+        {% for item in media_assets %}
+        <article class="media-card panel">
+            <a class="media-preview" href="{{ item.file.url }}" target="_blank" rel="noopener" aria-label="مشاهده فایل {{ item.title|default:item.file.name }}">
+                {% if item.is_image %}
+                <img src="{{ item.file.url }}" alt="{{ item.alt_text|default:item.title }}" loading="lazy">
+                {% else %}
+                <span class="media-file-icon">PDF</span>
+                {% endif %}
+            </a>
+
+            <div class="media-card-content">
+                <h3 title="{{ item.title|default:item.file.name }}">{{ item.title|default:item.file.name|truncatechars:38 }}</h3>
+                <p class="media-file-name" dir="ltr">{{ item.file.name|truncatechars:48 }}</p>
+
+                <div class="media-meta">
+                    <span>{{ item.created_at|date:"Y/m/d" }}</span>
+                    <span>{% if item.is_image %}تصویر{% else %}سند PDF{% endif %}</span>
+                </div>
+
+                <div class="media-card-actions">
+                    <a class="studio-action secondary" href="{% url 'feenet_content:media_edit' item.pk %}">ویرایش مشخصات</a>
+                    <a class="studio-action ghost" href="{{ item.file.url }}" target="_blank" rel="noopener">مشاهده فایل</a>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="media-pagination" aria-label="صفحه‌بندی رسانه‌ها">
+        {% if page_obj.has_previous %}
+        <a class="studio-action ghost" href="?q={{ search_query|urlencode }}&page={{ page_obj.previous_page_number }}">صفحه قبل</a>
+        {% endif %}
+
+        <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+
+        {% if page_obj.has_next %}
+        <a class="studio-action ghost" href="?q={{ search_query|urlencode }}&page={{ page_obj.next_page_number }}">صفحه بعد</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="page-empty-state panel">
+        <span>▧</span>
+        <h3>رسانه‌ای پیدا نشد</h3>
+        <p>هنوز فایلی بارگذاری نشده یا نتیجه‌ای با عبارت جست‌وجوشده وجود ندارد.</p>
+        <a class="studio-action primary" href="{% url 'feenet_content:media_upload' %}">افزودن اولین رسانه</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

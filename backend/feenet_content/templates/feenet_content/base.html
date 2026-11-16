@@ -29,7 +29,7 @@
             <a class="{% if active_section == 'pages' %}active{% endif %}" href="{% url 'feenet_content:page_list' %}"><span>▤</span> صفحات سایت</a>
             <a href="{% url 'feenet_content:dashboard' %}#homepage"><span>▦</span> صفحه اصلی</a>
             <a href="{% url 'feenet_content:dashboard' %}#menus"><span>☷</span> منوها و لینک‌ها</a>
-            <a href="{% url 'feenet_content:dashboard' %}#media"><span>▧</span> کتابخانه رسانه</a>
+            <a class="{% if active_section == 'media' %}active{% endif %}" href="{% url 'feenet_content:media_list' %}"><span>▧</span> کتابخانه رسانه</a>
             <a href="{% url 'feenet_content:dashboard' %}#drafts"><span>◷</span> پیش‌نویس‌ها</a>
             <a href="{% url 'feenet_content:dashboard' %}#settings"><span>⚙</span> تنظیمات Studio</a>
             <a href="{{ workspace_account_url }}"><span>◎</span> حساب کاربری</a>

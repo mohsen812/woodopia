@@ -3,7 +3,11 @@ from uuid import uuid4
 from django import forms
 from django.utils.text import slugify
 
-from .models import ContentPage
+from pathlib import Path
+
+from PIL import Image, UnidentifiedImageError
+
+from .models import ContentPage, MediaAsset
 
 
 class ContentPageForm(forms.ModelForm):
@@ -88,3 +92,97 @@ class ContentPageForm(forms.ModelForm):
             slug = "{}-{}".format(base, uuid4().hex[:8])
 
         return slug
+
+
+class MediaAssetUploadForm(forms.ModelForm):
+    MAX_FILE_SIZE = 10 * 1024 * 1024
+
+    class Meta:
+        model = MediaAsset
+        fields = ["file", "title", "alt_text", "caption", "description"]
+        labels = {
+            "file": "انتخاب فایل",
+            "title": "عنوان رسانه",
+            "alt_text": "متن جایگزین تصویر",
+            "caption": "کپشن",
+            "description": "توضیحات",
+        }
+        widgets = {
+            "file": forms.ClearableFileInput(attrs={
+                "accept": ".jpg,.jpeg,.png,.webp,.gif,.pdf",
+            }),
+            "title": forms.TextInput(attrs={
+                "placeholder": "عنوان فایل در کتابخانه رسانه",
+            }),
+            "alt_text": forms.TextInput(attrs={
+                "placeholder": "توضیح کوتاه برای دسترس‌پذیری تصویر",
+            }),
+            "caption": forms.Textarea(attrs={"rows": 2}),
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def clean_file(self):
+        uploaded = self.cleaned_data.get("file")
+        if not uploaded:
+            raise forms.ValidationError("انتخاب فایل الزامی است.")
+
+        if uploaded.size > self.MAX_FILE_SIZE:
+            raise forms.ValidationError("حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.")
+
+        extension = Path(uploaded.name).suffix.lower()
+        allowed_images = {
+            ".jpg": "JPEG",
+            ".jpeg": "JPEG",
+            ".png": "PNG",
+            ".webp": "WEBP",
+            ".gif": "GIF",
+        }
+
+        uploaded.seek(0)
+        header = uploaded.read(8)
+        uploaded.seek(0)
+
+        if extension == ".pdf":
+            if not header.startswith(b"%PDF-"):
+                raise forms.ValidationError("محتوای فایل با فرمت PDF مطابقت ندارد.")
+            return uploaded
+
+        expected_format = allowed_images.get(extension)
+        if not expected_format:
+            raise forms.ValidationError(
+                "فقط تصاویر JPG، PNG، WEBP، GIF و فایل PDF مجاز هستند."
+            )
+
+        try:
+            image = Image.open(uploaded)
+            actual_format = image.format
+            image.verify()
+        except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+            raise forms.ValidationError("فایل تصویر معتبر یا سالم نیست.")
+        finally:
+            uploaded.seek(0)
+
+        if actual_format != expected_format:
+            raise forms.ValidationError(
+                "محتوای تصویر با پسوند فایل مطابقت ندارد."
+            )
+
+        return uploaded
+
+
+class MediaAssetMetadataForm(forms.ModelForm):
+    class Meta:
+        model = MediaAsset
+        fields = ["title", "alt_text", "caption", "description"]
+        labels = {
+            "title": "عنوان رسانه",
+            "alt_text": "متن جایگزین تصویر",
+            "caption": "کپشن",
+            "description": "توضیحات",
+        }
+        widgets = {
+            "title": forms.TextInput(),
+            "alt_text": forms.TextInput(),
+            "caption": forms.Textarea(attrs={"rows": 3}),
+            "description": forms.Textarea(attrs={"rows": 4}),
+        }

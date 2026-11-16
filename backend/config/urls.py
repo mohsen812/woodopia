@@ -2,12 +2,13 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
-from feenet_content.views import public_page
+from feenet_content.views import public_page, public_media_asset
 
 urlpatterns = [
     path("api/access/", include("access.urls")),
     path("operations/", include("operations.urls")),
     path("studio/", include("feenet_content.urls")),
+    path("media/<path:file_path>", public_media_asset, name="public_media_asset"),
 
     path(
         "",

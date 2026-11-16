@@ -1,16 +1,23 @@
 from functools import wraps
+from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
 from django.db import transaction
+from django.core.paginator import Paginator
 from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import ContentPageForm
-from .models import ContentPage, PageRevision
+from .forms import (
+    ContentPageForm,
+    MediaAssetMetadataForm,
+    MediaAssetUploadForm,
+)
+from .models import ContentPage, MediaAsset, PageRevision
 
 
 STUDIO_GROUP_NAME = "FEENET Studio"
@@ -317,3 +324,130 @@ def public_page(request, slug):
         status="published",
     )
     return render(request, "feenet_content/public_page.html", {"page": page})
+
+
+def public_media_asset(request, file_path):
+    allowed_prefix = "feenet_content/media/"
+    allowed_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+        ".pdf": "application/pdf",
+    }
+
+    relative_path = Path(file_path)
+
+    if (
+        not file_path.startswith(allowed_prefix)
+        or "\\" in file_path
+        or ".." in relative_path.parts
+    ):
+        raise Http404
+
+    content_type = allowed_types.get(relative_path.suffix.lower())
+    if not content_type:
+        raise Http404
+
+    asset = get_object_or_404(MediaAsset, file=file_path)
+
+    try:
+        file_handle = asset.file.open("rb")
+    except (OSError, ValueError):
+        raise Http404
+
+    response = FileResponse(file_handle, content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@studio_required
+def media_list(request):
+    assets = MediaAsset.objects.select_related("uploaded_by").all()
+    search_query = request.GET.get("q", "").strip()
+
+    if search_query:
+        assets = assets.filter(
+            Q(title__icontains=search_query)
+            | Q(file__icontains=search_query)
+            | Q(alt_text__icontains=search_query)
+            | Q(description__icontains=search_query)
+        )
+
+    paginator = Paginator(assets, 24)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    media_items = list(page_obj.object_list)
+
+    for asset in media_items:
+        asset.is_image = Path(asset.file.name).suffix.lower() in {
+            ".jpg", ".jpeg", ".png", ".webp", ".gif"
+        }
+
+    return render(
+        request,
+        "feenet_content/media_list.html",
+        studio_page_context({
+            "active_section": "media",
+            "media_assets": media_items,
+            "page_obj": page_obj,
+            "search_query": search_query,
+            "total_media": MediaAsset.objects.count(),
+        }),
+    )
+
+
+@studio_required
+def media_upload(request):
+    if request.method == "POST":
+        form = MediaAssetUploadForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            asset = form.save(commit=False)
+            asset.uploaded_by = request.user
+
+            if not asset.title:
+                asset.title = Path(asset.file.name).stem[:255]
+
+            asset.save()
+            messages.success(request, "فایل با موفقیت به کتابخانه رسانه اضافه شد.")
+            return redirect("feenet_content:media_list")
+    else:
+        form = MediaAssetUploadForm()
+
+    return render(
+        request,
+        "feenet_content/media_form.html",
+        studio_page_context({
+            "active_section": "media",
+            "form": form,
+            "form_title": "افزودن رسانه",
+            "media_asset": None,
+        }),
+    )
+
+
+@studio_required
+def media_edit(request, media_id):
+    asset = get_object_or_404(MediaAsset, pk=media_id)
+
+    if request.method == "POST":
+        form = MediaAssetMetadataForm(request.POST, instance=asset)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "مشخصات رسانه ذخیره شد.")
+            return redirect("feenet_content:media_list")
+    else:
+        form = MediaAssetMetadataForm(instance=asset)
+
+    return render(
+        request,
+        "feenet_content/media_form.html",
+        studio_page_context({
+            "active_section": "media",
+            "form": form,
+            "form_title": "ویرایش مشخصات رسانه",
+            "media_asset": asset,
+        }),
+    )

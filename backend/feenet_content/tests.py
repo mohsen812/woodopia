@@ -1,9 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+import tempfile
 from django.urls import reverse
 
-from .models import ContentPage, PageRevision
+from .models import ContentPage, PageRevision, MediaAsset
 
 
 class FeenetStudioDashboardAccessTests(TestCase):
@@ -280,3 +282,229 @@ class PublicContentPageTests(TestCase):
             status="archived",
         )
         self.assertEqual(self.client.get("/archived-public-test").status_code, 404)
+
+
+class MediaLibraryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+
+        cls.studio_user = User.objects.create_user(
+            username="media_studio_test",
+            email="media_studio_test@example.com",
+            password="Test-password-482!",
+        )
+        cls.normal_user = User.objects.create_user(
+            username="media_normal_test",
+            email="media_normal_test@example.com",
+            password="Test-password-482!",
+        )
+
+        group = Group.objects.create(name="FEENET Studio")
+        cls.studio_user.groups.add(group)
+
+    def setUp(self):
+        self.media_temp = tempfile.TemporaryDirectory()
+        self.settings_override = override_settings(
+            MEDIA_ROOT=self.media_temp.name
+        )
+        self.settings_override.enable()
+        self.client.force_login(self.studio_user)
+
+    def tearDown(self):
+        self.settings_override.disable()
+        self.media_temp.cleanup()
+
+    def make_png(self):
+        from io import BytesIO
+        from PIL import Image
+
+        output = BytesIO()
+        image = Image.new("RGB", (2, 2), color=(20, 120, 200))
+        image.save(output, format="PNG")
+        return output.getvalue()
+
+    def test_valid_png_upload_succeeds(self):
+        upload = SimpleUploadedFile(
+            "test-image.png",
+            self.make_png(),
+            content_type="image/png",
+        )
+
+        response = self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "تصویر آزمایشی", "alt_text": "تصویر تست", "file": upload},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("feenet_content:media_list"),
+        )
+
+        asset = MediaAsset.objects.get(title="تصویر آزمایشی")
+        self.assertTrue(asset.file.name.endswith(".png"))
+        self.assertTrue(asset.file.storage.exists(asset.file.name))
+        self.assertEqual(asset.uploaded_by, self.studio_user)
+
+    def test_valid_pdf_upload_succeeds(self):
+        upload = SimpleUploadedFile(
+            "test-document.pdf",
+            b"%PDF-1.4\nFEENET test document",
+            content_type="application/pdf",
+        )
+
+        response = self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "سند آزمایشی", "file": upload},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("feenet_content:media_list"),
+        )
+
+        asset = MediaAsset.objects.get(title="سند آزمایشی")
+        self.assertTrue(asset.file.name.endswith(".pdf"))
+
+    def test_disallowed_extension_is_rejected(self):
+        upload = SimpleUploadedFile(
+            "malicious.html",
+            b"<script>alert(1)</script>",
+            content_type="text/html",
+        )
+
+        response = self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "فایل غیرمجاز", "file": upload},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            MediaAsset.objects.filter(title="فایل غیرمجاز").exists()
+        )
+        self.assertContains(response, "فقط تصاویر")
+
+    def test_corrupt_image_is_rejected(self):
+        upload = SimpleUploadedFile(
+            "broken.png",
+            b"this is not a valid image",
+            content_type="image/png",
+        )
+
+        response = self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "تصویر خراب", "file": upload},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            MediaAsset.objects.filter(title="تصویر خراب").exists()
+        )
+        self.assertContains(response, "تصویر معتبر")
+
+    def test_file_larger_than_ten_mb_is_rejected(self):
+        upload = SimpleUploadedFile(
+            "large.pdf",
+            b"%PDF-" + (b"x" * (10 * 1024 * 1024 + 1)),
+            content_type="application/pdf",
+        )
+
+        response = self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "فایل بزرگ", "file": upload},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            MediaAsset.objects.filter(title="فایل بزرگ").exists()
+        )
+        self.assertContains(response, "۱۰ مگابایت")
+
+    def test_normal_user_cannot_access_media_library(self):
+        self.client.force_login(self.normal_user)
+
+        urls = [
+            reverse("feenet_content:media_list"),
+            reverse("feenet_content:media_upload"),
+        ]
+
+        for url in urls:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 403)
+
+    def test_media_library_page_renders_uploaded_asset(self):
+        upload = SimpleUploadedFile(
+            "library-test.png",
+            self.make_png(),
+            content_type="image/png",
+        )
+
+        self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "رسانه کتابخانه", "file": upload},
+        )
+
+        response = self.client.get(
+            reverse("feenet_content:media_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "رسانه کتابخانه")
+        self.assertContains(response, "کتابخانه رسانه")
+        self.assertEqual(len(response.context["media_assets"]), 1)
+        self.assertTrue(response.context["media_assets"][0].is_image)
+
+    def test_registered_media_is_served_when_debug_is_disabled(self):
+        image_bytes = self.make_png()
+        upload = SimpleUploadedFile(
+            "public-library-test.png",
+            image_bytes,
+            content_type="image/png",
+        )
+
+        upload_response = self.client.post(
+            reverse("feenet_content:media_upload"),
+            {"title": "رسانه عمومی", "file": upload},
+        )
+        self.assertEqual(upload_response.status_code, 302)
+
+        asset = MediaAsset.objects.get(title="رسانه عمومی")
+
+        with override_settings(DEBUG=False):
+            response = self.client.get(
+                reverse(
+                    "public_media_asset",
+                    kwargs={"file_path": asset.file.name},
+                )
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(b"".join(response.streaming_content), image_bytes)
+
+    def test_unregistered_media_path_returns_404(self):
+        with override_settings(DEBUG=False):
+            response = self.client.get(
+                reverse(
+                    "public_media_asset",
+                    kwargs={
+                        "file_path": (
+                            "feenet_content/media/2026/11/not-registered.png"
+                        )
+                    },
+                )
+            )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_non_library_media_path_returns_404(self):
+        with override_settings(DEBUG=False):
+            response = self.client.get(
+                reverse(
+                    "public_media_asset",
+                    kwargs={"file_path": "users/avatar.png"},
+                )
+            )
+
+        self.assertEqual(response.status_code, 404)
