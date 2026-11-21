@@ -14,10 +14,17 @@ from django.views.decorators.http import require_POST
 
 from .forms import (
     ContentPageForm,
+    HomepageStatsForm,
     MediaAssetMetadataForm,
     MediaAssetUploadForm,
 )
-from .models import ContentPage, MediaAsset, PageRevision
+from .models import (
+    ContentPage,
+    ContentRevision,
+    HomepageSection,
+    MediaAsset,
+    PageRevision,
+)
 
 
 STUDIO_GROUP_NAME = "FEENET Studio"
@@ -451,3 +458,217 @@ def media_edit(request, media_id):
             "media_asset": asset,
         }),
     )
+
+# Homepage statistics management
+HOMEPAGE_STATS_SECTION_KEY = "homepage_stats"
+HOMEPAGE_STATS_DEFAULTS = {
+    "project_count": 1248,
+    "designer_count": 2,
+}
+
+
+def _clean_homepage_stats(raw_content):
+    if not isinstance(raw_content, dict):
+        return dict(HOMEPAGE_STATS_DEFAULTS)
+
+    form = HomepageStatsForm(data=raw_content)
+    if form.is_valid():
+        return form.cleaned_data
+
+    return dict(HOMEPAGE_STATS_DEFAULTS)
+
+
+def _create_homepage_stats_revision(section, user, content, is_published=False):
+    latest_number = section.revisions.aggregate(
+        max_number=Max("revision_number")
+    )["max_number"] or 0
+
+    return ContentRevision.objects.create(
+        section=section,
+        revision_number=latest_number + 1,
+        title=section.title,
+        section_type=section.section_type,
+        content=dict(content),
+        sort_order=section.sort_order,
+        is_enabled=section.is_enabled,
+        is_published=is_published,
+        created_by=user,
+    )
+
+
+def _get_homepage_stats_section():
+    return HomepageSection.objects.filter(
+        section_key=HOMEPAGE_STATS_SECTION_KEY
+    ).first()
+
+
+@studio_required
+def stats_manage(request):
+    section = _get_homepage_stats_section()
+
+    if request.method == "POST":
+        form = HomepageStatsForm(request.POST)
+        if form.is_valid():
+            content = form.cleaned_data
+
+            with transaction.atomic():
+                section, created = HomepageSection.objects.get_or_create(
+                    section_key=HOMEPAGE_STATS_SECTION_KEY,
+                    defaults={
+                        "title": "آمار صفحه اصلی",
+                        "section_type": "custom",
+                        "content": dict(HOMEPAGE_STATS_DEFAULTS),
+                        "is_enabled": True,
+                        "created_by": request.user,
+                        "updated_by": request.user,
+                    },
+                )
+
+                section = HomepageSection.objects.select_for_update().get(
+                    pk=section.pk
+                )
+
+                current_form = HomepageStatsForm(data=section.content)
+                current_is_valid = current_form.is_valid()
+                current_content = (
+                    current_form.cleaned_data if current_is_valid else None
+                )
+
+                if created or not current_is_valid or current_content != content:
+                    section.content = dict(content)
+                    section.is_enabled = True
+                    section.updated_by = request.user
+                    section.save()
+
+                    _create_homepage_stats_revision(
+                        section,
+                        request.user,
+                        content,
+                        is_published=False,
+                    )
+
+            messages.success(request, "پیش‌نویس آمار صفحه اصلی ذخیره شد.")
+            return redirect("feenet_content:stats_manage")
+    else:
+        initial = (
+            _clean_homepage_stats(section.content)
+            if section else dict(HOMEPAGE_STATS_DEFAULTS)
+        )
+        form = HomepageStatsForm(initial=initial)
+
+    latest_published = None
+    if section:
+        latest_published = section.revisions.filter(
+            is_published=True
+        ).order_by("-revision_number").first()
+
+    context = studio_page_context({
+        "active_section": "stats",
+        "form": form,
+        "section": section,
+        "latest_published": latest_published,
+    })
+    return render(request, "feenet_content/stats_manage.html", context)
+
+
+@studio_required
+@require_POST
+def stats_publish(request):
+    with transaction.atomic():
+        section = HomepageSection.objects.select_for_update().filter(
+            section_key=HOMEPAGE_STATS_SECTION_KEY
+        ).first()
+
+        if not section:
+            messages.warning(
+                request,
+                "ابتدا پیش‌نویس آمار را ذخیره کنید."
+            )
+            return redirect("feenet_content:stats_manage")
+
+        form = HomepageStatsForm(data=section.content)
+        if not form.is_valid():
+            messages.error(
+                request,
+                "محتوای پیش‌نویس معتبر نیست؛ ابتدا آن را اصلاح و ذخیره کنید."
+            )
+            return redirect("feenet_content:stats_manage")
+
+        content = form.cleaned_data
+        section.content = dict(content)
+        section.is_enabled = True
+        section.is_published = True
+        section.published_at = timezone.now()
+        section.updated_by = request.user
+        section.save()
+
+        _create_homepage_stats_revision(
+            section,
+            request.user,
+            content,
+            is_published=True,
+        )
+
+    messages.success(request, "نسخه جدید آمار صفحه اصلی منتشر شد.")
+    return redirect("feenet_content:stats_manage")
+
+@studio_required
+def stats_revisions(request):
+    section = _get_homepage_stats_section()
+    revisions = (
+        section.revisions.select_related("created_by").order_by(
+            "-revision_number"
+        )
+        if section else ContentRevision.objects.none()
+    )
+
+    context = studio_page_context({
+        "active_section": "stats",
+        "section": section,
+        "revisions": revisions,
+    })
+    return render(request, "feenet_content/stats_revisions.html", context)
+
+
+@studio_required
+@require_POST
+def stats_restore_revision(request, revision_id):
+    with transaction.atomic():
+        section = HomepageSection.objects.select_for_update().filter(
+            section_key=HOMEPAGE_STATS_SECTION_KEY
+        ).first()
+
+        if not section:
+            raise Http404("Homepage statistics section not found.")
+
+        revision = get_object_or_404(
+            ContentRevision,
+            pk=revision_id,
+            section=section,
+        )
+
+        form = HomepageStatsForm(data=revision.content)
+        if not form.is_valid():
+            messages.error(
+                request,
+                "محتوای این نسخه معتبر نیست و قابل بازیابی نیست."
+            )
+            return redirect("feenet_content:stats_revisions")
+
+        content = form.cleaned_data
+        section.content = dict(content)
+        section.updated_by = request.user
+        section.save()
+
+        _create_homepage_stats_revision(
+            section,
+            request.user,
+            content,
+            is_published=False,
+        )
+
+    messages.success(
+        request,
+        "نسخه انتخاب‌شده به‌عنوان پیش‌نویس جدید بازیابی شد. برای نمایش عمومی، آن را منتشر کنید."
+    )
+    return redirect("feenet_content:stats_manage")

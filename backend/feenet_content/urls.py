@@ -7,6 +7,14 @@ app_name = "feenet_content"
 
 urlpatterns = [
     path("", views.studio_dashboard, name="dashboard"),
+    path("stats/", views.stats_manage, name="stats_manage"),
+    path("stats/publish/", views.stats_publish, name="stats_publish"),
+    path("stats/revisions/", views.stats_revisions, name="stats_revisions"),
+    path(
+        "stats/revisions/<int:revision_id>/restore/",
+        views.stats_restore_revision,
+        name="stats_restore_revision",
+    ),
 
     path("media/", views.media_list, name="media_list"),
     path("media/upload/", views.media_upload, name="media_upload"),

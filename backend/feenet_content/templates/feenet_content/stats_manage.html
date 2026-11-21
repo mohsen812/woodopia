@@ -1,0 +1,80 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}مدیریت آمار صفحه اصلی{% endblock %}
+{% block header_subtitle %}ویرایش شاخص‌های دستی، انتشار و کنترل نسخه عمومی آمار FEENET{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>شاخص‌های صفحه اصلی</h2>
+            <p>فقط دو شاخص زیر به‌صورت دستی مدیریت می‌شوند. سایر شاخص‌ها از داده‌های عملیاتی سامانه محاسبه می‌شوند.</p>
+        </div>
+        <a class="studio-action secondary" href="{% url 'feenet_content:stats_revisions' %}">تاریخچه نسخه‌ها</a>
+    </div>
+
+    <div class="stats-management-notice panel">
+        <span class="stats-management-notice-icon">i</span>
+        <div>
+            <strong>تفکیک داده‌های دستی و عملیاتی</strong>
+            <p>تعداد کارگاه‌های آنلاین، مناقصات باز، پروژه‌های مشاوره و کاربران آنلاین از بک‌اند خوانده می‌شوند و در این فرم قابل ویرایش نیستند.</p>
+        </div>
+    </div>
+
+    <div class="stats-publication-status panel">
+        <div>
+            <span class="stats-status-label">وضعیت نمایش عمومی</span>
+            {% if section and section.is_published and latest_published %}
+                <strong class="stats-status-published">نسخه منتشرشده فعال است</strong>
+                <small>آخرین انتشار: {{ section.published_at|date:"Y/m/d - H:i" }}</small>
+                <small>نسخه عمومی: V{{ latest_published.revision_number }}</small>
+            {% else %}
+                <strong class="stats-status-draft">هنوز نسخه‌ای منتشر نشده است</strong>
+                <small>صفحه عمومی از مقادیر پیش‌فرض استفاده می‌کند.</small>
+            {% endif %}
+        </div>
+        <span class="stats-status-indicator {% if section and section.is_published and latest_published %}is-published{% endif %}"></span>
+    </div>
+
+    <form class="page-editor panel stats-editor" method="post">
+        {% csrf_token %}
+        <div class="page-editor-section">
+            <h3>مقادیر قابل مدیریت</h3>
+            <div class="stats-fields-grid">
+                <div class="page-form-field">
+                    <label for="{{ form.project_count.id_for_label }}">{{ form.project_count.label }}</label>
+                    {{ form.project_count }}
+                    {% if form.project_count.help_text %}<small>{{ form.project_count.help_text }}</small>{% endif %}
+                    {% if form.project_count.errors %}<div class="page-field-error">{{ form.project_count.errors }}</div>{% endif %}
+                </div>
+                <div class="page-form-field">
+                    <label for="{{ form.designer_count.id_for_label }}">{{ form.designer_count.label }}</label>
+                    {{ form.designer_count }}
+                    {% if form.designer_count.help_text %}<small>{{ form.designer_count.help_text }}</small>{% endif %}
+                    {% if form.designer_count.errors %}<div class="page-field-error">{{ form.designer_count.errors }}</div>{% endif %}
+                </div>
+            </div>
+            {% if form.non_field_errors %}
+                <div class="page-form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="page-editor-actions">
+            <button class="studio-action primary" type="submit">ذخیره پیش‌نویس</button>
+            {% if section %}
+            <button class="studio-action stats-publish-action" type="submit" form="stats-publish-form"
+                onclick="return confirm('نسخه فعلی آمار منتشر شود و در صفحه عمومی نمایش داده شود؟');">
+                انتشار آخرین پیش‌نویس ذخیره‌شده
+            </button>
+            {% endif %}
+            <a class="studio-action ghost" href="{% url 'feenet_content:stats_revisions' %}">تاریخچه نسخه‌ها</a>
+        </div>
+    </form>
+
+    {% if section %}
+    <form id="stats-publish-form" method="post" action="{% url 'feenet_content:stats_publish' %}">
+        {% csrf_token %}
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

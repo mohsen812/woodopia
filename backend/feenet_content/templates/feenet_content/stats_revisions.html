@@ -1,0 +1,54 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}تاریخچه آمار صفحه اصلی{% endblock %}
+{% block header_subtitle %}مشاهده نسخه‌های ذخیره‌شده و بازیابی آن‌ها به‌صورت پیش‌نویس جدید{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>نسخه‌های ثبت‌شده</h2>
+            <p>بازیابی هر نسخه، یک پیش‌نویس جدید ایجاد می‌کند و نسخه عمومی را تغییر نمی‌دهد.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{% url 'feenet_content:stats_manage' %}">مدیریت آمار</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">بازگشت به Studio</a>
+        </div>
+    </div>
+
+    <div class="page-revision-list">
+        {% for revision in revisions %}
+        <article class="page-revision-card panel stats-revision-card">
+            <div class="page-revision-number">V{{ revision.revision_number }}</div>
+            <div class="page-revision-info">
+                <h3>
+                    {% if revision.is_published %}نسخه منتشرشده{% else %}پیش‌نویس{% endif %}
+                </h3>
+                <p>
+                    {% if revision.is_published %}منتشرشده در تاریخچه{% else %}ذخیره‌شده به‌عنوان پیش‌نویس{% endif %}
+                    <span>·</span>
+                    {{ revision.created_at|date:"Y/m/d - H:i" }}
+                    <span>·</span>
+                    {% if revision.created_by %}{{ revision.created_by.get_full_name|default:revision.created_by.username }}{% else %}کاربر نامشخص{% endif %}
+                </p>
+                <div class="stats-revision-values">
+                    <span>پروژه‌ها: <strong>{{ revision.content.project_count|default:"—" }}</strong></span>
+                    <span>طراحان: <strong>{{ revision.content.designer_count|default:"—" }}</strong></span>
+                </div>
+            </div>
+            <form method="post" action="{% url 'feenet_content:stats_restore_revision' revision.pk %}"
+                onsubmit="return confirm('این نسخه به‌عنوان پیش‌نویس جدید بازیابی شود؟ نسخه عمومی فعلی تغییر نمی‌کند.');">
+                {% csrf_token %}
+                <button class="studio-action secondary" type="submit">بازیابی به پیش‌نویس</button>
+            </form>
+        </article>
+        {% empty %}
+        <div class="page-empty-state panel">
+            <h3>هنوز نسخه‌ای ثبت نشده است</h3>
+            <p>پس از ذخیره اولین پیش‌نویس، تاریخچه نسخه‌ها در این قسمت نمایش داده می‌شود.</p>
+            <a class="studio-action primary" href="{% url 'feenet_content:stats_manage' %}">ثبت اولین پیش‌نویس</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

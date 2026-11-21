@@ -27,7 +27,7 @@
         <nav class="studio-nav">
             <a href="{% url 'feenet_content:dashboard' %}"><span>◈</span> نمای کلی</a>
             <a class="{% if active_section == 'pages' %}active{% endif %}" href="{% url 'feenet_content:page_list' %}"><span>▤</span> صفحات سایت</a>
-            <a href="{% url 'feenet_content:dashboard' %}#homepage"><span>▦</span> صفحه اصلی</a>
+            <a class="{% if active_section == 'stats' %}active{% endif %}" href="{% url 'feenet_content:stats_manage' %}"><span>▦</span> آمار صفحه اصلی</a>
             <a href="{% url 'feenet_content:dashboard' %}#menus"><span>☷</span> منوها و لینک‌ها</a>
             <a class="{% if active_section == 'media' %}active{% endif %}" href="{% url 'feenet_content:media_list' %}"><span>▧</span> کتابخانه رسانه</a>
             <a href="{% url 'feenet_content:dashboard' %}#drafts"><span>◷</span> پیش‌نویس‌ها</a>

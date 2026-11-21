@@ -5,7 +5,7 @@ from django.test import TestCase, override_settings
 import tempfile
 from django.urls import reverse
 
-from .models import ContentPage, PageRevision, MediaAsset
+from .models import (ContentPage, PageRevision, MediaAsset, HomepageSection, ContentRevision)
 
 
 class FeenetStudioDashboardAccessTests(TestCase):
@@ -508,3 +508,159 @@ class MediaLibraryTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 404)
+
+
+class HomepageStatsWorkflowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.studio_user = User.objects.create_user(
+            username="homepage_stats_studio",
+            email="homepage_stats_studio@example.com",
+            password="Test-password-482!",
+        )
+        group = Group.objects.create(name="FEENET Studio")
+        cls.studio_user.groups.add(group)
+
+    def setUp(self):
+        self.client.force_login(self.studio_user)
+
+    def save_stats(self, project_count, designer_count):
+        return self.client.post(
+            reverse("feenet_content:stats_manage"),
+            {
+                "project_count": str(project_count),
+                "designer_count": str(designer_count),
+            },
+        )
+
+    def publish_stats(self):
+        return self.client.post(reverse("feenet_content:stats_publish"))
+
+    def get_public_stats(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        return response.context
+
+    def test_get_does_not_create_section_and_public_page_uses_defaults(self):
+        response = self.client.get(reverse("feenet_content:stats_manage"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            HomepageSection.objects.filter(section_key="homepage_stats").exists()
+        )
+
+        public_context = self.get_public_stats()
+        self.assertEqual(public_context["project_count"], 1248)
+        self.assertEqual(public_context["designer_count"], 2)
+
+    def test_draft_is_not_public_until_explicitly_published(self):
+        response = self.save_stats(1500, 8)
+        self.assertEqual(response.status_code, 302)
+
+        section = HomepageSection.objects.get(section_key="homepage_stats")
+        self.assertFalse(section.is_published)
+        self.assertEqual(section.revisions.count(), 1)
+        self.assertFalse(section.revisions.get().is_published)
+
+        public_context = self.get_public_stats()
+        self.assertEqual(public_context["project_count"], 1248)
+        self.assertEqual(public_context["designer_count"], 2)
+
+        response = self.publish_stats()
+        self.assertEqual(response.status_code, 302)
+
+        section.refresh_from_db()
+        self.assertTrue(section.is_published)
+        self.assertIsNotNone(section.published_at)
+        self.assertEqual(section.revisions.count(), 2)
+        self.assertTrue(
+            section.revisions.get(revision_number=2).is_published
+        )
+
+        public_context = self.get_public_stats()
+        self.assertEqual(public_context["project_count"], 1500)
+        self.assertEqual(public_context["designer_count"], 8)
+
+    def test_saving_new_draft_does_not_change_published_public_stats(self):
+        self.save_stats(2000, 9)
+        self.publish_stats()
+
+        self.save_stats(3000, 10)
+
+        section = HomepageSection.objects.get(section_key="homepage_stats")
+        section.refresh_from_db()
+
+        self.assertTrue(section.is_published)
+        self.assertEqual(section.content["project_count"], 3000)
+        self.assertEqual(section.content["designer_count"], 10)
+
+        latest_published = section.revisions.filter(
+            is_published=True
+        ).order_by("-revision_number").first()
+        self.assertEqual(latest_published.content["project_count"], 2000)
+        self.assertEqual(latest_published.content["designer_count"], 9)
+
+        public_context = self.get_public_stats()
+        self.assertEqual(public_context["project_count"], 2000)
+        self.assertEqual(public_context["designer_count"], 9)
+
+    def test_restore_published_revision_creates_draft_without_changing_live_data(self):
+        self.save_stats(4100, 11)
+        self.publish_stats()
+
+        section = HomepageSection.objects.get(section_key="homepage_stats")
+        published_revision = section.revisions.filter(
+            is_published=True
+        ).first()
+
+        self.save_stats(4200, 12)
+
+        response = self.client.post(
+            reverse(
+                "feenet_content:stats_restore_revision",
+                args=[published_revision.pk],
+            )
+        )
+        self.assertEqual(response.status_code, 302)
+
+        section.refresh_from_db()
+        self.assertTrue(section.is_published)
+        self.assertEqual(section.content["project_count"], 4100)
+        self.assertEqual(section.content["designer_count"], 11)
+
+        restored_revision = section.revisions.order_by(
+            "-revision_number"
+        ).first()
+        self.assertFalse(restored_revision.is_published)
+        self.assertEqual(restored_revision.content["project_count"], 4100)
+
+        public_context = self.get_public_stats()
+        self.assertEqual(public_context["project_count"], 4100)
+        self.assertEqual(public_context["designer_count"], 11)
+
+    def test_invalid_draft_cannot_be_published(self):
+        section = HomepageSection.objects.create(
+            section_key="homepage_stats",
+            title="آمار صفحه اصلی",
+            section_type="custom",
+            content={
+                "project_count": "invalid",
+                "designer_count": 2,
+            },
+            is_enabled=True,
+            is_published=False,
+            created_by=self.studio_user,
+            updated_by=self.studio_user,
+        )
+
+        response = self.publish_stats()
+        self.assertEqual(response.status_code, 302)
+
+        section.refresh_from_db()
+        self.assertFalse(section.is_published)
+        self.assertIsNone(section.published_at)
+        self.assertEqual(section.revisions.count(), 0)
+
+        public_context = self.get_public_stats()
+        self.assertEqual(public_context["project_count"], 1248)
+        self.assertEqual(public_context["designer_count"], 2)

@@ -186,3 +186,32 @@ class MediaAssetMetadataForm(forms.ModelForm):
             "caption": forms.Textarea(attrs={"rows": 3}),
             "description": forms.Textarea(attrs={"rows": 4}),
         }
+
+class HomepageStatsForm(forms.Form):
+    MAX_COUNT = 1_000_000_000
+
+    project_count = forms.IntegerField(
+        label="تعداد پروژه‌های ساخته‌شده",
+        min_value=0,
+        max_value=MAX_COUNT,
+        widget=forms.NumberInput(attrs={
+            "min": "0",
+            "max": str(MAX_COUNT),
+            "step": "1",
+            "inputmode": "numeric",
+        }),
+        help_text="این مقدار به‌صورت دستی در صفحه اصلی نمایش داده می‌شود.",
+    )
+
+    designer_count = forms.IntegerField(
+        label="تعداد طراحان",
+        min_value=0,
+        max_value=MAX_COUNT,
+        widget=forms.NumberInput(attrs={
+            "min": "0",
+            "max": str(MAX_COUNT),
+            "step": "1",
+            "inputmode": "numeric",
+        }),
+        help_text="این مقدار به‌صورت دستی در صفحه اصلی نمایش داده می‌شود.",
+    )
