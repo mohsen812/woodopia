@@ -30,6 +30,9 @@ from .models import (
 
 User = get_user_model()
 
+from .activity_service import create_project_activity
+from .services import claim_project, send_project_to_consultant
+
 
 class ProjectCreateTests(TestCase):
 
@@ -122,6 +125,42 @@ class ProjectCreateTests(TestCase):
         self.assertEqual(
             project.status,
             "draft",
+        )
+
+        activity = ProjectActivity.objects.get(
+            project=project,
+            event_type="project.created",
+        )
+
+        self.assertEqual(activity.actor, self.user)
+
+        membership = Membership.objects.get(
+            user=self.user,
+            organization=self.customer,
+            status="active",
+        )
+
+        actor_context = activity.metadata["actor_context"]
+
+        self.assertEqual(
+            actor_context["membership_id"],
+            membership.pk,
+        )
+        self.assertEqual(
+            actor_context["role"],
+            self.customer_role.name,
+        )
+        self.assertEqual(
+            actor_context["organization_id"],
+            self.customer.pk,
+        )
+        self.assertEqual(
+            actor_context["organization_name"],
+            self.customer.name,
+        )
+        self.assertEqual(
+            actor_context["organization_type"],
+            "customer",
         )
 
 
@@ -865,6 +904,302 @@ class ProjectCreateTests(TestCase):
         )
 
 
+    def test_workshop_upload_activity_records_membership_context(self):
+        project = Project.objects.create(
+            title="Workshop Audit Upload Project",
+            customer=self.customer,
+            created_by=self.user,
+            status="draft",
+        )
+
+        tender = Tender.objects.create(
+            project=project,
+            title="Workshop Audit Tender",
+        )
+
+        TenderParticipant.objects.create(
+            tender=tender,
+            organization=self.workshop,
+        )
+
+        workshop_user = User.objects.create_user(
+            username="audit_workshop_user",
+            email="audit_workshop@example.com",
+            password="testpass123",
+        )
+
+        workshop_role = OrganizationRole.objects.create(
+            name="workshop",
+            organization_type="workshop",
+        )
+
+        membership = Membership.objects.create(
+            user=workshop_user,
+            organization=self.workshop,
+            role_fk=workshop_role,
+            status="active",
+        )
+
+        self.client.force_authenticate(user=workshop_user)
+
+        uploaded_file = SimpleUploadedFile(
+            "workshop-audit.txt",
+            b"workshop audit content",
+            content_type="text/plain",
+        )
+
+        response = self.client.post(
+            "/api/projects/{}/attachments/".format(project.id),
+            {
+                "file": uploaded_file,
+                "file_type": "document",
+                "title": "Workshop Audit Document",
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        attachment = ProjectAttachment.objects.get(
+            project=project,
+            uploaded_by=workshop_user,
+        )
+        activity = ProjectActivity.objects.get(
+            project=project,
+            event_type="project.attachment_uploaded",
+        )
+
+        self.assertEqual(attachment.owner_role, "workshop")
+        self.assertEqual(activity.actor, workshop_user)
+        self.assertEqual(activity.metadata["owner_role"], "workshop")
+        self.assertEqual(
+            activity.metadata["actor_context"]["membership_id"],
+            membership.pk,
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["organization_id"],
+            self.workshop.pk,
+        )
+
+    def test_customer_upload_activity_records_membership_context(self):
+        project = Project.objects.create(
+            title="Audit Upload Project",
+            customer=self.customer,
+            created_by=self.user,
+            status="draft",
+        )
+
+        self.client.force_authenticate(user=self.user)
+
+        uploaded_file = SimpleUploadedFile(
+            "audit-upload.txt",
+            b"audit upload content",
+            content_type="text/plain",
+        )
+
+        response = self.client.post(
+            "/api/projects/{}/attachments/".format(project.id),
+            {
+                "file": uploaded_file,
+                "file_type": "document",
+                "title": "Audit Upload",
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        activity = ProjectActivity.objects.get(
+            project=project,
+            event_type="project.attachment_uploaded",
+        )
+        membership = Membership.objects.get(
+            user=self.user,
+            organization=self.customer,
+            status="active",
+        )
+
+        self.assertEqual(activity.actor, self.user)
+        self.assertEqual(
+            activity.metadata["actor_context"]["membership_id"],
+            membership.pk,
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["role"],
+            self.customer_role.name,
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["organization_id"],
+            self.customer.pk,
+        )
+
+    def test_customer_upload_with_multiple_memberships_does_not_guess_context(self):
+        project = Project.objects.create(
+            title="Ambiguous Audit Upload Project",
+            customer=self.customer,
+            created_by=self.user,
+            status="draft",
+        )
+
+        Membership.objects.create(
+            user=self.user,
+            organization=self.customer,
+            role_fk=self.customer_role,
+            status="active",
+        )
+
+        self.client.force_authenticate(user=self.user)
+
+        uploaded_file = SimpleUploadedFile(
+            "ambiguous-upload.txt",
+            b"ambiguous upload content",
+            content_type="text/plain",
+        )
+
+        response = self.client.post(
+            "/api/projects/{}/attachments/".format(project.id),
+            {
+                "file": uploaded_file,
+                "file_type": "document",
+                "title": "Ambiguous Upload",
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        activity = ProjectActivity.objects.get(
+            project=project,
+            event_type="project.attachment_uploaded",
+        )
+
+        self.assertEqual(activity.actor, self.user)
+        self.assertNotIn("actor_context", activity.metadata)
+
+    def test_customer_attachment_delete_records_membership_context(self):
+        project = Project.objects.create(
+            title="Audit Delete Project",
+            customer=self.customer,
+            created_by=self.user,
+            status="draft",
+        )
+
+        attachment = ProjectAttachment.objects.create(
+            project=project,
+            uploaded_by=self.user,
+            file="projects/audit-delete.txt",
+            file_type="document",
+            title="Audit Delete",
+            owner_role="customer",
+        )
+
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.delete(
+            "/api/projects/{}/attachments/{}/delete/".format(
+                project.id,
+                attachment.pk,
+            )
+        )
+
+        self.assertEqual(response.status_code, 204)
+
+        self.assertFalse(
+            ProjectAttachment.objects.filter(pk=attachment.pk).exists()
+        )
+
+        activity = ProjectActivity.objects.get(
+            project=project,
+            event_type="project.attachment_deleted",
+        )
+        membership = Membership.objects.get(
+            user=self.user,
+            organization=self.customer,
+            status="active",
+        )
+
+        self.assertEqual(activity.actor, self.user)
+        self.assertEqual(
+            activity.metadata["actor_context"]["membership_id"],
+            membership.pk,
+        )
+        self.assertEqual(
+            activity.metadata["attachment_id"],
+            attachment.pk,
+        )
+
+    def test_workshop_attachment_delete_records_membership_context(self):
+        project = Project.objects.create(
+            title="Workshop Audit Delete Project",
+            customer=self.customer,
+            created_by=self.user,
+            status="draft",
+        )
+
+        tender = Tender.objects.create(
+            project=project,
+            title="Workshop Delete Audit Tender",
+        )
+        TenderParticipant.objects.create(
+            tender=tender,
+            organization=self.workshop,
+        )
+
+        workshop_user = User.objects.create_user(
+            username="workshop_delete_audit",
+            password="test-password",
+        )
+        workshop_role = OrganizationRole.objects.create(
+            name="workshop",
+            organization_type="workshop",
+        )
+        membership = Membership.objects.create(
+            user=workshop_user,
+            organization=self.workshop,
+            role_fk=workshop_role,
+            status="active",
+        )
+
+        attachment = ProjectAttachment.objects.create(
+            project=project,
+            uploaded_by=workshop_user,
+            file="projects/workshop-audit-delete.txt",
+            file_type="document",
+            title="Workshop Delete Audit",
+            owner_role="workshop",
+        )
+
+        self.client.force_authenticate(user=workshop_user)
+
+        response = self.client.delete(
+            "/api/projects/{}/attachments/{}/workshop-delete/".format(
+                project.id,
+                attachment.pk,
+            )
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(
+            ProjectAttachment.objects.filter(pk=attachment.pk).exists()
+        )
+
+        activity = ProjectActivity.objects.get(
+            project=project,
+            event_type="project.attachment_deleted",
+        )
+
+        self.assertEqual(activity.actor, workshop_user)
+        self.assertEqual(
+            activity.metadata["actor_context"]["membership_id"],
+            membership.pk,
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["organization_id"],
+            self.workshop.pk,
+        )
+        self.assertEqual(activity.metadata["owner_role"], "workshop")
+        self.assertEqual(activity.metadata["attachment_id"], attachment.pk)
+
     def test_customer_cannot_upload_attachment_to_other_project(self):
 
         second_customer_user = User.objects.create_user(
@@ -1266,21 +1601,200 @@ class ProjectActivityTests(TestCase):
             "test",
         )
 
+class ProjectActivityServiceTests(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="audit_actor",
+            email="audit_actor@example.test",
+            password="testpass123",
+        )
+
+        self.other_user = User.objects.create_user(
+            username="audit_other",
+            email="audit_other@example.test",
+            password="testpass123",
+        )
+
+        self.organization = Organization.objects.create(
+            name="Audit Organization",
+            organization_type="company",
+            status="active",
+            owner=self.user,
+        )
+
+        self.role = OrganizationRole.objects.create(
+            name="audit_consultant",
+            organization_type="company",
+        )
+
+        self.membership = Membership.objects.create(
+            user=self.user,
+            organization=self.organization,
+            role_fk=self.role,
+            role="member",
+            status="active",
+        )
+
+        self.project = Project.objects.create(
+            title="Audit Service Project",
+            description="Testing central activity service",
+            customer=self.organization,
+            created_by=self.user,
+            status="draft",
+        )
+
+    def test_activity_records_explicit_actor_membership_context(self):
+        activity = create_project_activity(
+            project=self.project,
+            event_type="project.created",
+            actor=self.user,
+            membership=self.membership,
+            metadata={"source": "test"},
+        )
+
+        self.assertEqual(activity.actor, self.user)
+        self.assertEqual(activity.metadata["source"], "test")
+        self.assertEqual(
+            activity.metadata["actor_context"],
+            {
+                "membership_id": self.membership.pk,
+                "role": "audit_consultant",
+                "membership_status": "active",
+                "organization_id": self.organization.pk,
+                "organization_name": "Audit Organization",
+                "organization_type": "company",
+            },
+        )
+
+    def test_activity_can_use_legacy_membership_role(self):
+        self.membership.role_fk = None
+        self.membership.role = "manager"
+        self.membership.save(update_fields=["role_fk", "role"])
+
+        activity = create_project_activity(
+            project=self.project,
+            event_type="project.created",
+            membership=self.membership,
+        )
+
+        self.assertEqual(activity.actor, self.user)
+        self.assertEqual(
+            activity.metadata["actor_context"]["role"],
+            "manager",
+        )
+
+    def test_activity_rejects_membership_of_another_actor(self):
+        with self.assertRaises(ValueError):
+            create_project_activity(
+                project=self.project,
+                event_type="project.created",
+                actor=self.other_user,
+                membership=self.membership,
+            )
+
+        self.assertEqual(
+            ProjectActivity.objects.filter(
+                project=self.project
+            ).count(),
+            0,
+        )
+
+    def test_activity_rejects_non_dictionary_metadata(self):
+        with self.assertRaises(TypeError):
+            create_project_activity(
+                project=self.project,
+                event_type="project.created",
+                actor=self.user,
+                metadata=["invalid"],
+            )
+
+        self.assertEqual(
+            ProjectActivity.objects.filter(
+                project=self.project
+            ).count(),
+            0,
+        )
+
+
+    def test_send_project_to_consultant_records_actor_membership_context(self):
+        send_project_to_consultant(
+            self.project,
+            actor=self.user,
+            membership=self.membership,
+        )
+
+        activity = ProjectActivity.objects.get(
+            project=self.project,
+            event_type="project.sent_to_consultant",
+        )
+
+        self.assertEqual(activity.actor, self.user)
+        self.assertEqual(
+            activity.metadata["actor_context"]["membership_id"],
+            self.membership.pk,
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["organization_id"],
+            self.organization.pk,
+        )
+        self.assertEqual(self.project.status, "consulting")
+
+    def test_claim_project_records_consultant_membership_context(self):
+        consultant_role = OrganizationRole.objects.create(
+            name="consultant",
+            organization_type="company",
+        )
+        consultant_membership = Membership.objects.create(
+            user=self.other_user,
+            organization=self.organization,
+            role_fk=consultant_role,
+            role="consultant",
+            status="active",
+        )
+
+        self.project.status = "consulting"
+        self.project.save(update_fields=["status"])
+
+        claim_project(
+            project=self.project,
+            membership=consultant_membership,
+        )
+
+        activity = ProjectActivity.objects.get(
+            project=self.project,
+            event_type="project.consultant_claimed",
+        )
+
+        self.assertEqual(activity.actor, self.other_user)
+        self.assertEqual(
+            activity.metadata["actor_context"]["membership_id"],
+            consultant_membership.pk,
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["role"],
+            "consultant",
+        )
+        self.assertEqual(
+            activity.metadata["actor_context"]["organization_id"],
+            self.organization.pk,
+        )
+
+
 class ProjectActivityAPITests(TestCase):
 
     def setUp(self):
-
         self.client = APIClient()
 
         self.user = User.objects.create_user(
             username="activity_customer",
-	    email="activity_customer@example.com",
+            email="activity_customer@example.com",
             password="testpass123",
         )
 
         self.other_user = User.objects.create_user(
             username="activity_other",
-	    email="other_activity@example.com",
+            email="other_activity@example.com",
             password="testpass123",
         )
 
@@ -1296,7 +1810,7 @@ class ProjectActivityAPITests(TestCase):
             organization_type="customer",
         )
 
-        Membership.objects.create(
+        self.customer_membership = Membership.objects.create(
             user=self.user,
             organization=self.customer,
             role_fk=self.customer_role,
@@ -1316,60 +1830,399 @@ class ProjectActivityAPITests(TestCase):
             actor=self.user,
             event_type="project.created",
             metadata={
-                "source": "test"
+                "source": "test",
+                "attachment_id": 987,
+                "user_id": self.user.pk,
+                "internal_note": "private customer information",
+                "actor_context": {
+                    "membership_id": self.customer_membership.pk,
+                    "role": "customer",
+                    "organization_id": self.customer.pk,
+                    "organization_name": self.customer.name,
+                    "organization_type": "customer",
+                },
             },
         )
 
-
-    def test_customer_can_view_project_activity(self):
-
-        self.client.force_authenticate(
-            user=self.user
-        )
+    def test_customer_can_view_project_activity_with_sanitized_metadata(self):
+        self.client.force_authenticate(user=self.user)
 
         response = self.client.get(
-            "/api/projects/{}/activity/".format(
-                self.project.id
+            "/api/projects/{}/activity/".format(self.project.id)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+
+        activity = response.data[0]
+
+        self.assertEqual(activity["event_type"], "project.created")
+        self.assertEqual(activity["metadata"], {"source": "test"})
+        self.assertIsNone(activity["actor_username"])
+
+        self.assertNotIn("attachment_id", activity["metadata"])
+        self.assertNotIn("user_id", activity["metadata"])
+        self.assertNotIn("internal_note", activity["metadata"])
+        self.assertNotIn("actor_context", activity["metadata"])
+
+    def test_active_consultant_assignment_can_view_full_project_activity(self):
+        from .models import ProjectAssignment
+
+        consultant_role, _ = OrganizationRole.objects.get_or_create(
+            name="consultant",
+            organization_type="company",
+        )
+
+        consultant_org = Organization.objects.create(
+            name="Activity Consultant Organization",
+            organization_type="company",
+            status="active",
+            owner=self.other_user,
+        )
+
+        consultant_membership = Membership.objects.create(
+            user=self.other_user,
+            organization=consultant_org,
+            role_fk=consultant_role,
+            status="active",
+        )
+
+        ProjectAssignment.objects.create(
+            project=self.project,
+            membership=consultant_membership,
+            assigned_by=self.user,
+            status="active",
+        )
+
+        self.client.force_authenticate(user=self.other_user)
+
+        response = self.client.get(
+            "/api/projects/{}/activity/".format(self.project.id)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+
+        activity = response.data[0]
+
+        self.assertEqual(activity["event_type"], "project.created")
+        self.assertEqual(
+            activity["actor_username"],
+            "activity_customer",
+        )
+
+        self.assertEqual(
+            activity["metadata"]["attachment_id"],
+            987,
+        )
+        self.assertEqual(
+            activity["metadata"]["user_id"],
+            self.user.pk,
+        )
+        self.assertEqual(
+            activity["metadata"]["internal_note"],
+            "private customer information",
+        )
+        self.assertEqual(
+            activity["metadata"]["actor_context"]["organization_id"],
+            self.customer.pk,
+        )
+
+    def test_accepted_workshop_sees_only_its_own_activity(self):
+        workshop_role, _ = OrganizationRole.objects.get_or_create(
+            name="workshop",
+            organization_type="workshop",
+        )
+
+        workshop = Organization.objects.create(
+            name="Activity Workshop",
+            organization_type="workshop",
+            status="active",
+            owner=self.other_user,
+        )
+
+        Membership.objects.create(
+            user=self.other_user,
+            organization=workshop,
+            role_fk=workshop_role,
+            status="active",
+        )
+
+        competitor_user = User.objects.create_user(
+            username="activity_competitor",
+            email="activity_competitor@example.com",
+            password="testpass123",
+        )
+
+        competitor = Organization.objects.create(
+            name="Activity Competitor Workshop",
+            organization_type="workshop",
+            status="active",
+            owner=competitor_user,
+        )
+
+        tender = Tender.objects.create(
+            project=self.project,
+            title="Activity Workshop Tender",
+        )
+
+        TenderParticipant.objects.create(
+            tender=tender,
+            organization=workshop,
+            response_status="accepted",
+        )
+
+        TenderParticipant.objects.create(
+            tender=tender,
+            organization=competitor,
+            response_status="accepted",
+        )
+
+        ProjectActivity.objects.create(
+            project=self.project,
+            actor=self.other_user,
+            event_type="project.attachment_uploaded",
+            metadata={
+                "source": "workshop",
+                "title": "Workshop attachment",
+                "file_type": "pdf",
+                "owner_role": "workshop",
+                "attachment_id": 111,
+                "user_id": self.other_user.pk,
+                "actor_context": {
+                    "membership_id": 456,
+                    "role": "workshop",
+                    "organization_id": workshop.pk,
+                    "organization_name": workshop.name,
+                    "organization_type": "workshop",
+                },
+            },
+        )
+
+        ProjectActivity.objects.create(
+            project=self.project,
+            actor=competitor_user,
+            event_type="project.attachment_uploaded",
+            metadata={
+                "source": "competitor",
+                "title": "Competitor private attachment",
+                "file_type": "pdf",
+                "owner_role": "workshop",
+                "attachment_id": 222,
+                "user_id": competitor_user.pk,
+                "actor_context": {
+                    "membership_id": 789,
+                    "role": "workshop",
+                    "organization_id": competitor.pk,
+                    "organization_name": competitor.name,
+                    "organization_type": "workshop",
+                },
+            },
+        )
+
+        self.client.force_authenticate(user=self.other_user)
+
+        response = self.client.get(
+            "/api/projects/{}/activity/".format(self.project.id)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+
+        activity = response.data[0]
+
+        self.assertEqual(
+            activity["event_type"],
+            "project.attachment_uploaded",
+        )
+
+        self.assertEqual(
+            activity["metadata"],
+            {
+                "source": "workshop",
+                "title": "Workshop attachment",
+                "file_type": "pdf",
+                "owner_role": "workshop",
+            },
+        )
+
+        self.assertIsNone(activity["actor_username"])
+
+        self.assertNotIn("attachment_id", activity["metadata"])
+        self.assertNotIn("user_id", activity["metadata"])
+        self.assertNotIn("actor_context", activity["metadata"])
+
+        self.assertNotEqual(
+            activity["metadata"].get("title"),
+            "Competitor private attachment",
+        )
+
+    def test_customer_cannot_see_workshop_attachment_details(self):
+        ProjectActivity.objects.create(
+            project=self.project,
+            actor=self.other_user,
+            event_type="project.attachment_uploaded",
+            metadata={
+                "source": "workshop",
+                "title": "Private Workshop Drawing",
+                "file_type": "dwg",
+                "owner_role": "workshop",
+                "attachment_id": 456,
+                "user_id": self.other_user.pk,
+                "actor_context": {
+                    "organization_id": 999,
+                    "organization_name": "Private Workshop",
+                },
+            },
+        )
+
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.get(
+            "/api/projects/{}/activity/".format(self.project.id)
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        attachment_activity = next(
+            item for item in response.data
+            if item["event_type"] == "project.attachment_uploaded"
+        )
+
+        self.assertEqual(
+            attachment_activity["metadata"],
+            {"source": "workshop"},
+        )
+        self.assertIsNone(attachment_activity["actor_username"])
+
+    def test_accepted_workshop_sees_sanitized_workflow_events(self):
+        workshop_role, _ = OrganizationRole.objects.get_or_create(
+            name="workshop",
+            organization_type="workshop",
+        )
+
+        workshop = Organization.objects.create(
+            name="Workflow Activity Workshop",
+            organization_type="workshop",
+            status="active",
+            owner=self.other_user,
+        )
+
+        Membership.objects.create(
+            user=self.other_user,
+            organization=workshop,
+            role_fk=workshop_role,
+            status="active",
+        )
+
+        tender = Tender.objects.create(
+            project=self.project,
+            title="Workflow Activity Tender",
+        )
+
+        TenderParticipant.objects.create(
+            tender=tender,
+            organization=workshop,
+            response_status="accepted",
+        )
+
+        workflow_events = (
+            "project.sent_to_consultant",
+            "project.consultant_claimed",
+            "project.consultant_reassigned",
+        )
+
+        for event_type in workflow_events:
+            ProjectActivity.objects.create(
+                project=self.project,
+                actor=self.other_user,
+                event_type=event_type,
+                metadata={
+                    "operations_user_id": self.other_user.pk,
+                    "previous_assignment": {
+                        "user_id": self.user.pk,
+                        "organization_id": self.customer.pk,
+                    },
+                    "new_assignment": {
+                        "user_id": self.other_user.pk,
+                        "organization_id": workshop.pk,
+                    },
+                },
             )
+
+        self.client.force_authenticate(user=self.other_user)
+
+        response = self.client.get(
+            "/api/projects/{}/activity/".format(self.project.id)
         )
 
-        self.assertEqual(
-            response.status_code,
-            200,
+        self.assertEqual(response.status_code, 200)
+
+        returned_events = {
+            item["event_type"]: item
+            for item in response.data
+        }
+
+        for event_type in workflow_events:
+            self.assertIn(event_type, returned_events)
+            self.assertEqual(
+                returned_events[event_type]["metadata"],
+                {},
+            )
+            self.assertIsNone(
+                returned_events[event_type]["actor_username"]
+            )
+
+    def test_pending_workshop_participant_cannot_view_project_activity(self):
+        workshop_role, _ = OrganizationRole.objects.get_or_create(
+            name="workshop",
+            organization_type="workshop",
         )
 
-        self.assertEqual(
-            len(response.data),
-            1,
+        workshop = Organization.objects.create(
+            name="Pending Activity Workshop",
+            organization_type="workshop",
+            status="active",
+            owner=self.other_user,
         )
 
-        self.assertEqual(
-            response.data[0]["event_type"],
-            "project.created",
+        Membership.objects.create(
+            user=self.other_user,
+            organization=workshop,
+            role_fk=workshop_role,
+            status="active",
         )
 
+        tender = Tender.objects.create(
+            project=self.project,
+            title="Pending Activity Tender",
+        )
+
+        TenderParticipant.objects.create(
+            tender=tender,
+            organization=workshop,
+            response_status="pending",
+        )
+
+        self.client.force_authenticate(user=self.other_user)
+
+        response = self.client.get(
+            "/api/projects/{}/activity/".format(self.project.id)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
 
     def test_other_user_cannot_view_project_activity(self):
-
-        self.client.force_authenticate(
-            user=self.other_user
-        )
+        self.client.force_authenticate(user=self.other_user)
 
         response = self.client.get(
-            "/api/projects/{}/activity/".format(
-                self.project.id
-            )
+            "/api/projects/{}/activity/".format(self.project.id)
         )
 
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
 
-        self.assertEqual(
-            len(response.data),
-            0,
-        )
 
 class ProjectTenderVisibilityTests(TestCase):
 

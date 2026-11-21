@@ -22,7 +22,7 @@ from organizations.models import (
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 
-from projects.models import Project
+from projects.models import Project, ProjectAssignment
 
 from evaluation.services import evaluate_tender
 from evaluation.reports import build_tender_report
@@ -42,6 +42,7 @@ from .services import (
     select_tender_bid,
 )
 from .workflows import reveal_tender
+from .activity import record_tender_activity
 
 from .models import (
     Tender,
@@ -448,6 +449,40 @@ class TenderStartView(
                 ]
             )
 
+            assignments = list(
+                ProjectAssignment.objects
+                .filter(
+                    project=tender.project,
+                    membership__user=request.user,
+                    membership__status="active",
+                    membership__role_fk__name="consultant",
+                    status="active",
+                )
+                .select_related(
+                    "membership__role_fk",
+                    "membership__organization",
+                )[:2]
+            )
+
+            membership = (
+                assignments[0].membership
+                if len(assignments) == 1
+                else None
+            )
+
+            record_tender_activity(
+                tender,
+                "tender.started",
+                actor=request.user,
+                membership=membership,
+                audience="public",
+                metadata={
+                    "stage": "tender",
+                    "status": "open",
+                    "round_number": 1,
+                },
+            )
+
         return Response({
             "status": "open",
             "message": "مناقصه با موفقیت شروع شد.",
@@ -602,8 +637,108 @@ class TenderParticipantListCreateView(
             .order_by("organization__name", "id")
         )
 
-    def create(self, request, *args, **kwargs):
+    def perform_create(self, serializer):
 
+        with transaction.atomic():
+
+            tender = (
+                Tender.objects
+                .select_for_update()
+                .select_related("project")
+                .get(pk=self.kwargs["tender_id"])
+            )
+
+            authorized_tender = self.get_tender()
+
+            if authorized_tender.pk != tender.pk:
+                raise ValidationError(
+                    "شما مجاز به مدیریت این مناقصه نیستید."
+                )
+
+            if tender.status != "draft":
+                raise ValidationError(
+                    "انتخاب کارگاه‌ها فقط در مرحله پیش‌نویس مناقصه امکان‌پذیر است."
+                )
+
+            submitted_organization = serializer.validated_data.get(
+                "organization"
+            )
+
+            if submitted_organization is None:
+                raise ValidationError({
+                    "organization": "انتخاب کارگاه الزامی است."
+                })
+
+            organization = (
+                Organization.objects
+                .select_for_update()
+                .filter(pk=submitted_organization.pk)
+                .first()
+            )
+
+            if organization is None:
+                raise ValidationError({
+                    "organization": "کارگاه انتخاب‌شده وجود ندارد."
+                })
+
+            if (
+                organization.organization_type != "workshop"
+                or organization.status != "active"
+                or not organization.is_tender_available
+            ):
+                raise ValidationError({
+                    "organization": (
+                        "این کارگاه فعال نیست یا امکان دریافت دعوت مناقصه را ندارد."
+                    )
+                })
+
+            if TenderParticipant.objects.filter(
+                tender=tender,
+                organization=organization,
+            ).exists():
+                raise ValidationError({
+                    "organization": "این کارگاه قبلاً به مناقصه دعوت شده است."
+                })
+
+            serializer.save(
+                tender=tender,
+                organization=organization,
+            )
+
+            assignments = list(
+                ProjectAssignment.objects
+                .filter(
+                    project=tender.project,
+                    membership__user=self.request.user,
+                    membership__status="active",
+                    membership__role_fk__name="consultant",
+                    status="active",
+                )
+                .select_related(
+                    "membership__role_fk",
+                    "membership__organization",
+                )[:2]
+            )
+
+            membership = (
+                assignments[0].membership
+                if len(assignments) == 1
+                else None
+            )
+
+            record_tender_activity(
+                tender,
+                "tender.workshops_invited",
+                actor=self.request.user,
+                membership=membership,
+                audience="public",
+                metadata={
+                    "stage": "invitation",
+                    "participants_count": 1,
+                },
+            )
+
+    def create(self, request, *args, **kwargs):
         tender = self.get_tender()
 
         if tender.status != "draft":
@@ -614,11 +749,7 @@ class TenderParticipantListCreateView(
         organizations = request.data.get("organizations")
 
         if organizations is None:
-            return super().create(
-                request,
-                *args,
-                **kwargs
-            )
+            return super().create(request, *args, **kwargs)
 
         if not isinstance(organizations, list):
             raise ValidationError({
@@ -635,11 +766,24 @@ class TenderParticipantListCreateView(
                 "organizations": "شناسه کارگاه‌ها باید عددی باشند."
             })
 
-        organization_ids = list(
-            dict.fromkeys(organization_ids)
-        )
+        organization_ids = list(dict.fromkeys(organization_ids))
 
         with transaction.atomic():
+            tender = (
+                Tender.objects
+                .select_for_update()
+                .select_related("project")
+                .get(pk=tender.pk)
+            )
+
+            if tender.status != "draft":
+                raise ValidationError(
+                    "انتخاب کارگاه‌ها فقط در مرحله پیش‌نویس مناقصه امکان‌پذیر است."
+                )
+
+            before_count = TenderParticipant.objects.filter(
+                tender=tender
+            ).count()
 
             existing_ids = set(
                 TenderParticipant.objects.filter(
@@ -664,8 +808,7 @@ class TenderParticipantListCreateView(
             )
 
             valid_new_ids = {
-                workshop.id
-                for workshop in new_workshops
+                workshop.id for workshop in new_workshops
             }
 
             invalid_ids = [
@@ -692,13 +835,50 @@ class TenderParticipantListCreateView(
                 ignore_conflicts=True,
             )
 
+            after_count = TenderParticipant.objects.filter(
+                tender=tender
+            ).count()
+
+            created_count = max(0, after_count - before_count)
+
+            if created_count:
+                assignments = list(
+                    ProjectAssignment.objects
+                    .filter(
+                        project=tender.project,
+                        membership__user=request.user,
+                        membership__status="active",
+                        membership__role_fk__name="consultant",
+                        status="active",
+                    )
+                    .select_related(
+                        "membership__role_fk",
+                        "membership__organization",
+                    )[:2]
+                )
+
+                membership = (
+                    assignments[0].membership
+                    if len(assignments) == 1
+                    else None
+                )
+
+                record_tender_activity(
+                    tender,
+                    "tender.workshops_invited",
+                    actor=request.user,
+                    membership=membership,
+                    audience="public",
+                    metadata={
+                        "stage": "invitation",
+                        "participants_count": created_count,
+                    },
+                )
+
         participants = (
             TenderParticipant.objects
             .filter(tender=tender)
-            .select_related(
-                "tender",
-                "organization",
-            )
+            .select_related("tender", "organization")
             .order_by("organization__name", "id")
         )
 
@@ -720,90 +900,106 @@ class TenderParticipantResponseView(APIView):
     ]
 
     def post(self, request, pk):
+        response_status = request.data.get("response_status")
 
-        participant = get_object_or_404(
-            TenderParticipant.objects.select_related(
-                "tender",
-                "organization",
-            ),
-            id=pk,
-        )
+        if response_status not in ["accepted", "declined"]:
+            raise ValidationError("وضعیت پاسخ معتبر نیست.")
 
-        participant = get_participant_for_user(
-            request.user,
-            participant,
-        )
-
-        if participant is None:
-            raise NotFound(
-			    "Tender participant not found."
-				)
-
-        response_status = request.data.get(
-		"response_status"
-		)
-
-        if response_status not in [
-		    "accepted",
-			"declined"
-        ]:
-            raise ValidationError(
-                "وضعیت پاسخ معتبر نیست."
+        with transaction.atomic():
+            participant = get_object_or_404(
+                TenderParticipant.objects
+                .select_for_update()
+                .select_related("tender", "organization"),
+                id=pk,
             )
 
-        active_round = None
-
-        if response_status == "accepted":
-            active_round = (
-                TenderRound.objects
-                .filter(
-                    tender=participant.tender,
-                    status="open",
-                )
-                .order_by("round_number")
-                .first()
+            participant = get_participant_for_user(
+                request.user,
+                participant,
             )
 
-            if active_round is None:
-                raise ValidationError(
-                    "مهلت پاسخ و ارسال پیشنهاد به پایان رسیده است."
+            if participant is None:
+                raise NotFound("Tender participant not found.")
+
+            active_round = None
+
+            if response_status == "accepted":
+                active_round = (
+                    TenderRound.objects
+                    .filter(
+                        tender=participant.tender,
+                        status="open",
+                    )
+                    .order_by("round_number")
+                    .first()
                 )
 
-        participant.response_status = response_status
-        participant.responded_at = timezone.now()
+                if active_round is None:
+                    raise ValidationError(
+                        "مهلت پاسخ و ارسال پیشنهاد به پایان رسیده است."
+                    )
 
-        participant.save(
-            update_fields=[
-                "response_status",
-                "responded_at",
-            ]
-        )
+            participant.response_status = response_status
+            participant.responded_at = timezone.now()
 
-        bid_id = None
+            participant.save(
+                update_fields=[
+                    "response_status",
+                    "responded_at",
+                ]
+            )
 
-        if response_status == "accepted":
+            bid_id = None
 
-            bid, created = (
-                Bid.objects
-                .get_or_create(
+            if response_status == "accepted":
+                bid, created = Bid.objects.get_or_create(
                     tender_round=active_round,
                     workshop=participant.organization,
-                    defaults={
-                        "status": "draft"
-                    },
+                    defaults={"status": "draft"},
                 )
+                bid_id = bid.id
+
+            memberships = list(
+                Membership.objects
+                .filter(
+                    user=request.user,
+                    organization=participant.organization,
+                    status="active",
+                )
+                .select_related("role_fk", "organization")[:2]
             )
 
-            bid_id = bid.id
+            membership = (
+                memberships[0]
+                if len(memberships) == 1
+                else None
+            )
 
-        return Response(
-		    {
+            event_type = (
+                "tender.invitation_accepted"
+                if response_status == "accepted"
+                else "tender.invitation_declined"
+            )
+
+            record_tender_activity(
+                participant.tender,
+                event_type,
+                actor=request.user,
+                membership=membership,
+                audience="workshop",
+                scope_organization_id=participant.organization_id,
+                metadata={
+                    "stage": "invitation",
+                    "status": response_status,
+                },
+            )
+
+        return Response({
             "status": "ok",
             "participant_id": participant.id,
             "response_status": participant.response_status,
             "bid_id": bid_id,
-            }
-        )
+        })
 
 class WorkshopTenderInvitationListView(
     generics.ListAPIView
@@ -2471,8 +2667,25 @@ class TenderRevealView(APIView):
         if not has_consultant_tender_access(request.user, tender):
             raise PermissionDenied("Consultant access required.")
 
+        consultant_membership = (
+            Membership.objects
+            .filter(
+                user=request.user,
+                status="active",
+                role_fk__name="consultant",
+                project_assignments__project=tender.project,
+                project_assignments__status="active",
+            )
+            .select_related("organization", "role_fk")
+            .first()
+        )
+
         try:
-            tender = reveal_tender(tender.id)
+            tender = reveal_tender(
+                tender.id,
+                actor=request.user,
+                membership=consultant_membership,
+            )
         except ValueError as exc:
             raise ValidationError({"error": str(exc)})
 

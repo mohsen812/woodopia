@@ -25,12 +25,12 @@
             {% if media_asset.file.name|lower|slice:"-4:" == ".pdf" %}
             <span class="media-file-icon">PDF</span>
             {% else %}
-            <img src="{{ media_asset.file.url }}" alt="{{ media_asset.alt_text|default:media_asset.title }}">
+            <img src="{% url 'public_media_asset' file_path=media_asset.file.name %}" alt="{{ media_asset.alt_text|default:media_asset.title }}">
             {% endif %}
 
             <div>
                 <strong>{{ media_asset.title|default:media_asset.file.name }}</strong>
-                <a href="{{ media_asset.file.url }}" target="_blank" rel="noopener">مشاهده فایل اصلی</a>
+                <a href="{% url 'public_media_asset' file_path=media_asset.file.name %}" target="_blank" rel="noopener">مشاهده فایل اصلی</a>
             </div>
         </div>
 

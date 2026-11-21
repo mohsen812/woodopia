@@ -194,6 +194,7 @@ class ProjectFullSerializer(serializers.ModelSerializer):
         read_only=True
     )
     progress = serializers.SerializerMethodField()
+    last_activity_at = serializers.DateTimeField(read_only=True)
 
     def get_progress(self, obj):
         request = self.context.get("request")
@@ -240,6 +241,7 @@ class ProjectFullSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
             "updated_at",
+            "last_activity_at",
             "customer_name",
             "items",
             "zones",
@@ -342,6 +344,7 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
             project=project,
             event_type="project.created",
             actor=request.user,
+            membership=customer_memberships[0],
         )
 
         # ---------------------------------
@@ -449,29 +452,90 @@ class ConsultantStandardizationSerializer(
 
 class ProjectActivitySerializer(serializers.ModelSerializer):
 
+    metadata = serializers.SerializerMethodField()
     actor_username = serializers.SerializerMethodField()
+    actor_role = serializers.SerializerMethodField()
 
     class Meta:
-
         model = ProjectActivity
-
         fields = [
             "id",
             "event_type",
             "metadata",
             "actor_username",
+            "actor_role",
             "created_at",
         ]
+        read_only_fields = ["id", "created_at"]
 
-        read_only_fields = [
-            "id",
-            "created_at",
-        ]
+    def get_metadata(self, obj):
+        metadata = obj.metadata if isinstance(obj.metadata, dict) else {}
+        viewer_type = self.context.get("activity_viewer_type")
+        scope = metadata.get("_activity_scope")
 
+        if viewer_type == "consultant":
+            return metadata
+
+        # Preserve the existing attachment metadata policy.
+        if obj.event_type in (
+            "project.attachment_uploaded",
+            "project.attachment_deleted",
+        ):
+            safe_keys = (
+                ("source", "title", "file_type", "owner_role")
+                if viewer_type == "workshop"
+                else ("source",)
+            )
+            return {key: metadata[key] for key in safe_keys if key in metadata}
+
+        if viewer_type == "workshop":
+            if not isinstance(scope, dict):
+                return {}
+            audience = scope.get("audience")
+            if audience == "public":
+                safe_keys = ("stage", "round_number", "participants_count", "status")
+            elif audience == "workshop":
+                allowed_ids = {
+                    str(value)
+                    for value in self.context.get("activity_organization_ids", [])
+                }
+                if str(scope.get("organization_id")) not in allowed_ids:
+                    return {}
+                safe_keys = (
+                    "round_number", "status", "review_status",
+                    "decision", "public_alias", "rejection_reason",
+                )
+            else:
+                return {}
+        else:
+            if isinstance(scope, dict) and scope.get("audience") != "public":
+                return {}
+            safe_keys = (
+                "source", "stage", "round_number",
+                "participants_count", "status",
+                "selected_workshop_name",
+            )
+
+        return {key: metadata[key] for key in safe_keys if key in metadata}
 
     def get_actor_username(self, obj):
+        if self.context.get("activity_viewer_type") != "consultant":
+            return None
+        return obj.actor.username if obj.actor else None
 
-        if obj.actor:
-            return obj.actor.username
+    def get_actor_role(self, obj):
+        metadata = obj.metadata if isinstance(obj.metadata, dict) else {}
+        actor_context = metadata.get("actor_context")
+        if isinstance(actor_context, dict):
+            role = actor_context.get("role")
+            if role:
+                return str(role).strip().lower()
 
-        return None
+        # Safe, deterministic fallback for legacy workflow events.
+        legacy_roles = {
+            "project.created": "customer",
+            "project.sent_to_consultant": "customer",
+            "project.consultant_claimed": "consultant",
+            "project.consultant_reassigned": "staff",
+        }
+        return legacy_roles.get(obj.event_type, "")

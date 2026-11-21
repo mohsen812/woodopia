@@ -1,10 +1,63 @@
 from django.db import transaction
+from django.db.models import F, OuterRef, Subquery, DateTimeField
+from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 
 from organizations.models import Membership
 
-from .models import Project, ProjectAssignment
+from .models import (
+    Project,
+    ProjectAssignment,
+    ProjectActivity,
+    ProjectAttachment,
+)
 from .activity_service import create_project_activity
+
+
+def annotate_project_last_activity(queryset):
+    """
+    Annotate projects with their latest known activity timestamp.
+
+    Uses correlated subqueries so project lists do not cause N+1 queries.
+    Existing attachments are included even if they predate activity logging.
+    """
+
+    latest_activity = (
+        ProjectActivity.objects
+        .filter(project_id=OuterRef("pk"))
+        .order_by("-created_at", "-pk")
+        .values("created_at")[:1]
+    )
+
+    latest_attachment = (
+        ProjectAttachment.objects
+        .filter(project_id=OuterRef("pk"))
+        .order_by("-created_at", "-pk")
+        .values("created_at")[:1]
+    )
+
+    return queryset.annotate(
+        last_activity_at=Greatest(
+            F("updated_at"),
+            Coalesce(
+                Subquery(
+                    latest_activity,
+                    output_field=DateTimeField(),
+                ),
+                F("created_at"),
+                output_field=DateTimeField(),
+            ),
+            Coalesce(
+                Subquery(
+                    latest_attachment,
+                    output_field=DateTimeField(),
+                ),
+                F("created_at"),
+                output_field=DateTimeField(),
+            ),
+            output_field=DateTimeField(),
+        )
+    )
 
 
 
@@ -29,7 +82,7 @@ def get_consultant_queue():
 
 
 @transaction.atomic
-def send_project_to_consultant(project):
+def send_project_to_consultant(project, actor=None, membership=None):
     """
     Move project into consultant queue.
     """
@@ -51,6 +104,8 @@ def send_project_to_consultant(project):
     create_project_activity(
         project=project,
         event_type="project.sent_to_consultant",
+        actor=actor,
+        membership=membership,
     )
 
     return project
@@ -109,6 +164,7 @@ def claim_project(project, membership):
         project=project,
         event_type="project.consultant_claimed",
         actor=membership.user,
+        membership=membership,
     )
 
     return assignment

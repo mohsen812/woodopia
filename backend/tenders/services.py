@@ -4,6 +4,8 @@ from evaluation.services import evaluate_tender
 
 from organizations.models import Membership
 
+from .activity import record_tender_activity
+
 from .models import (
     Tender,
     Bid,
@@ -61,17 +63,17 @@ def get_workshop_membership(user, workshop):
     )
 
 
-def award_tender(tender_id, bid_id, user):
-
-    tender = Tender.objects.get(
+def award_tender(tender_id, bid_id, user, membership=None):
+    tender = Tender.objects.select_related("project__customer").get(
         id=tender_id
     )
+    bid = Bid.objects.select_related(
+        "tender_round",
+        "workshop",
+    ).get(id=bid_id)
 
-    bid = Bid.objects.get(
-        id=bid_id
-    )
-
-    if not get_customer_membership(user, tender):
+    customer_access = get_customer_membership(user, tender)
+    if not customer_access:
         raise ValueError(
             "User is not authorized to award this tender."
         )
@@ -81,44 +83,30 @@ def award_tender(tender_id, bid_id, user):
             "Bid does not belong to this tender."
         )
 
-    if tender.status in {
-        "awarded",
-        "cancelled",
-    }:
-        raise ValueError(
-            "Tender cannot be awarded."
-        )
+    if tender.status in {"awarded", "cancelled"}:
+        raise ValueError("Tender cannot be awarded.")
 
     if tender.status != "revealed":
-        raise ValueError(
-            "Tender is not revealed yet."
-        )
+        raise ValueError("Tender is not revealed yet.")
 
-    if TenderAward.objects.filter(
-        tender=tender
-    ).exists():
-        raise ValueError(
-            "Tender already has an award."
-        )
+    if TenderAward.objects.filter(tender=tender).exists():
+        raise ValueError("Tender already has an award.")
 
-    evaluation = evaluate_tender(
-        tender.id
-    )
-
-
+    evaluation = evaluate_tender(tender.id)
     allowed_bid_ids = [
-        item["bid_id"]
-        for item in evaluation["results"][:3]
+        item["bid_id"] for item in evaluation["results"][:3]
     ]
-
 
     if bid.id not in allowed_bid_ids:
         raise ValueError(
             "Selected bid is not available for award."
         )
 
-    with transaction.atomic():
+    actor_membership = membership
+    if actor_membership is None and isinstance(customer_access, Membership):
+        actor_membership = customer_access
 
+    with transaction.atomic():
         award = TenderAward.objects.create(
             tender=tender,
             bid=bid,
@@ -126,12 +114,38 @@ def award_tender(tender_id, bid_id, user):
         )
 
         tender.status = "awarded"
+        tender.save(update_fields=["status"])
 
-        tender.save(
-            update_fields=[
-                "status"
-            ]
+        record_tender_activity(
+            tender=tender,
+            event_type="tender.awarded",
+            actor=user,
+            membership=actor_membership,
+            audience="public",
+            metadata={
+                "stage": "award",
+                "status": "awarded",
+                "round_number": bid.tender_round.round_number,
+                "selected_workshop_name": (
+                    bid.workshop.name if bid.workshop else ""
+                ),
+            },
         )
+
+        if bid.workshop_id:
+            record_tender_activity(
+                tender=tender,
+                event_type="tender.workshop_awarded",
+                actor=user,
+                membership=actor_membership,
+                audience="workshop",
+                scope_organization_id=bid.workshop_id,
+                metadata={
+                    "stage": "award",
+                    "status": "awarded",
+                    "round_number": bid.tender_round.round_number,
+                },
+            )
 
     return award
 
@@ -140,12 +154,14 @@ def select_tender_bid(
     tender_id,
     bid_id,
     user,
+    membership=None,
 ):
     with transaction.atomic():
         try:
             tender = (
                 Tender.objects
                 .select_for_update()
+                .select_related("project__customer")
                 .get(id=tender_id)
             )
         except Tender.DoesNotExist:
@@ -153,7 +169,8 @@ def select_tender_bid(
 
         try:
             bid = Bid.objects.select_related(
-                "tender_round"
+                "tender_round",
+                "workshop",
             ).get(id=bid_id)
         except Bid.DoesNotExist:
             raise ValueError("Bid does not exist.")
@@ -168,7 +185,8 @@ def select_tender_bid(
                 "Tender is not available for selection."
             )
 
-        if not get_customer_membership(user, tender):
+        customer_access = get_customer_membership(user, tender)
+        if not customer_access:
             raise ValueError(
                 "User is not authorized to select this tender."
             )
@@ -177,6 +195,10 @@ def select_tender_bid(
             raise ValueError(
                 "Tender already has a final award."
             )
+
+        actor_membership = membership
+        if actor_membership is None and isinstance(customer_access, Membership):
+            actor_membership = customer_access
 
         selection = (
             CustomerTenderSelection.objects
@@ -210,6 +232,37 @@ def select_tender_bid(
                     "status",
                     "updated_at",
                 ]
+            )
+
+        record_tender_activity(
+            tender=tender,
+            event_type="tender.customer_selected_bid",
+            actor=user,
+            membership=actor_membership,
+            audience="public",
+            metadata={
+                "stage": "selection",
+                "status": "selected",
+                "round_number": bid.tender_round.round_number,
+                "selected_workshop_name": (
+                    bid.workshop.name if bid.workshop else ""
+                ),
+            },
+        )
+
+        if bid.workshop_id:
+            record_tender_activity(
+                tender=tender,
+                event_type="tender.workshop_selected",
+                actor=user,
+                membership=actor_membership,
+                audience="workshop",
+                scope_organization_id=bid.workshop_id,
+                metadata={
+                    "stage": "selection",
+                    "status": "selected",
+                    "round_number": bid.tender_round.round_number,
+                },
             )
 
     return selection

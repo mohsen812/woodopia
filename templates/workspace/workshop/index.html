@@ -16,6 +16,7 @@
       href="{% static 'workspace/workshop/css/workshop.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/project-timeline.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 
 </head>
@@ -669,6 +670,13 @@
                 پرداخت‌ها
             </button>
 
+            <button
+                type="button"
+                class="project-tab"
+                data-project-tab="activity">
+                تاریخچه فعالیت
+            </button>
+
         </nav>
 
 
@@ -796,6 +804,17 @@
 
             </section>
 
+
+            <section
+                class="project-tab-content"
+                data-project-content="activity">
+
+                <div class="project-activity-panel">
+                    <div data-project-timeline-mount></div>
+                </div>
+
+            </section>
+
         </div>
 
     </div>
@@ -854,7 +873,9 @@
      SCRIPTS
 ========================================================== -->
 
+<script src="{% static 'workspace/core/js/time.js' %}"></script>
 <script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
+<script src="{% static 'workspace/core/js/project-timeline.js' %}"></script>
 <script src="{% static 'workspace/workshop/js/workshop.js' %}"></script>
 
 

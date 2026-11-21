@@ -5,6 +5,8 @@ from decimal import Decimal
 
 from evaluation.services import evaluate_round
 
+from .activity import record_tender_activity
+
 from .models import (
     Bid,
     Tender,
@@ -26,7 +28,7 @@ def _json_safe(value):
 
     return value
 
-def reveal_tender(tender_id):
+def reveal_tender(tender_id, actor=None, membership=None):
     with transaction.atomic():
         tender = Tender.objects.select_for_update().get(
             id=tender_id
@@ -109,5 +111,18 @@ def reveal_tender(tender_id):
         tender.status = "revealed"
         tender.revealed_at = timezone.now()
         tender.save(update_fields=["status", "revealed_at"])
+
+        record_tender_activity(
+            tender=tender,
+            event_type="tender.results_revealed",
+            actor=actor,
+            membership=membership,
+            audience="public",
+            metadata={
+                "stage": "reveal",
+                "status": "revealed",
+                "round_number": active_round.round_number,
+            },
+        )
 
         return tender

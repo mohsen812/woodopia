@@ -37,9 +37,9 @@
     <div class="media-grid">
         {% for item in media_assets %}
         <article class="media-card panel">
-            <a class="media-preview" href="{{ item.file.url }}" target="_blank" rel="noopener" aria-label="مشاهده فایل {{ item.title|default:item.file.name }}">
+            <a class="media-preview" href="{% url 'public_media_asset' file_path=item.file.name %}" target="_blank" rel="noopener" aria-label="مشاهده فایل {{ item.title|default:item.file.name }}">
                 {% if item.is_image %}
-                <img src="{{ item.file.url }}" alt="{{ item.alt_text|default:item.title }}" loading="lazy">
+                <img src="{% url 'public_media_asset' file_path=item.file.name %}" alt="{{ item.alt_text|default:item.title }}" loading="lazy">
                 {% else %}
                 <span class="media-file-icon">PDF</span>
                 {% endif %}
@@ -56,7 +56,7 @@
 
                 <div class="media-card-actions">
                     <a class="studio-action secondary" href="{% url 'feenet_content:media_edit' item.pk %}">ویرایش مشخصات</a>
-                    <a class="studio-action ghost" href="{{ item.file.url }}" target="_blank" rel="noopener">مشاهده فایل</a>
+                    <a class="studio-action ghost" href="{% url 'public_media_asset' file_path=item.file.name %}" target="_blank" rel="noopener">مشاهده فایل</a>
                 </div>
             </div>
         </article>

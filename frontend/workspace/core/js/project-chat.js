@@ -258,6 +258,13 @@
             return "";
         }
 
+        if (
+            window.FEENETTime &&
+            typeof window.FEENETTime.formatTime === "function"
+        ) {
+            return window.FEENETTime.formatTime(value);
+        }
+
         try {
             return new Intl.DateTimeFormat("fa-IR", {
                 hour: "2-digit",

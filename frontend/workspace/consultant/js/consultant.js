@@ -1345,25 +1345,29 @@ function renderConsultantProjectTab(
            OTHER MVP TABS
         ------------------------------------------ */
 
-        case "timeline":
-
+        case "timeline": {
             content.innerHTML = `
-
-                <div class="empty-state">
-
-                    <h3>
-                        روند پروژه
-                    </h3>
-
-                    <p>
-                        بخش روند پروژه در MVP بعدی تکمیل می‌شود.
-                    </p>
-
+                <div class="project-section project-activity-panel">
+                    <div data-project-timeline-mount></div>
                 </div>
-
             `;
 
+            const timelineContainer = content.querySelector(
+                "[data-project-timeline-mount]"
+            );
+
+            if (timelineContainer && window.ProjectTimeline) {
+                window.ProjectTimeline.mount({
+                    projectId: project.id,
+                    container: timelineContainer
+                });
+            } else if (timelineContainer) {
+                timelineContainer.textContent =
+                    "ماژول تاریخچه فعالیت در دسترس نیست.";
+            }
+
             break;
+        }
 
 
         case "tender":

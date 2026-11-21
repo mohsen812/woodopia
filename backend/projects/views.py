@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Q
 
 from workspace.services import (
@@ -9,6 +10,7 @@ from .services import (
     get_consultant_projects,
     claim_project,
     get_consultant_dashboard_counts,
+    annotate_project_last_activity,
 )
 from rest_framework.permissions import IsAuthenticated
 
@@ -19,6 +21,7 @@ from rest_framework import status
 from django.shortcuts import get_object_or_404
 
 from tenders.models import Tender, Bid, TenderParticipant
+from organizations.models import Membership
 
 from tenders.serializers import (
     TenderSerializer,
@@ -28,6 +31,8 @@ from tenders.serializers import (
 from tenders.services import select_tender_bid
 
 from evaluation.services import evaluate_tender
+
+from .activity_service import create_project_activity
 
 from .models import (
     Project,
@@ -41,6 +46,11 @@ from .models import (
 from tenders.models import SpecificationAttachment
 
 from tenders.models import ConsultantSpecification
+from tenders.authorization import (
+    has_consultant_tender_access,
+    has_customer_tender_access,
+)
+from tenders.activity import record_tender_activity
 
 from .services import send_project_to_consultant
 
@@ -54,6 +64,61 @@ from .serializers import (
     ConsultantStandardizationSerializer,
     ProjectActivitySerializer,
 )
+
+
+
+def get_unique_project_actor_membership(project, user, owner_role):
+    """
+    Return membership context only when exactly one active membership
+    matches this actor, project and attachment role.
+    This helper does not grant or change access.
+    """
+    if owner_role == "customer":
+        memberships = Membership.objects.filter(
+            user=user,
+            organization=project.customer,
+            status="active",
+        )
+
+    elif owner_role == "workshop":
+        memberships = Membership.objects.filter(
+            user=user,
+            status="active",
+            organization__organization_type="workshop",
+            organization__tender_participations__tender__project=project,
+        ).distinct()
+
+    elif owner_role in ("consultant", "designer"):
+        assignments = (
+            ProjectAssignment.objects.filter(
+                project=project,
+                membership__user=user,
+                membership__status="active",
+                status="active",
+            )
+            .select_related("membership__role_fk")
+        )
+
+        matches = []
+        for assignment in assignments:
+            membership = assignment.membership
+            role_name = (
+                membership.role_fk.name
+                if membership.role_fk_id
+                else membership.role
+            )
+            if role_name == owner_role:
+                matches.append(membership)
+
+        return matches[0] if len(matches) == 1 else None
+
+    else:
+        # Internal/company actions do not imply an organization membership.
+        return None
+
+    matches = list(memberships[:2])
+    return matches[0] if len(matches) == 1 else None
+
 
 def get_project_file_access_queryset(user):
     """
@@ -186,7 +251,9 @@ class ConsultantQueueView(
         if not membership:
             return Project.objects.none()
 
-        return get_consultant_queue()
+        return annotate_project_last_activity(
+            get_consultant_queue()
+        )
 
 
 # =====================================
@@ -275,11 +342,12 @@ class ProjectListCreateView(
 
     def get_queryset(self):
 
-        return get_visible_projects(
+        queryset = get_visible_projects(
             self.request.user
         ).order_by(
             "-created_at"
         )
+        return annotate_project_last_activity(queryset)
 
     def get_serializer_class(self):
 
@@ -311,7 +379,9 @@ class ProjectDetailView(
         # Staff / Superuser:
         # keep existing project visibility rules.
         if user.is_superuser or user.is_staff:
-            return get_visible_projects(user)
+            return annotate_project_last_activity(
+                get_visible_projects(user)
+            )
 
         # Consultant:
         # only projects assigned to the consultant
@@ -327,49 +397,157 @@ class ProjectDetailView(
         )
 
         if consultant_projects.exists():
-            return Project.objects.filter(
-                id__in=consultant_projects
+            return annotate_project_last_activity(
+                Project.objects.filter(
+                    id__in=consultant_projects
+                )
             )
 
         # Customer / other regular users:
         # keep existing visibility rules.
-        return get_visible_projects(user)
+        return annotate_project_last_activity(
+            get_visible_projects(user)
+        )
 
-class ProjectActivityListView(
-    generics.ListAPIView
-):
-
+class ProjectActivityListView(generics.ListAPIView):
     serializer_class = ProjectActivitySerializer
+    permission_classes = [IsAuthenticated]
 
-    permission_classes = [
-        IsAuthenticated
-    ]
+    ATTACHMENT_EVENTS = (
+        "project.attachment_uploaded",
+        "project.attachment_deleted",
+    )
 
+    WORKFLOW_EVENTS = (
+        "project.sent_to_consultant",
+        "project.consultant_claimed",
+        "project.consultant_reassigned",
+    )
 
-    def get_queryset(self):
-
+    def _get_activity_access(self, project):
         user = self.request.user
 
-        project_id = self.kwargs["pk"]
+        assignments = ProjectAssignment.objects.filter(
+            project=project,
+            membership__user=user,
+            membership__status="active",
+            status="active",
+        ).select_related("membership__role_fk")
 
-        visible_project = get_visible_projects(
-            user
-        ).filter(
-            id=project_id
-        ).first()
+        for assignment in assignments:
+            membership = assignment.membership
+            role_name = (
+                membership.role_fk.name
+                if membership.role_fk_id
+                else membership.role
+            )
+            if role_name == "consultant":
+                return "consultant", []
 
-        if not visible_project:
+        if user.is_superuser or user.is_staff:
+            if get_visible_projects(user).filter(pk=project.pk).exists():
+                return "restricted", []
+            return None, []
+
+        if (
+            project.customer.organization_type == "customer"
+            and project.customer.status == "active"
+            and Membership.objects.filter(
+                user=user,
+                organization=project.customer,
+                status="active",
+            ).exists()
+        ):
+            return "customer", []
+
+        workshop_memberships = Membership.objects.filter(
+            user=user,
+            status="active",
+            organization__organization_type="workshop",
+            organization__status="active",
+        ).select_related("organization")
+
+        accepted_organization_ids = []
+        for membership in workshop_memberships:
+            accepted = TenderParticipant.objects.filter(
+                tender__project=project,
+                organization=membership.organization,
+                response_status="accepted",
+            ).exists()
+            if accepted:
+                accepted_organization_ids.append(
+                    membership.organization_id
+                )
+
+        if accepted_organization_ids:
+            return "workshop", accepted_organization_ids
+
+        return None, []
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["activity_viewer_type"] = getattr(self, "activity_viewer_type", "restricted")
+        context["activity_organization_ids"] = getattr(self, "activity_organization_ids", [])
+        return context
+
+    def get_queryset(self):
+        project = Project.objects.filter(
+            pk=self.kwargs["pk"]
+        ).select_related("customer").first()
+
+        if not project:
+            self.activity_viewer_type = "restricted"
+            self.activity_organization_ids = []
             return ProjectActivity.objects.none()
 
-        return (
-            ProjectActivity.objects
-            .filter(
-                project=visible_project
-            )
-            .select_related(
-                "actor"
-            )
-        )
+        viewer_type, organization_ids = self._get_activity_access(project)
+        self.activity_viewer_type = viewer_type or "restricted"
+        self.activity_organization_ids = organization_ids
+
+        if viewer_type is None:
+            return ProjectActivity.objects.none()
+
+        activities = ProjectActivity.objects.filter(
+            project=project
+        ).select_related("actor").order_by("created_at", "id")
+
+        if viewer_type != "workshop":
+            return activities
+
+        organization_ids = {str(value) for value in organization_ids}
+        visible = []
+
+        for activity in activities:
+            metadata = activity.metadata if isinstance(activity.metadata, dict) else {}
+
+            if activity.event_type in self.WORKFLOW_EVENTS:
+                visible.append(activity)
+                continue
+
+            # Existing attachment visibility rules remain unchanged.
+            if activity.event_type in self.ATTACHMENT_EVENTS:
+                actor_context = metadata.get("actor_context")
+                if not isinstance(actor_context, dict):
+                    continue
+                if str(actor_context.get("organization_id")) not in organization_ids:
+                    continue
+                if metadata.get("owner_role") != "workshop":
+                    continue
+                visible.append(activity)
+                continue
+
+            scope = metadata.get("_activity_scope")
+            if not isinstance(scope, dict):
+                continue
+
+            audience = scope.get("audience")
+            if audience == "public":
+                visible.append(activity)
+            elif audience == "workshop" and str(scope.get("organization_id")) in organization_ids:
+                visible.append(activity)
+
+        return visible
+
 # =====================================
 # CONSULTANT STANDARDIZATION
 # =====================================
@@ -671,84 +849,95 @@ class SendStandardizationToCustomerView(
         IsAuthenticated
     ]
 
-
     def post(self, request, pk):
-
-        project = get_object_or_404(
-            Project,
-            id=pk
-        )
-
+        project = get_object_or_404(Project, id=pk)
 
         tender = (
             Tender.objects
-            .filter(
-                project=project
-            )
+            .filter(project=project)
             .order_by("-created_at")
             .first()
         )
 
-
         if not tender:
-
             return Response(
-                {
-                    "error":
-                    "Tender not found"
-                },
+                {"error": "Tender not found"},
                 status=404
             )
 
+        if not has_consultant_tender_access(request.user, tender):
+            raise NotFound("Tender not found.")
 
-        specifications = (
-            ConsultantSpecification.objects
-            .filter(
-                tender=tender
+        with transaction.atomic():
+            tender = (
+                Tender.objects
+                .select_for_update()
+                .select_related("project")
+                .get(pk=tender.pk)
             )
-        )
 
+            specifications = (
+                ConsultantSpecification.objects
+                .select_for_update()
+                .filter(tender=tender)
+            )
 
-        for specification in specifications:
+            for specification in specifications:
+                if specification.customer_review_status == "revise":
+                    specification.customer_review_status = "pending"
+                    specification.customer_review_note = ""
+                    specification.save(
+                        update_fields=[
+                            "customer_review_status",
+                            "customer_review_note",
+                        ]
+                    )
 
-            if (
-                specification.customer_review_status
-                == "revise"
-            ):
+            tender.standardization_status = "pending_customer"
+            tender.save(update_fields=["standardization_status"])
 
-                specification.customer_review_status = (
-                    "pending"
+            assignments = list(
+                ProjectAssignment.objects
+                .filter(
+                    project=project,
+                    membership__user=request.user,
+                    membership__status="active",
+                    membership__role_fk__name="consultant",
+                    status="active",
                 )
+                .select_related(
+                    "membership__role_fk",
+                    "membership__organization",
+                )[:2]
+            )
 
-                specification.customer_review_note = ""
+            membership = (
+                assignments[0].membership
+                if len(assignments) == 1
+                else None
+            )
 
-                specification.save()
-
-
-        tender.standardization_status = (
-            "pending_customer"
-        )
-
-
-        tender.save()
-
+            record_tender_activity(
+                tender,
+                "standardization.sent_to_customer",
+                actor=request.user,
+                membership=membership,
+                audience="public",
+                metadata={
+                    "stage": "standardization",
+                    "status": "pending_customer",
+                },
+            )
 
         return Response(
             {
-                "message":
-                "Standardization sent to customer",
-
-                "project_id":
-                project.id,
-
-                "tender_id":
-                tender.id,
-
-                "status":
-                tender.standardization_status,
+                "message": "Standardization sent to customer",
+                "project_id": project.id,
+                "tender_id": tender.id,
+                "status": tender.standardization_status,
             }
         )
-    
+
 # =====================================
 # CUSTOMER STANDARDIZATION VIEW
 # =====================================
@@ -909,55 +1098,85 @@ class CustomerSpecificationReviewView(
         IsAuthenticated
     ]
 
-
     def post(self, request, pk):
-
         specification = get_object_or_404(
-            ConsultantSpecification,
-            id=pk
-        )
-        
-        status_value = request.data.get(
-            "status"
+            ConsultantSpecification.objects.select_related(
+                "tender",
+                "tender__project",
+            ),
+            id=pk,
         )
 
+        status_value = request.data.get("status")
 
-        if status_value not in [
-            "approved",
-            "revise",
-        ]:
+        if status_value not in ["approved", "revise"]:
             return Response(
-                {
-                    "error":
-                    "Invalid status"
-                },
+                {"error": "Invalid status"},
                 status=400
             )
 
+        if not has_customer_tender_access(
+            request.user,
+            specification.tender,
+        ):
+            raise NotFound("Specification not found.")
 
-        specification.customer_review_status = (
-            status_value
-        )
-
-
-        specification.customer_review_note = (
-            request.data.get(
-                "note",
-                ""
+        with transaction.atomic():
+            specification = (
+                ConsultantSpecification.objects
+                .select_for_update()
+                .select_related("tender", "tender__project")
+                .get(pk=specification.pk)
             )
-        )
 
+            specification.customer_review_status = status_value
+            specification.customer_review_note = request.data.get("note", "")
+            specification.save(
+                update_fields=[
+                    "customer_review_status",
+                    "customer_review_note",
+                ]
+            )
 
-        specification.save()
+            memberships = list(
+                Membership.objects
+                .filter(
+                    user=request.user,
+                    organization=specification.tender.project.customer,
+                    status="active",
+                )
+                .select_related("role_fk", "organization")[:2]
+            )
 
+            membership = (
+                memberships[0]
+                if len(memberships) == 1
+                else None
+            )
+
+            if status_value == "approved":
+                event_type = "standardization.specification_approved"
+                event_status = "approved"
+            else:
+                event_type = "standardization.specification_revision_requested"
+                event_status = "revision_requested"
+
+            record_tender_activity(
+                specification.tender,
+                event_type,
+                actor=request.user,
+                membership=membership,
+                audience="public",
+                metadata={
+                    "stage": "standardization",
+                    "status": event_status,
+                },
+            )
 
         return Response(
             {
-                "id":
-                    specification.id,
-
-                "status":
-                    specification.customer_review_status
+                "id": specification.id,
+                "status": specification.customer_review_status,
             }
         )
 
@@ -1043,72 +1262,85 @@ class CustomerStandardizationGlobalReviewView(
         IsAuthenticated
     ]
 
-
     def post(self, request, pk):
-
-        project = get_object_or_404(
-            Project,
-            id=pk
-        )
-
+        project = get_object_or_404(Project, id=pk)
 
         tender = (
             Tender.objects
-            .filter(
-                project=project
-            )
+            .filter(project=project)
             .order_by("-created_at")
             .first()
         )
 
-
         if not tender:
             return Response(
-                {
-                    "error":
-                    "Tender not found"
-                },
+                {"error": "Tender not found"},
                 status=404
             )
 
+        status_value = request.data.get("status")
 
-        status_value = request.data.get(
-            "status"
-        )
-
-
-        if status_value not in [
-            "approved",
-            "revision_requested",
-        ]:
+        if status_value not in ["approved", "revision_requested"]:
             return Response(
-                {
-                    "error":
-                    "Invalid status"
-                },
+                {"error": "Invalid status"},
                 status=400
             )
 
+        if not has_customer_tender_access(request.user, tender):
+            raise NotFound("Tender not found.")
 
-        tender.standardization_status = (
-            status_value
-        )
+        with transaction.atomic():
+            tender = (
+                Tender.objects
+                .select_for_update()
+                .select_related("project")
+                .get(pk=tender.pk)
+            )
 
-        tender.save()
+            tender.standardization_status = status_value
+            tender.save(update_fields=["standardization_status"])
 
+            memberships = list(
+                Membership.objects
+                .filter(
+                    user=request.user,
+                    organization=project.customer,
+                    status="active",
+                )
+                .select_related("role_fk", "organization")[:2]
+            )
+
+            membership = (
+                memberships[0]
+                if len(memberships) == 1
+                else None
+            )
+
+            event_type = (
+                "standardization.approved"
+                if status_value == "approved"
+                else "standardization.revision_requested"
+            )
+
+            record_tender_activity(
+                tender,
+                event_type,
+                actor=request.user,
+                membership=membership,
+                audience="public",
+                metadata={
+                    "stage": "standardization",
+                    "status": status_value,
+                },
+            )
 
         return Response(
             {
-                "project_id":
-                    project.id,
-
-                "tender_id":
-                    tender.id,
-
-                "standardization_status":
-                    tender.standardization_status,
+                "project_id": project.id,
+                "tender_id": tender.id,
+                "standardization_status": tender.standardization_status,
             }
-        )   
+        )
 
 # =====================================
 # PROJECT ATTACHMENTS
@@ -1210,10 +1442,29 @@ class ProjectAttachmentListCreateView(
                     # Project customer without a project assignment.
                     owner_role = "customer"
 
-        serializer.save(
+        attachment = serializer.save(
             project=project,
             uploaded_by=user,
             owner_role=owner_role,
+        )
+
+        membership = get_unique_project_actor_membership(
+            project,
+            user,
+            owner_role,
+        )
+
+        create_project_activity(
+            project=project,
+            event_type="project.attachment_uploaded",
+            actor=user,
+            membership=membership,
+            metadata={
+                "attachment_id": attachment.pk,
+                "title": attachment.title or attachment.file.name,
+                "file_type": attachment.file_type,
+                "owner_role": owner_role,
+            },
         )
 
 
@@ -1380,6 +1631,27 @@ class ProjectAttachmentDeleteView(
         return ProjectAttachment.objects.filter(
             uploaded_by=self.request.user
         )
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            create_project_activity(
+                project=instance.project,
+                event_type="project.attachment_deleted",
+                actor=self.request.user,
+                membership=get_unique_project_actor_membership(
+                    instance.project,
+                    self.request.user,
+                    instance.owner_role,
+                ),
+                metadata={
+                    "attachment_id": instance.pk,
+                    "title": instance.title or instance.file.name,
+                    "file_type": instance.file_type,
+                    "owner_role": instance.owner_role,
+                },
+            )
+            super().perform_destroy(instance)
+
 class WorkshopProjectAttachmentDeleteView(generics.DestroyAPIView):
     serializer_class = ProjectAttachmentSerializer
     permission_classes = [IsAuthenticated]
@@ -1408,6 +1680,27 @@ class WorkshopProjectAttachmentDeleteView(generics.DestroyAPIView):
             uploaded_by=user,
             owner_role="workshop",
         )
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            create_project_activity(
+                project=instance.project,
+                event_type="project.attachment_deleted",
+                actor=self.request.user,
+                membership=get_unique_project_actor_membership(
+                    instance.project,
+                    self.request.user,
+                    instance.owner_role,
+                ),
+                metadata={
+                    "attachment_id": instance.pk,
+                    "title": instance.title or instance.file.name,
+                    "file_type": instance.file_type,
+                    "owner_role": instance.owner_role,
+                },
+            )
+            super().perform_destroy(instance)
+
 # =====================================
 # PROJECT TENDER
 # =====================================
@@ -2014,8 +2307,16 @@ class SendProjectToConsultantView(
 
         try:
 
+            actor_membership = get_unique_project_actor_membership(
+                project,
+                request.user,
+                "customer",
+            )
+
             send_project_to_consultant(
-                project
+                project,
+                actor=request.user,
+                membership=actor_membership,
             )
 
         except ValueError as exc:
@@ -2071,7 +2372,7 @@ class ConsultantMyProjectsView(
             return Project.objects.none()
 
 
-        return get_consultant_projects(
-            membership
+        return annotate_project_last_activity(
+            get_consultant_projects(membership)
         )
 

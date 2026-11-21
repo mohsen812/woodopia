@@ -361,27 +361,39 @@ function createProjectCard(project) {
     let lastActivityDate = "اطلاعات موجود نیست";
     let lastActivityTime = "";
 
-    if (project.updated_at) {
-        const updated = new Date(project.updated_at);
+    const lastActivityValue =
+        project.last_activity_at || project.updated_at;
+
+    if (lastActivityValue) {
+        const updated = new Date(lastActivityValue);
 
         if (!Number.isNaN(updated.getTime())) {
-            lastActivityDate = updated.toLocaleDateString(
-                "fa-IR",
-                {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric"
-                }
-            );
+            if (
+                window.FEENETTime &&
+                typeof window.FEENETTime.formatDate === "function" &&
+                typeof window.FEENETTime.formatTime === "function"
+            ) {
+                lastActivityDate = window.FEENETTime.formatDate(lastActivityValue);
+                lastActivityTime = window.FEENETTime.formatTime(lastActivityValue);
+            } else {
+                lastActivityDate = updated.toLocaleDateString(
+                    "fa-IR",
+                    {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric"
+                    }
+                );
 
-            lastActivityTime = updated.toLocaleTimeString(
-                "fa-IR",
-                {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: true
-                }
-            );
+                lastActivityTime = updated.toLocaleTimeString(
+                    "fa-IR",
+                    {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true
+                    }
+                );
+            }
         }
     }
 
@@ -1747,6 +1759,14 @@ const projectProgressHtml =
                 <button
                     type="button"
                     class="project-detail-tab"
+                    data-project-tab="activity"
+                >
+                    تاریخچه فعالیت
+                </button>
+
+                <button
+                    type="button"
+                    class="project-detail-tab"
                     data-project-tab="reports"
                 >
                     گزارش‌ها
@@ -1874,6 +1894,15 @@ const projectProgressHtml =
 
             </div>
 
+
+            <div
+                class="project-detail-tab-content hidden"
+                data-project-tab-content="activity"
+            >
+                <div class="project-tab-panel project-activity-panel">
+                    <div data-project-timeline-mount></div>
+                </div>
+            </div>
 
             <div
                 class="project-detail-tab-content hidden"
@@ -2059,6 +2088,21 @@ const projectProgressHtml =
                                 window.ProjectChat.close(existingChatContainer);
                             }
                         }
+
+if (target === "activity") {
+    const timelineContainer = targetPanel
+        ? targetPanel.querySelector("[data-project-timeline-mount]")
+        : null;
+
+    if (timelineContainer && window.ProjectTimeline) {
+        window.ProjectTimeline.mount({
+            projectId: project.id,
+            container: timelineContainer
+        });
+    } else if (timelineContainer) {
+        timelineContainer.textContent = "ماژول تاریخچه فعالیت در دسترس نیست.";
+    }
+}
 
 if (
     target === "tender"

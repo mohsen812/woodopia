@@ -8,7 +8,7 @@ urlpatterns = [
     path("api/access/", include("access.urls")),
     path("operations/", include("operations.urls")),
     path("studio/", include("feenet_content.urls")),
-    path("media/<path:file_path>", public_media_asset, name="public_media_asset"),
+    path("studio-media/<path:file_path>", public_media_asset, name="public_media_asset"),
 
     path(
         "",

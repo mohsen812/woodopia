@@ -288,6 +288,29 @@
                         }
 
 
+                        if (target === "activity") {
+                            const activityPanel = modal.querySelector(
+                                '[data-project-content="activity"]'
+                            );
+                            const timelineContainer = activityPanel
+                                ? activityPanel.querySelector("[data-project-timeline-mount]")
+                                : null;
+                            const project = this.currentProject || {};
+                            const projectId =
+                                project.project_id || project.projectId || project.id;
+
+                            if (timelineContainer && projectId && window.ProjectTimeline) {
+                                window.ProjectTimeline.mount({
+                                    projectId: projectId,
+                                    container: timelineContainer
+                                });
+                            } else if (timelineContainer) {
+                                timelineContainer.textContent =
+                                    "ماژول تاریخچه فعالیت در دسترس نیست.";
+                            }
+                        }
+
+
                         if (target === "files") {
                             this.loadFiles();
                         }

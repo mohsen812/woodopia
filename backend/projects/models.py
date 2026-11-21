@@ -256,6 +256,14 @@ class ProjectActivity(models.Model):
             "project.consultant_reassigned",
             "Project consultant reassigned",
         ),
+        (
+            "project.attachment_uploaded",
+            "Project attachment uploaded",
+        ),
+        (
+            "project.attachment_deleted",
+            "Project attachment deleted",
+        ),
     ]
 
     project = models.ForeignKey(

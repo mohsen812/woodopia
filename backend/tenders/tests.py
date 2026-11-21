@@ -4184,3 +4184,186 @@ class WorkshopTenderInvitationProgressAPITests(TestCase):
             "blocked",
         )
         self.assertIsNone(progress["next_action"]["action"])
+
+
+class TenderSingleWorkshopInvitationAuditTests(TestCase):
+
+    def setUp(self):
+        User = get_user_model()
+
+        self.consultant = User.objects.create_user(
+            username="single_invite_consultant",
+            email="single-invite-consultant@test.local",
+            password="test-password",
+        )
+
+        self.customer = Organization.objects.create(
+            name="Single Invite Customer",
+            organization_type="customer",
+            owner=self.consultant,
+        )
+
+        self.company = Organization.objects.create(
+            name="Single Invite Consultant Company",
+            organization_type="company",
+            owner=self.consultant,
+        )
+
+        self.workshop = Organization.objects.create(
+            name="Single Invite Workshop",
+            organization_type="workshop",
+            owner=self.consultant,
+        )
+
+        consultant_role = OrganizationRole.objects.create(
+            name="consultant",
+            organization_type="company",
+        )
+
+        membership = Membership.objects.create(
+            user=self.consultant,
+            organization=self.company,
+            role_fk=consultant_role,
+            status="active",
+        )
+
+        self.project = Project.objects.create(
+            title="Single Invitation Audit Project",
+            customer=self.customer,
+            created_by=self.consultant,
+            status="tender",
+        )
+
+        ProjectAssignment.objects.create(
+            project=self.project,
+            membership=membership,
+            assigned_by=self.consultant,
+            status="active",
+        )
+
+        self.tender = Tender.objects.create(
+            project=self.project,
+            title="Single Invitation Audit Tender",
+            status="draft",
+        )
+
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.consultant)
+
+        self.url = "/api/tenders/{}/participants/".format(
+            self.tender.pk
+        )
+
+    def post_invitation(self, organization=None):
+        organization = organization or self.workshop
+
+        return self.client.post(
+            self.url,
+            {
+                "tender": self.tender.pk,
+                "organization": organization.pk,
+            },
+            format="json",
+        )
+
+    def test_single_invitation_creates_participant_and_public_activity(self):
+        from projects.models import ProjectActivity
+
+        response = self.post_invitation()
+
+        self.assertEqual(response.status_code, 201)
+
+        participant = TenderParticipant.objects.get(
+            tender=self.tender,
+            organization=self.workshop,
+        )
+
+        self.assertEqual(
+            response.data["id"],
+            participant.pk,
+        )
+
+        activity = ProjectActivity.objects.get(
+            project=self.project,
+            event_type="tender.workshops_invited",
+        )
+
+        self.assertEqual(activity.actor_id, self.consultant.pk)
+        self.assertEqual(
+            activity.metadata["stage"],
+            "invitation",
+        )
+        self.assertEqual(
+            activity.metadata["participants_count"],
+            1,
+        )
+        self.assertEqual(
+            activity.metadata["_activity_scope"]["audience"],
+            "public",
+        )
+        self.assertEqual(
+            activity.metadata["_activity_scope"]["organization_id"],
+            self.company.pk,
+        )
+
+    def test_single_invitation_rejects_duplicate_workshop(self):
+        TenderParticipant.objects.create(
+            tender=self.tender,
+            organization=self.workshop,
+        )
+
+        response = self.post_invitation()
+
+        self.assertEqual(response.status_code, 400)
+
+        self.assertEqual(
+            TenderParticipant.objects.filter(
+                tender=self.tender,
+                organization=self.workshop,
+            ).count(),
+            1,
+        )
+
+    def test_single_invitation_rejects_non_draft_tender(self):
+        self.tender.status = "open"
+        self.tender.save(update_fields=["status"])
+
+        response = self.post_invitation()
+
+        self.assertEqual(response.status_code, 400)
+
+        self.assertFalse(
+            TenderParticipant.objects.filter(
+                tender=self.tender,
+                organization=self.workshop,
+            ).exists()
+        )
+
+    def test_unassigned_user_cannot_create_single_invitation(self):
+        unauthorized_user = get_user_model().objects.create_user(
+            username="single_invite_unauthorized",
+            password="test-password",
+        )
+
+        unauthorized_client = APIClient()
+        unauthorized_client.force_authenticate(
+            user=unauthorized_user,
+        )
+
+        response = unauthorized_client.post(
+            self.url,
+            {
+                "tender": self.tender.pk,
+                "organization": self.workshop.pk,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.assertFalse(
+            TenderParticipant.objects.filter(
+                tender=self.tender,
+                organization=self.workshop,
+            ).exists()
+        )
