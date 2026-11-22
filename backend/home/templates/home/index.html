@@ -38,9 +38,9 @@
                 class="brand"
                 aria-label="{{ header_brand_title }}"
             >
-                <span class="brand-mark">
+                <span class="brand-mark{% if header_logo_url %} has-logo{% endif %}">
                     {% if header_logo_url %}
-                        <img src="{{ header_logo_url }}" alt="" style="width:100%;height:100%;object-fit:contain;">
+                        <img src="{{ header_logo_url }}" alt="">
                     {% else %}
                         F
                     {% endif %}
