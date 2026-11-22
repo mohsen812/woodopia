@@ -134,27 +134,25 @@
                 <div class="hero-content">
 
                     <span class="section-kicker">
-                        THE MAKING ECOSYSTEM
+                        {{ hero_kicker }}
                     </span>
 
                     <h1>
-                        ساخت محصول
-                        <span>از ایده تا واقعیت</span>
+                        {{ hero_heading_first }}
+                        <span>{{ hero_heading_second }}</span>
                     </h1>
 
                     <p class="hero-description">
-                        از یک ایده ساده تا یک محصول واقعی،
-                        FEE مسیر ساخت را برای شما
-                        ساده، شفاف و قابل اجرا می‌کند.
+                        {{ hero_description }}
                     </p>
 
                     <div class="hero-actions">
 
                         <a
-                            href="/workspace/"
+                            href="{{ hero_primary_url }}"
                             class="button button-primary"
                         >
-                            شروع کنید
+                            {{ hero_primary_label }}
 
                             <span class="button-arrow">
                                 ←
@@ -162,10 +160,10 @@
                         </a>
 
                         <a
-                            href="#about"
+                            href="{{ hero_secondary_url }}"
                             class="button button-secondary"
                         >
-                            اینجا کجاست؟
+                            {{ hero_secondary_label }}
                         </a>
 
                     </div>
@@ -207,8 +205,8 @@
 
                             <img
                                 class="hero-product-image"
-                                src="{% static 'home/images/landing/hero.png' %}"
-                                alt="نمونه محصول طراحی‌شده در FEE"
+                                src="{% if hero_image_url %}{{ hero_image_url }}{% else %}{% static 'home/images/landing/hero.png' %}{% endif %}"
+                                alt="{{ hero_image_alt }}"
                                 fetchpriority="high"
                             >
 

@@ -1,0 +1,116 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}ویرایش Hero صفحه اصلی{% endblock %}
+{% block header_subtitle %}مدیریت محتوای بخش آغازین وب‌سایت؛ ذخیره پیش‌نویس و انتشار مستقل{% endblock %}
+
+{% block content %}
+<section class="studio-section hero-editor-page">
+    <div class="studio-section-heading">
+        <div>
+            <h2>بخش آغازین صفحه اصلی</h2>
+            <p>تغییرات ابتدا به‌صورت پیش‌نویس ذخیره می‌شوند و تا زمان انتشار، روی صفحه عمومی اعمال نخواهند شد.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{{ hero_revisions_url }}">تاریخچه نسخه‌ها</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">بازگشت به Studio</a>
+        </div>
+    </div>
+
+    <div class="hero-editor-status panel">
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">وضعیت انتشار</span>
+            {% if hero_section and hero_section.is_published %}
+            <strong class="hero-status-live">منتشرشده</strong>
+            {% else %}
+            <strong class="hero-status-draft">هنوز منتشر نشده</strong>
+            {% endif %}
+        </div>
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">آخرین نسخه ذخیره‌شده</span>
+            <strong>{% if latest_revision %}V{{ latest_revision.revision_number }}{% else %}—{% endif %}</strong>
+        </div>
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">آخرین نسخه منتشرشده</span>
+            <strong>{% if published_revision %}V{{ published_revision.revision_number }}{% else %}—{% endif %}</strong>
+        </div>
+    </div>
+
+    <form class="page-editor panel hero-editor-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="page-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="page-editor-section">
+            <h3>متن و عنوان اصلی</h3>
+            {% for field in form %}
+                {% if field.name == "kicker" or field.name == "heading_first" or field.name == "heading_second" or field.name == "description" %}
+                <div class="page-form-field {% if field.name == 'description' %}full{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="page-field-error">{{ field.errors }}</div>{% endif %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-section">
+            <h3>دکمه‌های فراخوان (CTA)</h3>
+            {% for field in form %}
+                {% if field.name == "primary_label" or field.name == "primary_url" or field.name == "secondary_label" or field.name == "secondary_url" %}
+                <div class="page-form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="page-field-error">{{ field.errors }}</div>{% endif %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-section hero-image-section">
+            <h3>تصویر Hero</h3>
+            <div class="page-form-field full">
+                <label for="{{ form.image_asset.id_for_label }}">{{ form.image_asset.label }}</label>
+                {{ form.image_asset }}
+                <small>برای انتخاب تصویر جدید، ابتدا آن را در کتابخانه رسانه بارگذاری کنید. انتخاب گزینه پیش‌فرض، تصویر اصلی فعلی سایت را نگه می‌دارد.</small>
+                {% if form.image_asset.errors %}<div class="page-field-error">{{ form.image_asset.errors }}</div>{% endif %}
+                <a class="studio-action ghost hero-media-link" href="{{ media_library_url }}">رفتن به کتابخانه رسانه</a>
+            </div>
+            <div class="page-form-field full">
+                <label for="{{ form.image_alt.id_for_label }}">{{ form.image_alt.label }}</label>
+                {{ form.image_alt }}
+                {% if form.image_alt.errors %}<div class="page-field-error">{{ form.image_alt.errors }}</div>{% endif %}
+            </div>
+            {% if hero_image_asset %}
+            <div class="hero-image-preview-wrap">
+                <span>تصویر انتخاب‌شده در پیش‌نویس</span>
+                <img class="hero-image-preview" src="{{ hero_image_asset.file.url }}" alt="{{ hero_image_asset.alt_text|default:hero_image_asset.title }}">
+                <small>{{ hero_image_asset.title|default:hero_image_asset.file.name }}</small>
+            </div>
+            {% else %}
+            <div class="hero-image-default-note">در حال حاضر تصویر پیش‌فرض اصلی سایت انتخاب شده است یا تصویری برای پیش‌نویس ثبت نشده است.</div>
+            {% endif %}
+        </div>
+
+        <div class="page-editor-actions hero-editor-actions">
+            <button class="studio-action primary" type="submit">ذخیره پیش‌نویس</button>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">انصراف</a>
+        </div>
+    </form>
+
+    {% if hero_section %}
+    <section class="hero-publish-panel panel">
+        <div>
+            <h3>انتشار نسخه فعلی پیش‌نویس</h3>
+            <p>با انتشار، آخرین محتوای ذخیره‌شده به‌عنوان نسخه عمومی Hero ثبت می‌شود. نسخه‌های قبلی در تاریخچه باقی می‌مانند.</p>
+        </div>
+        <form method="post" action="{% url 'feenet_content:hero_publish' %}" onsubmit="return confirm('نسخه فعلی Hero منتشر شود و در صفحه عمومی نمایش داده شود؟');">
+            {% csrf_token %}
+            <button class="studio-action primary" type="submit">انتشار Hero</button>
+        </form>
+    </section>
+    {% else %}
+    <div class="hero-publish-hint panel">برای فعال‌شدن انتشار، ابتدا محتوای Hero را ذخیره کن.</div>
+    {% endif %}
+</section>
+{% endblock %}

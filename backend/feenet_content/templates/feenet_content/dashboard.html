@@ -1,64 +1,129 @@
 {% extends "feenet_content/base.html" %}
 
-{% block header_title %}استودیو مدیریت محتوا{% endblock %}
-{% block header_subtitle %}مدیریت صفحات، محتوای صفحه اصلی و ساختار وب‌سایت FEENET{% endblock %}
+{% block header_title %}استودیو مدیریت محتوای FEENET{% endblock %}
+{% block header_subtitle %}نمای تصویری صفحه اصلی و مدیریت محتوای وب‌سایت{% endblock %}
 
 {% block content %}
-<section class="studio-welcome panel" id="overview">
+<section class="studio-welcome panel studio-home-welcome" id="overview">
     <div>
-        <span class="studio-welcome-label">CONTENT COMMAND CENTER</span>
-        <h2>مرکز مدیریت محتوای FEENET</h2>
-        <p>از این محیط می‌توانی محتوای وب‌سایت را بدون دخالت در بخش‌های عملیاتی FEENET مدیریت کنی.</p>
+        <span class="studio-welcome-label">FEENET / HOMEPAGE STUDIO</span>
+        <h2>صفحه اصلی وب‌سایت را مدیریت کن</h2>
+        <p>
+            بخش‌های صفحه اصلی به ترتیب نمایش عمومی مرتب شده‌اند.
+            هر بخش ویرایشگر اختصاصی خود را خواهد داشت و انتشار محتوا فقط با تأیید تو انجام می‌شود.
+        </p>
+        <div class="studio-home-summary">
+            <span><i class="summary-dot published"></i> نسخه منتشرشده</span>
+            <span><i class="summary-dot draft"></i> پیش‌نویس</span>
+            <span><i class="summary-dot pending"></i> تنظیم‌نشده</span>
+        </div>
     </div>
     <div class="studio-welcome-icon">✦</div>
 </section>
 
-<section class="studio-section">
+<section class="studio-homepage-section" id="homepage-sections">
     <div class="studio-section-heading">
         <div>
-            <h2>ابزارهای مدیریت</h2>
-            <p>بخش موردنظر را برای شروع انتخاب کن</p>
+            <h2>ساختار صفحه اصلی</h2>
+            <p>ترتیب کارت‌ها مطابق ترتیب واقعی بخش‌ها در وب‌سایت عمومی است</p>
         </div>
-        <span class="studio-section-tag">۶ MODULES</span>
+        <span class="studio-section-tag">11 SECTIONS</span>
     </div>
 
-    <div class="studio-modules">
+    <div class="studio-homepage-grid">
+        {% for card in homepage_cards %}
+        <article class="studio-homepage-card preview-{{ card.preview }} status-{{ card.status_class }}">
+            <div class="homepage-card-topline">
+                <span class="homepage-card-number">{{ forloop.counter|stringformat:"02d" }}</span>
+                <span class="homepage-card-status {{ card.status_class }}">
+                    <i></i>{{ card.status }}
+                </span>
+            </div>
+
+            <div class="homepage-card-preview {{ card.preview }}">
+                {% if card.preview == "navigation" %}
+                    <div class="preview-nav-brand"></div>
+                    <div class="preview-nav-lines"><i></i><i></i><i></i><i></i></div>
+                    <div class="preview-nav-action"></div>
+                {% elif card.preview == "hero" %}
+                    <div class="preview-hero-copy">
+                        <i></i><b></b><b></b><b></b><small></small>
+                    </div>
+                    <div class="preview-hero-art"><span></span><i></i></div>
+                {% elif card.preview == "process" %}
+                    <div class="preview-process-image"></div>
+                    <div class="preview-process-copy"><i></i><b></b><b></b><small></small></div>
+                    <div class="preview-process-steps"><i></i><i></i><i></i><i></i></div>
+                {% elif card.preview == "projects" or card.preview == "workshops" or card.preview == "journal" or card.preview == "designers" %}
+                    <div class="preview-cards-heading"><i></i><b></b></div>
+                    <div class="preview-mini-cards">
+                        <span><i></i><b></b><small></small></span>
+                        <span><i></i><b></b><small></small></span>
+                        <span><i></i><b></b><small></small></span>
+                    </div>
+                {% elif card.preview == "stats" %}
+                    <div class="preview-stats-line"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="preview-stats-values"><b>۱۲۴۸</b><b>۰۲</b><b>۰۸</b></div>
+                {% elif card.preview == "tools" %}
+                    <div class="preview-tool-grid"><i>⌘</i><i>✧</i><i>▦</i></div>
+                    <div class="preview-tool-lines"><b></b><b></b><b></b></div>
+                {% elif card.preview == "join" %}
+                    <div class="preview-join-heading"><i></i><b></b></div>
+                    <div class="preview-join-cards"><i>01</i><i>02</i><i>03</i></div>
+                {% endif %}
+            </div>
+
+            <div class="homepage-card-content">
+                <div class="homepage-card-title-row">
+                    <span class="homepage-card-icon">{{ card.icon }}</span>
+                    <h3>{{ card.title }}</h3>
+                </div>
+                <p>{{ card.description }}</p>
+                {% if card.detail %}
+                <span class="homepage-card-detail">{{ card.detail }}</span>
+                {% endif %}
+                <div class="homepage-card-footer">
+                    <span class="homepage-card-revision">{{ card.revision_label }}</span>
+                    {% if card.href %}
+                    <a class="homepage-card-action" href="{{ card.href }}">{{ card.action_label }} <span>←</span></a>
+                    {% else %}
+                    <span class="homepage-card-upcoming">{{ card.action_label }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="studio-homepage-tools" id="studio-tools">
+    <div class="studio-section-heading">
+        <div>
+            <h2>سایر ابزارهای Studio</h2>
+            <p>مدیریت صفحات مستقل و فایل‌های رسانه‌ای وب‌سایت</p>
+        </div>
+        <span class="studio-section-tag">CONTENT TOOLS</span>
+    </div>
+
+    <div class="studio-modules studio-secondary-modules">
         <a class="studio-module studio-module-link" id="pages" href="{% url 'feenet_content:page_list' %}">
             <span class="module-icon blue">▤</span>
-            <h3>صفحات سایت</h3>
+            <h3>صفحات مستقل سایت</h3>
             <p>ساخت، ویرایش و انتشار صفحات مستقل وب‌سایت</p>
-            <span class="module-state">مدیریت صفحات</span>
+            <span class="module-state">مدیریت صفحات ←</span>
         </a>
-        <a class="studio-module studio-module-link" id="homepage" href="{% url 'feenet_content:stats_manage' %}">
-            <span class="module-icon cyan">▦</span>
-            <h3>آمار صفحه اصلی</h3>
-            <p>ویرایش شاخص‌های دستی، انتشار آمار و مدیریت تاریخچه نسخه‌ها</p>
-            <span class="module-state">مدیریت آمار</span>
-        </a>
-        <article class="studio-module" id="menus">
-            <span class="module-icon purple">☷</span>
-            <h3>منوها و لینک‌ها</h3>
-            <p>مدیریت منوی سربرگ، پابرگ و مسیرهای دسترسی</p>
-            <span class="module-state">در حال آماده‌سازی</span>
-        </article>
         <a class="studio-module studio-module-link" id="media" href="{% url 'feenet_content:media_list' %}">
             <span class="module-icon amber">▧</span>
             <h3>کتابخانه رسانه</h3>
             <p>آپلود، جست‌وجو و مدیریت تصاویر و فایل‌های وب‌سایت</p>
-            <span class="module-state">مدیریت رسانه‌ها</span>
+            <span class="module-state">مدیریت رسانه‌ها ←</span>
         </a>
-        <article class="studio-module" id="drafts">
-            <span class="module-icon green">◷</span>
-            <h3>پیش‌نویس‌ها</h3>
-            <p>بازبینی، پیش‌نمایش و مدیریت محتوای منتشرنشده</p>
-            <span class="module-state">در حال آماده‌سازی</span>
-        </article>
-        <article class="studio-module" id="settings">
-            <span class="module-icon red">⚙</span>
-            <h3>تنظیمات Studio</h3>
-            <p>مدیریت دسترسی‌ها و تنظیمات محیط محتوا</p>
-            <span class="module-state">در حال آماده‌سازی</span>
-        </article>
+        <a class="studio-module studio-module-link" id="sections" href="{% url 'feenet_content:sections_list' %}">
+            <span class="module-icon purple">▣</span>
+            <h3>مدیریت قدیمی سکشن‌ها</h3>
+            <p>دسترسی موقت به فرم عمومی و تاریخچه سکشن‌های قبلی</p>
+            <span class="module-state">مسیر سازگاری قدیمی ←</span>
+        </a>
     </div>
 </section>
 {% endblock %}

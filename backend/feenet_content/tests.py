@@ -664,3 +664,223 @@ class HomepageStatsWorkflowTests(TestCase):
         public_context = self.get_public_stats()
         self.assertEqual(public_context["project_count"], 1248)
         self.assertEqual(public_context["designer_count"], 2)
+
+
+class HomepageHeroWorkflowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.studio_user = User.objects.create_user(
+            username="homepage_hero_studio",
+            email="homepage_hero_studio@example.com",
+            password="Test-password-482!",
+        )
+        group = Group.objects.create(name="FEENET Studio")
+        cls.studio_user.groups.add(group)
+
+    def setUp(self):
+        self.client.force_login(self.studio_user)
+
+    def hero_data(self, suffix="A"):
+        return {
+            "kicker": "TEST ECOSYSTEM " + suffix,
+            "heading_first": "ساخت محصول " + suffix,
+            "heading_second": "از ایده تا واقعیت " + suffix,
+            "description": "توضیحات آزمایشی نسخه " + suffix,
+            "primary_label": "شروع کنید " + suffix,
+            "primary_url": "/workspace/",
+            "secondary_label": "اطلاعات بیشتر " + suffix,
+            "secondary_url": "#about",
+            "image_asset": "",
+            "image_alt": "تصویر آزمایشی " + suffix,
+        }
+
+    def save_hero(self, suffix="A"):
+        return self.client.post(
+            reverse("feenet_content:hero_manage"),
+            self.hero_data(suffix),
+        )
+
+    def publish_hero(self):
+        return self.client.post(
+            reverse("feenet_content:hero_publish")
+        )
+
+    def get_public_hero(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        return response.context
+
+    def test_get_does_not_create_hero_section(self):
+        response = self.client.get(
+            reverse("feenet_content:hero_manage")
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            HomepageSection.objects.filter(section_key="hero").exists()
+        )
+
+        public_context = self.get_public_hero()
+        self.assertEqual(
+            public_context["hero_kicker"],
+            "THE MAKING ECOSYSTEM",
+        )
+        self.assertEqual(
+            public_context["hero_heading_first"],
+            "ساخت محصول",
+        )
+
+    def test_draft_is_not_public_until_explicitly_published(self):
+        response = self.save_hero("A")
+        self.assertEqual(response.status_code, 302)
+
+        section = HomepageSection.objects.get(section_key="hero")
+        self.assertFalse(section.is_published)
+        self.assertEqual(section.revisions.count(), 1)
+        self.assertFalse(section.revisions.get().is_published)
+
+        public_context = self.get_public_hero()
+        self.assertEqual(
+            public_context["hero_kicker"],
+            "THE MAKING ECOSYSTEM",
+        )
+
+        response = self.publish_hero()
+        self.assertEqual(response.status_code, 302)
+
+        section.refresh_from_db()
+        self.assertTrue(section.is_published)
+        self.assertIsNotNone(section.published_at)
+
+        published_revision = section.revisions.filter(
+            is_published=True
+        ).latest("revision_number")
+        self.assertEqual(
+            published_revision.content["kicker"],
+            "TEST ECOSYSTEM A",
+        )
+
+        public_context = self.get_public_hero()
+        self.assertEqual(
+            public_context["hero_kicker"],
+            "TEST ECOSYSTEM A",
+        )
+        self.assertEqual(
+            public_context["hero_heading_first"],
+            "ساخت محصول A",
+        )
+
+    def test_saving_new_draft_does_not_change_published_hero(self):
+        self.save_hero("A")
+        self.publish_hero()
+
+        self.save_hero("B")
+
+        section = HomepageSection.objects.get(section_key="hero")
+        section.refresh_from_db()
+
+        self.assertTrue(section.is_published)
+        self.assertEqual(
+            section.content["kicker"],
+            "TEST ECOSYSTEM B",
+        )
+
+        latest_published = section.revisions.filter(
+            is_published=True
+        ).latest("revision_number")
+        self.assertEqual(
+            latest_published.content["kicker"],
+            "TEST ECOSYSTEM A",
+        )
+
+        public_context = self.get_public_hero()
+        self.assertEqual(
+            public_context["hero_kicker"],
+            "TEST ECOSYSTEM A",
+        )
+
+    def test_restore_creates_draft_without_changing_published_hero(self):
+        self.save_hero("A")
+        self.publish_hero()
+
+        section = HomepageSection.objects.get(section_key="hero")
+        revision_a = section.revisions.filter(
+            is_published=True
+        ).latest("revision_number")
+
+        self.save_hero("B")
+        self.publish_hero()
+
+        response = self.client.post(
+            reverse(
+                "feenet_content:hero_restore_revision",
+                args=[revision_a.pk],
+            )
+        )
+        self.assertEqual(response.status_code, 302)
+
+        section.refresh_from_db()
+        self.assertTrue(section.is_published)
+        self.assertEqual(
+            section.content["kicker"],
+            "TEST ECOSYSTEM A",
+        )
+
+        latest_revision = section.revisions.latest("revision_number")
+        self.assertFalse(latest_revision.is_published)
+        self.assertEqual(
+            latest_revision.content["kicker"],
+            "TEST ECOSYSTEM A",
+        )
+
+        latest_published = section.revisions.filter(
+            is_published=True
+        ).latest("revision_number")
+        self.assertEqual(
+            latest_published.content["kicker"],
+            "TEST ECOSYSTEM B",
+        )
+
+        public_context = self.get_public_hero()
+        self.assertEqual(
+            public_context["hero_kicker"],
+            "TEST ECOSYSTEM B",
+        )
+
+    def test_invalid_hero_draft_cannot_be_published(self):
+        invalid_data = self.hero_data("INVALID")
+        invalid_data["primary_url"] = "javascript:alert(1)"
+
+        section = HomepageSection.objects.create(
+            section_key="hero",
+            title="بخش آغازین Hero",
+            section_type="hero",
+            content=invalid_data,
+            is_enabled=True,
+            is_published=False,
+            created_by=self.studio_user,
+            updated_by=self.studio_user,
+        )
+
+        response = self.publish_hero()
+        self.assertEqual(response.status_code, 302)
+
+        section.refresh_from_db()
+        self.assertFalse(section.is_published)
+        self.assertIsNone(section.published_at)
+        self.assertEqual(section.revisions.count(), 0)
+
+        public_context = self.get_public_hero()
+        self.assertEqual(
+            public_context["hero_kicker"],
+            "THE MAKING ECOSYSTEM",
+        )
+
+    def test_hero_revisions_page_is_accessible(self):
+        self.save_hero("A")
+
+        response = self.client.get(
+            reverse("feenet_content:hero_revisions")
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["revisions"]), 1)

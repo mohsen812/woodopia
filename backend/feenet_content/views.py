@@ -9,12 +9,14 @@ from django.db import transaction
 from django.core.paginator import Paginator
 from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import (
     ContentPageForm,
     HomepageStatsForm,
+    HomepageHeroForm,
     MediaAssetMetadataForm,
     MediaAssetUploadForm,
 )
@@ -23,6 +25,7 @@ from .models import (
     ContentRevision,
     HomepageSection,
     MediaAsset,
+    NavigationMenu,
     PageRevision,
 )
 
@@ -75,13 +78,213 @@ def create_page_revision(page, user):
 
 @studio_required
 def studio_dashboard(request):
+    section_definitions = [
+        {
+            "key": "header",
+            "title": "سربرگ سایت",
+            "description": "لوگو، منوی اصلی و لینک‌های دسترسی",
+            "icon": "⌘",
+            "preview": "navigation",
+            "kind": "menu",
+            "menu_location": "header",
+        },
+        {
+            "key": "hero",
+            "title": "بخش آغازین Hero",
+            "description": "عنوان اصلی، توضیحات، تصاویر و دکمه‌های اقدام",
+            "icon": "✦",
+            "preview": "hero",
+            "kind": "section",
+        },
+        {
+            "key": "about_process",
+            "title": "درباره FEENET و فرایند",
+            "description": "معرفی پلتفرم، تصویر و هشت مرحله فرایند",
+            "icon": "◈",
+            "preview": "process",
+            "kind": "section",
+        },
+        {
+            "key": "projects",
+            "title": "پروژه‌های منتخب",
+            "description": "کارت پروژه‌ها، مشخصات و اطلاعات نمایشی",
+            "icon": "▦",
+            "preview": "projects",
+            "kind": "section",
+        },
+        {
+            "key": "homepage_stats",
+            "title": "آمار صفحه اصلی",
+            "description": "شاخص‌ها، انتشار آمار و تاریخچه نسخه‌های مستقل",
+            "icon": "▥",
+            "preview": "stats",
+            "kind": "stats",
+        },
+        {
+            "key": "workshops",
+            "title": "کارگاه‌ها",
+            "description": "معرفی دستی کارگاه‌ها، تصاویر و مهارت‌ها",
+            "icon": "⚒",
+            "preview": "workshops",
+            "kind": "section",
+        },
+        {
+            "key": "journal",
+            "title": "ژورنال و مقالات",
+            "description": "مقالات، دسته‌بندی‌ها و لینک مطالب",
+            "icon": "▤",
+            "preview": "journal",
+            "kind": "section",
+        },
+        {
+            "key": "designers",
+            "title": "طراحان",
+            "description": "کارت معرفی طراحان، تصاویر و نمونه‌کارها",
+            "icon": "✧",
+            "preview": "designers",
+            "kind": "section",
+        },
+        {
+            "key": "tools",
+            "title": "ابزارها",
+            "description": "عنوان، آیکون و لینک ابزارهای سایت",
+            "icon": "⌘",
+            "preview": "tools",
+            "kind": "section",
+        },
+        {
+            "key": "join",
+            "title": "دعوت به همکاری",
+            "description": "سه مسیر همکاری و کارت‌های نقش‌ها",
+            "icon": "＋",
+            "preview": "join",
+            "kind": "section",
+        },
+        {
+            "key": "footer",
+            "title": "پابرگ سایت",
+            "description": "ستون‌های لینک، اطلاعات برند و متن پایانی",
+            "icon": "☷",
+            "preview": "navigation",
+            "kind": "menu",
+            "menu_location": "footer",
+        },
+    ]
+
+    sections = HomepageSection.objects.filter(
+        section_key__in=[
+            item["key"] for item in section_definitions
+            if item["kind"] == "section"
+        ]
+    ).prefetch_related("revisions")
+
+    sections_by_key = {section.section_key: section for section in sections}
+
+    homepage_cards = []
+
+    for definition in section_definitions:
+        card = dict(definition)
+        card.update({
+            "status": "تنظیم‌نشده",
+            "status_class": "pending",
+            "revision_label": "هنوز نسخه‌ای ثبت نشده",
+            "detail": "",
+            "href": "",
+            "action_label": "ویرایشگر در مرحله بعد",
+        })
+
+        if definition["key"] == "hero":
+            card.update({
+                "href": reverse("feenet_content:hero_manage"),
+                "action_label": "ویرایش Hero",
+            })
+
+        if definition["kind"] == "stats":
+            card.update({
+                "status": "ماژول مستقل فعال",
+                "status_class": "active",
+                "revision_label": "دارای مدیریت و تاریخچه مستقل",
+                "href": reverse("feenet_content:stats_manage"),
+                "action_label": "ورود به مدیریت آمار",
+            })
+
+        elif definition["kind"] == "menu":
+            menus = NavigationMenu.objects.filter(
+                location=definition["menu_location"]
+            ).prefetch_related("items")
+
+            menu_count = menus.count()
+            item_count = sum(menu.items.count() for menu in menus)
+            enabled_count = menus.filter(is_enabled=True).count()
+
+            if menu_count:
+                card["status"] = (
+                    "منوی فعال" if enabled_count else "منوی غیرفعال"
+                )
+                card["status_class"] = (
+                    "published" if enabled_count else "draft"
+                )
+                card["revision_label"] = "{} منو ثبت شده".format(menu_count)
+                card["detail"] = "{} لینک ثبت‌شده".format(item_count)
+            else:
+                card["detail"] = "هنوز منویی در این موقعیت ثبت نشده است"
+
+            card["action_label"] = "مدیریت منو در مرحله بعد"
+
+        else:
+            section = sections_by_key.get(definition["key"])
+
+            if section:
+                revisions = list(section.revisions.all())
+                latest_revision = revisions[0] if revisions else None
+                published_revisions = [
+                    revision for revision in revisions
+                    if revision.is_published
+                ]
+                published_revision = (
+                    published_revisions[0] if published_revisions else None
+                )
+
+                if latest_revision and not latest_revision.is_published:
+                    if published_revision:
+                        card["status"] = "پیش‌نویس جدید"
+                        card["status_class"] = "draft"
+                    else:
+                        card["status"] = "پیش‌نویس"
+                        card["status_class"] = "draft"
+                elif published_revision:
+                    card["status"] = (
+                        "منتشرشده" if section.is_enabled
+                        else "انتشار غیرفعال"
+                    )
+                    card["status_class"] = (
+                        "published" if section.is_enabled else "draft"
+                    )
+                else:
+                    card["status"] = "منتشرنشده"
+                    card["status_class"] = "pending"
+
+                if latest_revision:
+                    card["revision_label"] = "آخرین نسخه: v{}".format(
+                        latest_revision.revision_number
+                    )
+                card["detail"] = "{} نسخه ثبت‌شده".format(len(revisions))
+                if definition["key"] != "hero":
+                    card["action_label"] = "ویرایشگر اختصاصی در مرحله بعد"
+
+        homepage_cards.append(card)
+
+    context = {
+        "active_workspace_label": "مدیریت محتوای FEENET",
+        "workspace_account_url": "/users/account/?next=/studio/",
+        "active_section": "dashboard",
+        "homepage_cards": homepage_cards,
+    }
+
     return render(
         request,
         "feenet_content/dashboard.html",
-        {
-            "active_workspace_label": "مدیریت محتوای FEENET",
-            "workspace_account_url": "/users/account/?next=/studio/",
-        },
+        context,
     )
 
 
@@ -672,3 +875,683 @@ def stats_restore_revision(request, revision_id):
         "نسخه انتخاب‌شده به‌عنوان پیش‌نویس جدید بازیابی شد. برای نمایش عمومی، آن را منتشر کنید."
     )
     return redirect("feenet_content:stats_manage")
+
+
+# ---------------------------------------------------------------------
+# Homepage sections CMS
+# ---------------------------------------------------------------------
+
+from .forms import (
+    HomepageSectionForm,
+    HomepageSectionItemFormSet,
+)
+
+
+def _create_homepage_section_revision(section, user, is_published=False):
+    revision_number = (
+        section.revisions.aggregate(value=Max("revision_number"))["value"] or 0
+    ) + 1
+
+    return ContentRevision.objects.create(
+        section=section,
+        revision_number=revision_number,
+        title=section.title,
+        section_type=section.section_type,
+        content=section.content,
+        sort_order=section.sort_order,
+        is_enabled=section.is_enabled,
+        is_published=is_published,
+        created_by=user,
+    )
+
+
+
+HERO_SECTION_KEY = "hero"
+
+
+def _hero_default_content():
+    return {
+        "kicker": "THE MAKING ECOSYSTEM",
+        "heading_first": "ساخت محصول",
+        "heading_second": "از ایده تا واقعیت",
+        "description": "از یک ایده ساده تا یک محصول واقعی، FEE مسیر ساخت را برای شما ساده، شفاف و قابل اجرا می‌کند.",
+        "primary_label": "شروع کنید",
+        "primary_url": "/workspace/",
+        "secondary_label": "اینجا کجاست؟",
+        "secondary_url": "#about",
+        "image_asset_id": None,
+        "image_alt": "نمونه محصول طراحی‌شده در FEE",
+    }
+
+
+def _hero_content_dict(content):
+    result = _hero_default_content()
+    if isinstance(content, dict):
+        result.update(content)
+    return result
+
+
+def _hero_form_initial(content):
+    content = _hero_content_dict(content)
+    return {
+        "kicker": content.get("kicker", ""),
+        "heading_first": content.get("heading_first", ""),
+        "heading_second": content.get("heading_second", ""),
+        "description": content.get("description", ""),
+        "primary_label": content.get("primary_label", ""),
+        "primary_url": content.get("primary_url", ""),
+        "secondary_label": content.get("secondary_label", ""),
+        "secondary_url": content.get("secondary_url", ""),
+        "image_asset": content.get("image_asset_id") or "",
+        "image_alt": content.get("image_alt", ""),
+    }
+
+
+def _hero_form_data(content):
+    return _hero_form_initial(content)
+
+
+def _hero_content_from_form(form):
+    cleaned = form.cleaned_data
+    image_asset = cleaned.get("image_asset")
+    return {
+        "kicker": cleaned["kicker"],
+        "heading_first": cleaned["heading_first"],
+        "heading_second": cleaned["heading_second"],
+        "description": cleaned["description"],
+        "primary_label": cleaned["primary_label"],
+        "primary_url": cleaned["primary_url"],
+        "secondary_label": cleaned["secondary_label"],
+        "secondary_url": cleaned["secondary_url"],
+        "image_asset_id": image_asset.pk if image_asset else None,
+        "image_alt": cleaned["image_alt"],
+    }
+
+
+def _hero_section_queryset():
+    return HomepageSection.objects.filter(section_key=HERO_SECTION_KEY)
+
+
+@studio_required
+def hero_manage(request):
+    section = _hero_section_queryset().first()
+    current_content = _hero_content_dict(section.content if section else {})
+
+    if request.method == "POST":
+        form = HomepageHeroForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                section = _hero_section_queryset().select_for_update().first()
+
+                if section is None:
+                    section = HomepageSection.objects.create(
+                        section_key=HERO_SECTION_KEY,
+                        title="بخش آغازین Hero",
+                        section_type="hero",
+                        content=_hero_content_from_form(form),
+                        sort_order=0,
+                        is_enabled=True,
+                        is_published=False,
+                        created_by=request.user,
+                        updated_by=request.user,
+                    )
+                else:
+                    section.title = "بخش آغازین Hero"
+                    section.section_type = "hero"
+                    section.content = _hero_content_from_form(form)
+                    section.updated_by = request.user
+                    section.save(update_fields=[
+                        "title", "section_type", "content",
+                        "updated_by", "updated_at"
+                    ])
+
+                _create_homepage_section_revision(
+                    section, request.user, is_published=False
+                )
+
+            messages.success(request, "پیش‌نویس Hero ذخیره شد.")
+            return redirect("feenet_content:hero_manage")
+    else:
+        form = HomepageHeroForm(initial=_hero_form_initial(current_content))
+
+    published_revision = None
+    latest_revision = None
+    image_asset = None
+
+    if section:
+        published_revision = section.revisions.filter(is_published=True).first()
+        latest_revision = section.revisions.first()
+        image_asset_id = current_content.get("image_asset_id")
+        if image_asset_id:
+            image_asset = MediaAsset.objects.filter(pk=image_asset_id).first()
+
+    return render(
+        request,
+        "feenet_content/hero_manage.html",
+        studio_page_context({
+            "active_section": "hero",
+            "form": form,
+            "hero_section": section,
+            "published_revision": published_revision,
+            "latest_revision": latest_revision,
+            "hero_image_asset": image_asset,
+            "hero_revisions_url": reverse("feenet_content:hero_revisions"),
+            "media_library_url": reverse("feenet_content:media_list"),
+        })
+    )
+
+
+@studio_required
+@require_POST
+def hero_publish(request):
+    section = get_object_or_404(_hero_section_queryset())
+    form = HomepageHeroForm(data=_hero_form_data(section.content))
+
+    if not form.is_valid():
+        messages.error(
+            request,
+            "پیش‌نویس معتبر نیست؛ ابتدا آن را در ویرایشگر اصلاح و ذخیره کنید."
+        )
+        return redirect("feenet_content:hero_manage")
+
+    with transaction.atomic():
+        section = get_object_or_404(
+            _hero_section_queryset().select_for_update(),
+            pk=section.pk
+        )
+        form = HomepageHeroForm(data=_hero_form_data(section.content))
+
+        if not form.is_valid():
+            messages.error(request, "محتوای Hero قابل انتشار نیست.")
+            return redirect("feenet_content:hero_manage")
+
+        section.content = _hero_content_from_form(form)
+        section.title = "بخش آغازین Hero"
+        section.section_type = "hero"
+        section.is_enabled = True
+        section.is_published = True
+        section.published_at = timezone.now()
+        section.updated_by = request.user
+        section.save(update_fields=[
+            "content", "title", "section_type", "is_enabled",
+            "is_published", "published_at", "updated_by", "updated_at"
+        ])
+
+        _create_homepage_section_revision(
+            section, request.user, is_published=True
+        )
+
+    messages.success(request, "نسخه Hero منتشر شد.")
+    return redirect("feenet_content:hero_manage")
+
+
+@studio_required
+def hero_revisions(request):
+    section = _hero_section_queryset().first()
+    revisions = (
+        section.revisions.select_related("created_by").all()
+        if section else []
+    )
+
+    return render(
+        request,
+        "feenet_content/hero_revisions.html",
+        studio_page_context({
+            "active_section": "hero",
+            "hero_section": section,
+            "revisions": revisions,
+            "hero_manage_url": reverse("feenet_content:hero_manage"),
+        })
+    )
+
+
+@studio_required
+@require_POST
+def hero_restore_revision(request, revision_id):
+    section = get_object_or_404(_hero_section_queryset())
+    revision = get_object_or_404(
+        ContentRevision,
+        pk=revision_id,
+        section=section
+    )
+    form = HomepageHeroForm(data=_hero_form_data(revision.content))
+
+    if not form.is_valid():
+        messages.error(
+            request,
+            "این نسخه قابل بازگردانی نیست؛ احتمالاً تصویر آن از کتابخانه حذف شده است."
+        )
+        return redirect("feenet_content:hero_revisions")
+
+    with transaction.atomic():
+        section = get_object_or_404(
+            _hero_section_queryset().select_for_update(),
+            pk=section.pk
+        )
+        section.content = _hero_content_from_form(form)
+        section.title = "بخش آغازین Hero"
+        section.section_type = "hero"
+        section.updated_by = request.user
+        section.save(update_fields=[
+            "content", "title", "section_type",
+            "updated_by", "updated_at"
+        ])
+
+        _create_homepage_section_revision(
+            section, request.user, is_published=False
+        )
+
+    messages.success(
+        request,
+        "نسخه انتخاب‌شده به‌عنوان پیش‌نویس جدید بازگردانی شد؛ نسخه منتشرشده تغییر نکرد."
+    )
+    return redirect("feenet_content:hero_manage")
+
+
+def _homepage_section_form_initial(section):
+    content = section.content if isinstance(section.content, dict) else {}
+    initial = {
+        "section_key": section.section_key,
+        "title": section.title,
+        "section_type": section.section_type,
+        "sort_order": section.sort_order,
+        "is_enabled": section.is_enabled,
+    }
+    for field in (
+        "eyebrow",
+        "heading",
+        "lead",
+        "body",
+        "image",
+        "image_alt",
+        "primary_label",
+        "primary_url",
+        "secondary_label",
+        "secondary_url",
+    ):
+        initial[field] = content.get(field, "")
+    return initial
+
+
+def _homepage_section_items(section):
+    content = section.content if isinstance(section.content, dict) else {}
+    items = content.get("items", [])
+    return items if isinstance(items, list) else []
+
+
+@login_required
+@studio_required
+def sections_list(request):
+    sections = HomepageSection.objects.exclude(
+        section_key="homepage_stats"
+    ).order_by("sort_order", "id")
+
+    context = studio_page_context()
+    context.update({
+        "active_section": "sections",
+        "sections": sections,
+    })
+    return render(
+        request,
+        "feenet_content/sections_list.html",
+        context,
+    )
+
+
+@login_required
+@studio_required
+def section_create(request):
+    if request.method == "POST":
+        form = HomepageSectionForm(request.POST)
+        item_formset = HomepageSectionItemFormSet(
+            request.POST,
+            prefix="items",
+        )
+
+        if form.is_valid() and item_formset.is_valid():
+            data = form.cleaned_data
+            section_key = data["section_key"]
+
+            with transaction.atomic():
+                if HomepageSection.objects.select_for_update().filter(
+                    section_key=section_key
+                ).exists():
+                    form.add_error(
+                        "section_key",
+                        "این شناسه قبلاً برای یک سکشن ثبت شده است.",
+                    )
+                else:
+                    content = {
+                        key: data.get(key, "")
+                        for key in (
+                            "eyebrow",
+                            "heading",
+                            "lead",
+                            "body",
+                            "image",
+                            "image_alt",
+                            "primary_label",
+                            "primary_url",
+                            "secondary_label",
+                            "secondary_url",
+                        )
+                    }
+                    content["items"] = [
+                        {
+                            key: item.get(key, "")
+                            for key in (
+                                "eyebrow",
+                                "title",
+                                "subtitle",
+                                "description",
+                                "meta",
+                                "image",
+                                "image_alt",
+                                "icon",
+                                "link_label",
+                                "link_url",
+                            )
+                        }
+                        for item in item_formset.cleaned_data
+                        if item and not item.get("DELETE", False)
+                        and any(
+                            item.get(key)
+                            for key in (
+                                "eyebrow",
+                                "title",
+                                "subtitle",
+                                "description",
+                                "meta",
+                                "image",
+                                "icon",
+                                "link_label",
+                                "link_url",
+                            )
+                        )
+                    ]
+
+                    section = HomepageSection.objects.create(
+                        section_key=section_key,
+                        title=data["title"],
+                        section_type=data["section_type"],
+                        content=content,
+                        sort_order=data["sort_order"],
+                        is_enabled=data["is_enabled"],
+                        is_published=False,
+                        created_by=request.user,
+                        updated_by=request.user,
+                    )
+                    _create_homepage_section_revision(
+                        section,
+                        request.user,
+                        is_published=False,
+                    )
+                    messages.success(
+                        request,
+                        "سکشن جدید به‌صورت پیش‌نویس ذخیره شد.",
+                    )
+                    return redirect("feenet_content:sections_list")
+    else:
+        form = HomepageSectionForm()
+        item_formset = HomepageSectionItemFormSet(prefix="items")
+
+    context = studio_page_context()
+    context.update({
+        "active_section": "sections",
+        "form": form,
+        "item_formset": item_formset,
+        "page_title": "ساخت سکشن صفحه اصلی",
+        "is_new": True,
+    })
+    return render(
+        request,
+        "feenet_content/section_form.html",
+        context,
+    )
+
+
+@login_required
+@studio_required
+def section_edit(request, section_id):
+    section = get_object_or_404(
+        HomepageSection.objects.exclude(section_key="homepage_stats"),
+        pk=section_id,
+    )
+
+    if request.method == "POST":
+        form = HomepageSectionForm(request.POST)
+        form.fields["section_key"].disabled = True
+        item_formset = HomepageSectionItemFormSet(
+            request.POST,
+            prefix="items",
+        )
+
+        if form.is_valid() and item_formset.is_valid():
+            data = form.cleaned_data
+            content = {
+                key: data.get(key, "")
+                for key in (
+                    "eyebrow",
+                    "heading",
+                    "lead",
+                    "body",
+                    "image",
+                    "image_alt",
+                    "primary_label",
+                    "primary_url",
+                    "secondary_label",
+                    "secondary_url",
+                )
+            }
+            content["items"] = [
+                {
+                    key: item.get(key, "")
+                    for key in (
+                        "eyebrow",
+                        "title",
+                        "subtitle",
+                        "description",
+                        "meta",
+                        "image",
+                        "image_alt",
+                        "icon",
+                        "link_label",
+                        "link_url",
+                    )
+                }
+                for item in item_formset.cleaned_data
+                if item and not item.get("DELETE", False)
+                and any(
+                    item.get(key)
+                    for key in (
+                        "eyebrow",
+                        "title",
+                        "subtitle",
+                        "description",
+                        "meta",
+                        "image",
+                        "icon",
+                        "link_label",
+                        "link_url",
+                    )
+                )
+            ]
+
+            with transaction.atomic():
+                section = HomepageSection.objects.select_for_update().get(
+                    pk=section.pk
+                )
+                section.title = data["title"]
+                section.section_type = data["section_type"]
+                section.sort_order = data["sort_order"]
+                section.is_enabled = data["is_enabled"]
+                section.content = content
+                section.updated_by = request.user
+                section.save(
+                    update_fields=[
+                        "title",
+                        "section_type",
+                        "sort_order",
+                        "is_enabled",
+                        "content",
+                        "updated_by",
+                        "updated_at",
+                    ]
+                )
+                _create_homepage_section_revision(
+                    section,
+                    request.user,
+                    is_published=False,
+                )
+
+            messages.success(
+                request,
+                "تغییرات به‌عنوان پیش‌نویس ذخیره شد.",
+            )
+            return redirect(
+                "feenet_content:section_edit",
+                section_id=section.pk,
+            )
+    else:
+        form = HomepageSectionForm(
+            initial=_homepage_section_form_initial(section)
+        )
+        form.fields["section_key"].disabled = True
+        item_formset = HomepageSectionItemFormSet(
+            prefix="items",
+            initial=_homepage_section_items(section),
+        )
+
+    context = studio_page_context()
+    context.update({
+        "active_section": "sections",
+        "section": section,
+        "form": form,
+        "item_formset": item_formset,
+        "page_title": "ویرایش سکشن صفحه اصلی",
+        "is_new": False,
+    })
+    return render(
+        request,
+        "feenet_content/section_form.html",
+        context,
+    )
+
+
+@login_required
+@studio_required
+@require_POST
+def section_publish(request, section_id):
+    with transaction.atomic():
+        section = get_object_or_404(
+            HomepageSection.objects.select_for_update().exclude(
+                section_key="homepage_stats"
+            ),
+            pk=section_id,
+        )
+
+        if not isinstance(section.content, dict):
+            messages.error(request, "محتوای سکشن معتبر نیست.")
+            return redirect(
+                "feenet_content:section_edit",
+                section_id=section.pk,
+            )
+
+        section.is_enabled = True
+        section.is_published = True
+        section.published_at = timezone.now()
+        section.updated_by = request.user
+        section.save(
+            update_fields=[
+                "is_enabled",
+                "is_published",
+                "published_at",
+                "updated_by",
+                "updated_at",
+            ]
+        )
+        _create_homepage_section_revision(
+            section,
+            request.user,
+            is_published=True,
+        )
+
+    messages.success(request, "نسخه جدید سکشن منتشر شد.")
+    return redirect(
+        "feenet_content:section_edit",
+        section_id=section.pk,
+    )
+
+
+@login_required
+@studio_required
+def section_revisions(request, section_id):
+    section = get_object_or_404(
+        HomepageSection.objects.exclude(section_key="homepage_stats"),
+        pk=section_id,
+    )
+    revisions = section.revisions.select_related(
+        "created_by"
+    ).order_by("-revision_number")
+
+    context = studio_page_context()
+    context.update({
+        "active_section": "sections",
+        "section": section,
+        "revisions": revisions,
+    })
+    return render(
+        request,
+        "feenet_content/section_revisions.html",
+        context,
+    )
+
+
+@login_required
+@studio_required
+@require_POST
+def section_restore_revision(request, section_id, revision_id):
+    with transaction.atomic():
+        section = get_object_or_404(
+            HomepageSection.objects.select_for_update().exclude(
+                section_key="homepage_stats"
+            ),
+            pk=section_id,
+        )
+        revision = get_object_or_404(
+            ContentRevision,
+            pk=revision_id,
+            section=section,
+        )
+
+        section.title = revision.title
+        section.section_type = revision.section_type
+        section.content = revision.content
+        section.sort_order = revision.sort_order
+        section.is_enabled = revision.is_enabled
+        section.updated_by = request.user
+        section.save(
+            update_fields=[
+                "title",
+                "section_type",
+                "content",
+                "sort_order",
+                "is_enabled",
+                "updated_by",
+                "updated_at",
+            ]
+        )
+        _create_homepage_section_revision(
+            section,
+            request.user,
+            is_published=False,
+        )
+
+    messages.success(
+        request,
+        "نسخه انتخاب‌شده به‌عنوان پیش‌نویس بازیابی شد؛ انتشار فعلی تغییر نکرد.",
+    )
+    return redirect(
+        "feenet_content:section_revisions",
+        section_id=section.pk,
+    )

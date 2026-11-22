@@ -43,4 +43,27 @@ urlpatterns = [
         views.page_restore_revision,
         name="page_restore_revision",
     ),
+
+    # Homepage sections CMS
+    path("sections/", views.sections_list, name="sections_list"),
+    path("sections/new/", views.section_create, name="section_create"),
+    path("sections/<int:section_id>/edit/", views.section_edit, name="section_edit"),
+    path("sections/<int:section_id>/publish/", views.section_publish, name="section_publish"),
+    path("sections/<int:section_id>/revisions/", views.section_revisions, name="section_revisions"),
+    path(
+        "sections/<int:section_id>/revisions/<int:revision_id>/restore/",
+        views.section_restore_revision,
+        name="section_restore_revision",
+    ),
+
+    # Dedicated Hero editor
+    path("hero/", views.hero_manage, name="hero_manage"),
+    path("hero/publish/", views.hero_publish, name="hero_publish"),
+    path("hero/revisions/", views.hero_revisions, name="hero_revisions"),
+    path(
+        "hero/revisions/<int:revision_id>/restore/",
+        views.hero_restore_revision,
+        name="hero_restore_revision",
+    ),
+
 ]

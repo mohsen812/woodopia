@@ -1,0 +1,53 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}تاریخچه Hero صفحه اصلی{% endblock %}
+{% block header_subtitle %}مشاهده نسخه‌های ذخیره‌شده و بازگردانی هر نسخه به‌عنوان پیش‌نویس جدید{% endblock %}
+
+{% block content %}
+<section class="studio-section hero-revisions-page">
+    <div class="studio-section-heading">
+        <div>
+            <h2>نسخه‌های ثبت‌شده Hero</h2>
+            <p>بازیابی یک نسخه، پیش‌نویس جدید ایجاد می‌کند و نسخه منتشرشده فعلی را تغییر نمی‌دهد.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{{ hero_manage_url }}">بازگشت به ویرایشگر Hero</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">بازگشت به Studio</a>
+        </div>
+    </div>
+
+    <div class="page-revision-list hero-revision-list">
+        {% for revision in revisions %}
+        <article class="page-revision-card panel hero-revision-card">
+            <div class="page-revision-number">V{{ revision.revision_number }}</div>
+            <div class="page-revision-info">
+                <h3>
+                    {% if revision.is_published %}<span class="hero-revision-published">نسخه منتشرشده</span>{% else %}<span class="hero-revision-draft">پیش‌نویس</span>{% endif %}
+                </h3>
+                <p>
+                    {{ revision.created_at|date:"Y/m/d - H:i" }}
+                    <span>·</span>
+                    {% if revision.created_by %}{{ revision.created_by.get_full_name|default:revision.created_by.username }}{% else %}کاربر نامشخص{% endif %}
+                </p>
+                <div class="hero-revision-summary">
+                    <strong>{{ revision.content.heading_first|default:"عنوان ثبت نشده" }}</strong>
+                    <strong>{{ revision.content.heading_second|default:"" }}</strong>
+                    <span>{{ revision.content.description|default:"بدون توضیحات"|truncatechars:180 }}</span>
+                </div>
+            </div>
+            <form method="post" action="{% url 'feenet_content:hero_restore_revision' revision.pk %}" onsubmit="return confirm('این نسخه به‌عنوان پیش‌نویس جدید بازیابی شود؟ نسخه عمومی فعلی بدون تغییر باقی می‌ماند.');">
+                {% csrf_token %}
+                <button class="studio-action secondary" type="submit">بازیابی به پیش‌نویس</button>
+            </form>
+        </article>
+        {% empty %}
+        <div class="page-empty-state panel">
+            <span>✦</span>
+            <h3>هنوز نسخه‌ای ثبت نشده است</h3>
+            <p>پس از ذخیره اولین پیش‌نویس Hero، تاریخچه نسخه‌ها در این قسمت نمایش داده می‌شود.</p>
+            <a class="studio-action primary" href="{{ hero_manage_url }}">رفتن به ویرایشگر Hero</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
