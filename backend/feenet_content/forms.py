@@ -465,3 +465,160 @@ class HomepageHeroForm(forms.Form):
 
     def clean_secondary_url(self):
         return self._validate_cta_url("secondary_url")
+
+class SiteHeaderForm(forms.Form):
+    brand_title = forms.CharField(
+        label="عنوان برند",
+        max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "FEENET"}),
+    )
+    logo_asset = forms.ModelChoiceField(
+        label="لوگوی سربرگ از کتابخانه رسانه",
+        queryset=MediaAsset.objects.none(),
+        required=False,
+        empty_label="استفاده از نشان متنی پیش‌فرض",
+    )
+    beta_enabled = forms.BooleanField(
+        label="نمایش نشان بتا",
+        required=False,
+        initial=True,
+    )
+    beta_label = forms.CharField(
+        label="متن نشان بتا",
+        max_length=40,
+        required=False,
+        initial="نسخه بتا",
+    )
+    login_label = forms.CharField(
+        label="متن دکمه ورود",
+        max_length=80,
+        initial="ورود / ثبت‌نام",
+    )
+    login_url = forms.CharField(
+        label="آدرس دکمه ورود",
+        max_length=500,
+        initial="/users/login/",
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
+    )
+    mobile_menu_enabled = forms.BooleanField(
+        label="فعال‌بودن دکمه منوی موبایل",
+        required=False,
+        initial=True,
+    )
+    mobile_menu_label = forms.CharField(
+        label="عنوان دسترس‌پذیر منوی موبایل",
+        max_length=80,
+        required=False,
+        initial="باز کردن منو",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        image_extensions = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+        image_query = Q()
+        for extension in image_extensions:
+            image_query |= Q(file__iendswith=extension)
+        self.fields["logo_asset"].queryset = MediaAsset.objects.filter(
+            image_query
+        ).order_by("-created_at")
+
+    @staticmethod
+    def validate_local_or_http_url(value):
+        value = (value or "").strip()
+        if not (
+            (value.startswith("/") and not value.startswith("//"))
+            or value.startswith("#")
+            or value.startswith("https://")
+            or value.startswith("http://")
+        ):
+            raise forms.ValidationError(
+                "آدرس باید مسیر داخلی، شناسه بخش یا نشانی HTTP/HTTPS باشد."
+            )
+        return value
+
+    def clean_login_url(self):
+        return self.validate_local_or_http_url(
+            self.cleaned_data.get("login_url")
+        )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("beta_enabled") and not cleaned.get("beta_label", "").strip():
+            self.add_error("beta_label", "برای نشان بتا، متن آن را وارد کنید.")
+        if cleaned.get("mobile_menu_enabled") and not cleaned.get("mobile_menu_label", "").strip():
+            self.add_error(
+                "mobile_menu_label",
+                "برای دسترس‌پذیری، عنوان منوی موبایل الزامی است.",
+            )
+        return cleaned
+
+
+class HeaderMenuItemForm(forms.Form):
+    client_key = forms.CharField(
+        label="شناسه داخلی آیتم",
+        max_length=40,
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+    parent_key = forms.CharField(
+        label="شناسه والد برای زیرمنو",
+        max_length=40,
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+    title = forms.CharField(label="عنوان لینک", max_length=150)
+    url = forms.CharField(
+        label="آدرس لینک",
+        max_length=500,
+        required=False,
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
+    )
+    page = forms.ModelChoiceField(
+        label="یا انتخاب صفحه داخلی",
+        queryset=ContentPage.objects.filter(status="published").order_by("title"),
+        required=False,
+        empty_label="بدون انتخاب صفحه",
+    )
+    sort_order = forms.IntegerField(
+        label="ترتیب نمایش",
+        min_value=0,
+        max_value=100000,
+        required=False,
+        initial=0,
+    )
+    is_active = forms.BooleanField(
+        label="لینک فعال باشد",
+        required=False,
+        initial=True,
+    )
+    open_in_new_tab = forms.BooleanField(
+        label="بازشدن در زبانه جدید",
+        required=False,
+    )
+
+    def clean_url(self):
+        value = (self.cleaned_data.get("url") or "").strip()
+        if value:
+            return SiteHeaderForm.validate_local_or_http_url(value)
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("url") and not cleaned.get("page"):
+            raise forms.ValidationError(
+                "برای هر لینک، آدرس یا یک صفحه داخلی انتخاب کنید."
+            )
+        if cleaned.get("url") and cleaned.get("page"):
+            raise forms.ValidationError(
+                "برای مقصد لینک، فقط آدرس یا صفحه داخلی را انتخاب کنید."
+            )
+        return cleaned
+
+
+HeaderMenuItemFormSet = forms.formset_factory(
+    HeaderMenuItemForm,
+    extra=1,
+    can_delete=True,
+    max_num=30,
+    validate_max=True,
+)

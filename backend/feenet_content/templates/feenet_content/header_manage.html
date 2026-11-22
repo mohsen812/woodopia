@@ -1,0 +1,201 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}مدیریت سربرگ سایت{% endblock %}
+{% block header_subtitle %}مدیریت هویت برند، منوی اصلی و دکمه ورود؛ با پیش‌نویس و انتشار مستقل{% endblock %}
+
+{% block content %}
+<section class="studio-section hero-editor-page header-editor-page">
+    <div class="studio-section-heading">
+        <div>
+            <h2>سربرگ وب‌سایت FEENET</h2>
+            <p>تغییرات ابتدا در پیش‌نویس ذخیره می‌شوند. سایت عمومی فقط از آخرین نسخه منتشرشده استفاده می‌کند.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{% url 'feenet_content:header_revisions' %}">تاریخچه نسخه‌ها</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">بازگشت به Studio</a>
+        </div>
+    </div>
+
+    <div class="hero-editor-status panel">
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">وضعیت سربرگ عمومی</span>
+            {% if has_published_header %}
+            <strong class="hero-status-live">منتشرشده</strong>
+            {% else %}
+            <strong class="hero-status-draft">هنوز منتشر نشده</strong>
+            {% endif %}
+        </div>
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">آخرین نسخه ثبت‌شده</span>
+            <strong>{% if latest_revision %}V{{ latest_revision.revision_number }}{% else %}—{% endif %}</strong>
+        </div>
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">نسخه فعال عمومی</span>
+            <strong>{% if published_revision %}V{{ published_revision.revision_number }}{% else %}—{% endif %}</strong>
+        </div>
+    </div>
+
+    <form class="page-editor panel hero-editor-form header-editor-form" method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="page-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% if formset.non_form_errors %}
+        <div class="page-form-errors">{{ formset.non_form_errors }}</div>
+        {% endif %}
+
+        <div class="page-editor-section">
+            <h3>هویت برند</h3>
+
+            <div class="page-form-field">
+                <label for="{{ form.brand_title.id_for_label }}">{{ form.brand_title.label }}</label>
+                {{ form.brand_title }}
+                {% if form.brand_title.errors %}<div class="page-field-error">{{ form.brand_title.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.logo_asset.id_for_label }}">{{ form.logo_asset.label }}</label>
+                {{ form.logo_asset }}
+                {% if form.logo_asset.errors %}<div class="page-field-error">{{ form.logo_asset.errors }}</div>{% endif %}
+                <small>برای استفاده از لوگوی تصویری، ابتدا فایل را در کتابخانه رسانه بارگذاری کنید.</small>
+                <a class="studio-action ghost hero-media-link" href="{% url 'feenet_content:media_list' %}">رفتن به کتابخانه رسانه</a>
+            </div>
+
+            <div class="page-form-field">
+                <label class="header-checkbox-label" for="{{ form.beta_enabled.id_for_label }}">
+                    {{ form.beta_enabled }} {{ form.beta_enabled.label }}
+                </label>
+                {% if form.beta_enabled.errors %}<div class="page-field-error">{{ form.beta_enabled.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.beta_label.id_for_label }}">{{ form.beta_label.label }}</label>
+                {{ form.beta_label }}
+                {% if form.beta_label.errors %}<div class="page-field-error">{{ form.beta_label.errors }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="page-editor-section">
+            <h3>دکمه ورود و ثبت‌نام</h3>
+
+            <div class="page-form-field">
+                <label for="{{ form.login_label.id_for_label }}">{{ form.login_label.label }}</label>
+                {{ form.login_label }}
+                {% if form.login_label.errors %}<div class="page-field-error">{{ form.login_label.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.login_url.id_for_label }}">{{ form.login_url.label }}</label>
+                {{ form.login_url }}
+                {% if form.login_url.errors %}<div class="page-field-error">{{ form.login_url.errors }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="page-editor-section">
+            <h3>تنظیمات منوی موبایل</h3>
+
+            <div class="page-form-field">
+                <label class="header-checkbox-label" for="{{ form.mobile_menu_enabled.id_for_label }}">
+                    {{ form.mobile_menu_enabled }} {{ form.mobile_menu_enabled.label }}
+                </label>
+                {% if form.mobile_menu_enabled.errors %}<div class="page-field-error">{{ form.mobile_menu_enabled.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.mobile_menu_label.id_for_label }}">{{ form.mobile_menu_label.label }}</label>
+                {{ form.mobile_menu_label }}
+                {% if form.mobile_menu_label.errors %}<div class="page-field-error">{{ form.mobile_menu_label.errors }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="page-editor-section header-menu-section">
+            <h3>لینک‌های منوی اصلی</h3>
+            <p class="header-menu-help">عنوان، مقصد و ترتیب هر لینک را تنظیم کنید. برای مقصد هر آیتم فقط یکی از دو گزینه آدرس یا صفحه داخلی را انتخاب کنید. ردیف خالی انتهای فهرست برای افزودن لینک جدید است.</p>
+
+            {{ formset.management_form }}
+
+            {% for menu_form in formset %}
+            <article class="header-menu-item panel">
+                <div class="header-menu-item-heading">
+                    <strong>لینک {{ forloop.counter }}</strong>
+                    {% if menu_form.instance.pk %}<span>ثبت‌شده</span>{% endif %}
+                </div>
+
+                {% for hidden in menu_form.hidden_fields %}
+                    {{ hidden }}
+                {% endfor %}
+
+                {% if menu_form.non_field_errors %}
+                <div class="page-form-errors">{{ menu_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="header-menu-fields">
+                    <div class="page-form-field">
+                        <label for="{{ menu_form.title.id_for_label }}">{{ menu_form.title.label }}</label>
+                        {{ menu_form.title }}
+                        {% if menu_form.title.errors %}<div class="page-field-error">{{ menu_form.title.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label for="{{ menu_form.sort_order.id_for_label }}">{{ menu_form.sort_order.label }}</label>
+                        {{ menu_form.sort_order }}
+                        {% if menu_form.sort_order.errors %}<div class="page-field-error">{{ menu_form.sort_order.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field full">
+                        <label for="{{ menu_form.url.id_for_label }}">{{ menu_form.url.label }}</label>
+                        {{ menu_form.url }}
+                        {% if menu_form.url.errors %}<div class="page-field-error">{{ menu_form.url.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field full">
+                        <label for="{{ menu_form.page.id_for_label }}">{{ menu_form.page.label }}</label>
+                        {{ menu_form.page }}
+                        {% if menu_form.page.errors %}<div class="page-field-error">{{ menu_form.page.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label class="header-checkbox-label" for="{{ menu_form.is_active.id_for_label }}">
+                            {{ menu_form.is_active }} {{ menu_form.is_active.label }}
+                        </label>
+                        {% if menu_form.is_active.errors %}<div class="page-field-error">{{ menu_form.is_active.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label class="header-checkbox-label" for="{{ menu_form.open_in_new_tab.id_for_label }}">
+                            {{ menu_form.open_in_new_tab }} {{ menu_form.open_in_new_tab.label }}
+                        </label>
+                        {% if menu_form.open_in_new_tab.errors %}<div class="page-field-error">{{ menu_form.open_in_new_tab.errors }}</div>{% endif %}
+                    </div>
+
+                    {% if menu_form.DELETE %}
+                    <div class="page-form-field full header-delete-field">
+                        <label class="header-checkbox-label" for="{{ menu_form.DELETE.id_for_label }}">
+                            {{ menu_form.DELETE }} حذف این لینک
+                        </label>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-actions hero-editor-actions">
+            <button class="studio-action primary" type="submit">ذخیره پیش‌نویس سربرگ</button>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">انصراف</a>
+        </div>
+    </form>
+
+    <section class="hero-publish-panel panel">
+        <div>
+            <h3>انتشار سربرگ</h3>
+            <p>با انتشار، یک نسخه مستقل از تنظیمات برند و لینک‌های منو ثبت می‌شود. تغییرات پیش‌نویس تا پیش از انتشار روی سایت عمومی اعمال نمی‌شوند.</p>
+        </div>
+        <form method="post" action="{% url 'feenet_content:header_publish' %}" onsubmit="return confirm('نسخه فعلی پیش‌نویس سربرگ منتشر شود؟');">
+            {% csrf_token %}
+            <button class="studio-action primary" type="submit">انتشار سربرگ</button>
+        </form>
+    </section>
+</section>
+{% endblock %}

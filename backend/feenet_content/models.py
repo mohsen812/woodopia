@@ -266,3 +266,68 @@ class NavigationItem(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SiteHeaderSettings(models.Model):
+    key = models.SlugField(max_length=50, unique=True, default="main_header")
+    draft_content = models.JSONField(default=dict, blank=True)
+    published_content = models.JSONField(default=dict, blank=True)
+
+    published_revision = models.ForeignKey(
+        "HeaderRevision",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="active_for_settings",
+    )
+
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="updated_site_headers",
+    )
+
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["key"]
+
+    def __str__(self):
+        return self.key
+
+
+class HeaderRevision(models.Model):
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_header_revisions",
+    )
+
+    settings = models.ForeignKey(
+        SiteHeaderSettings,
+        on_delete=models.CASCADE,
+        related_name="revisions",
+    )
+    revision_number = models.PositiveIntegerField()
+    snapshot = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-revision_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["settings", "revision_number"],
+                name="unique_header_revision_number",
+            )
+        ]
+
+    def __str__(self):
+        return "{} - v{}".format(self.settings.key, self.revision_number)

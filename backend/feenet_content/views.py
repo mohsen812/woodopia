@@ -1,4 +1,5 @@
 from functools import wraps
+import copy
 from pathlib import Path
 
 from django.contrib import messages
@@ -17,6 +18,8 @@ from .forms import (
     ContentPageForm,
     HomepageStatsForm,
     HomepageHeroForm,
+    SiteHeaderForm,
+    HeaderMenuItemFormSet,
     MediaAssetMetadataForm,
     MediaAssetUploadForm,
 )
@@ -26,6 +29,8 @@ from .models import (
     HomepageSection,
     MediaAsset,
     NavigationMenu,
+    SiteHeaderSettings,
+    HeaderRevision,
     PageRevision,
 )
 
@@ -207,6 +212,41 @@ def studio_dashboard(request):
                 "href": reverse("feenet_content:stats_manage"),
                 "action_label": "ورود به مدیریت آمار",
             })
+
+        elif definition["key"] == "header":
+            header_settings = SiteHeaderSettings.objects.filter(
+                key=HEADER_SETTINGS_KEY
+            ).first()
+
+            card.update({
+                "href": reverse("feenet_content:header_manage"),
+                "action_label": "مدیریت سربرگ سایت",
+            })
+
+            if header_settings:
+                if header_settings.published_revision_id:
+                    if header_settings.draft_content != header_settings.published_content:
+                        card["status"] = "پیش‌نویس جدید"
+                        card["status_class"] = "draft"
+                    else:
+                        card["status"] = "منتشرشده"
+                        card["status_class"] = "published"
+
+                    card["revision_label"] = "نسخه منتشرشده: v{}".format(
+                        header_settings.published_revision.revision_number
+                    )
+                else:
+                    card["status"] = "پیش‌نویس"
+                    card["status_class"] = "draft"
+                    card["revision_label"] = "هنوز منتشر نشده"
+
+                card["detail"] = "{} لینک در پیش‌نویس".format(
+                    len(header_settings.draft_content.get("menu_items", []))
+                    if isinstance(header_settings.draft_content, dict)
+                    else 0
+                )
+            else:
+                card["detail"] = "تنظیم لوگو، برند و منوی اصلی"
 
         elif definition["kind"] == "menu":
             menus = NavigationMenu.objects.filter(
@@ -1146,6 +1186,415 @@ def hero_restore_revision(request, revision_id):
         "نسخه انتخاب‌شده به‌عنوان پیش‌نویس جدید بازگردانی شد؛ نسخه منتشرشده تغییر نکرد."
     )
     return redirect("feenet_content:hero_manage")
+
+
+
+# ============================================================
+# Dedicated site header editor
+# ============================================================
+
+HEADER_SETTINGS_KEY = "main_header"
+
+
+def _header_default_content():
+    return {
+        "brand_title": "FEE",
+        "logo_asset_id": None,
+        "beta_enabled": True,
+        "beta_label": "نسخه بتا",
+        "login_label": "ورود",
+        "login_url": "/accounts/login/",
+        "mobile_menu_enabled": True,
+        "mobile_menu_label": "باز کردن منو",
+        "menu_items": [
+            {"client_key": "nav-1", "parent_key": "", "title": "خانه",
+             "url": "/", "page_id": None, "page_title": "",
+             "sort_order": 0, "is_active": True, "open_in_new_tab": False},
+            {"client_key": "nav-2", "parent_key": "", "title": "اینجا کجاست؟",
+             "url": "#about", "page_id": None, "page_title": "",
+             "sort_order": 1, "is_active": True, "open_in_new_tab": False},
+            {"client_key": "nav-3", "parent_key": "", "title": "مشاور",
+             "url": "#consultants", "page_id": None, "page_title": "",
+             "sort_order": 2, "is_active": True, "open_in_new_tab": False},
+            {"client_key": "nav-4", "parent_key": "", "title": "کارگاه‌ها",
+             "url": "#workshops", "page_id": None, "page_title": "",
+             "sort_order": 3, "is_active": True, "open_in_new_tab": False},
+            {"client_key": "nav-5", "parent_key": "", "title": "طراحان",
+             "url": "#designers", "page_id": None, "page_title": "",
+             "sort_order": 4, "is_active": True, "open_in_new_tab": False},
+            {"client_key": "nav-6", "parent_key": "", "title": "ابزارها",
+             "url": "#tools", "page_id": None, "page_title": "",
+             "sort_order": 5, "is_active": True, "open_in_new_tab": False},
+            {"client_key": "nav-7", "parent_key": "", "title": "تماس با ما",
+             "url": "#contact", "page_id": None, "page_title": "",
+             "sort_order": 6, "is_active": True, "open_in_new_tab": False},
+        ],
+    }
+
+
+def _header_content_dict(content):
+    result = _header_default_content()
+    if isinstance(content, dict):
+        result.update(content)
+    if not isinstance(result.get("menu_items"), list):
+        result["menu_items"] = []
+    return result
+
+
+def _get_header_settings():
+    defaults = {"draft_content": _header_default_content()}
+    settings_obj, created = SiteHeaderSettings.objects.get_or_create(
+        key=HEADER_SETTINGS_KEY,
+        defaults=defaults,
+    )
+
+    if (
+        not created
+        and not settings_obj.draft_content
+        and not settings_obj.published_content
+    ):
+        settings_obj.draft_content = _header_default_content()
+        settings_obj.save(update_fields=["draft_content", "updated_at"])
+
+    return settings_obj
+
+
+def _header_form_initial(content):
+    content = _header_content_dict(content)
+    return {
+        "brand_title": content.get("brand_title", "FEE"),
+        "logo_asset": content.get("logo_asset_id") or "",
+        "beta_enabled": content.get("beta_enabled", False),
+        "beta_label": content.get("beta_label", ""),
+        "login_label": content.get("login_label", "ورود"),
+        "login_url": content.get("login_url", "/accounts/login/"),
+        "mobile_menu_enabled": content.get("mobile_menu_enabled", True),
+        "mobile_menu_label": content.get(
+            "mobile_menu_label", "باز کردن منو"
+        ),
+    }
+
+
+def _header_menu_formset_initial(content):
+    content = _header_content_dict(content)
+    result = []
+
+    for item in content.get("menu_items", []):
+        if not isinstance(item, dict):
+            continue
+
+        result.append({
+            "client_key": item.get("client_key", ""),
+            "parent_key": item.get("parent_key", ""),
+            "title": item.get("title", ""),
+            "url": item.get("url", ""),
+            "page": "",
+            "sort_order": item.get("sort_order", 0),
+            "is_active": item.get("is_active", True),
+            "open_in_new_tab": item.get("open_in_new_tab", False),
+        })
+
+    return result
+
+
+def _header_menu_structure_error(items):
+    if not isinstance(items, list):
+        return "ساختار منوی پیش‌نویس معتبر نیست."
+
+    if len(items) > 30:
+        return "تعداد لینک‌های منو نمی‌تواند بیشتر از ۳۰ مورد باشد."
+
+    keys = set()
+    parents = {}
+
+    for item in items:
+        if not isinstance(item, dict):
+            return "ساختار یکی از لینک‌های منو معتبر نیست."
+
+        key = str(item.get("client_key") or "").strip()
+        parent = str(item.get("parent_key") or "").strip()
+        title = str(item.get("title") or "").strip()
+        url = str(item.get("url") or "").strip()
+
+        if not key or key in keys:
+            return "شناسه لینک‌های منو باید خالی نباشد و تکراری نباشد."
+
+        if not title or len(title) > 150:
+            return "عنوان یکی از لینک‌های منو معتبر نیست."
+
+        if not url:
+            return "نشانی یکی از لینک‌های منو خالی است."
+
+        try:
+            SiteHeaderForm.validate_local_or_http_url(url)
+        except Exception:
+            return "نشانی یکی از لینک‌های منو معتبر نیست."
+
+        keys.add(key)
+        parents[key] = parent
+
+    for key, parent in parents.items():
+        if parent and parent not in keys:
+            return "یکی از زیرمنوها به لینک والد معتبری متصل نیست."
+        if parent == key:
+            return "یک لینک نمی‌تواند والد خودش باشد."
+
+    for key in parents:
+        visited = set()
+        current = key
+        while parents.get(current):
+            current = parents[current]
+            if current in visited or current == key:
+                return "ساختار والد و زیرمنوی لینک‌ها دارای چرخه است."
+            visited.add(current)
+
+    return ""
+
+
+def _header_content_from_forms(form, formset):
+    cleaned = form.cleaned_data
+    logo_asset = cleaned.get("logo_asset")
+    menu_items = []
+
+    for index, item in enumerate(formset.cleaned_data):
+        if not item or item.get("DELETE"):
+            continue
+
+        title = (item.get("title") or "").strip()
+        url = (item.get("url") or "").strip()
+        page = item.get("page")
+
+        if not title:
+            continue
+
+        page_id = None
+        page_title = ""
+
+        if page:
+            page_id = page.pk
+            page_title = page.title
+            url = "/{}/".format(page.slug.strip("/"))
+
+        client_key = (item.get("client_key") or "").strip()
+        if not client_key:
+            client_key = "item-{}".format(index + 1)
+
+        menu_items.append({
+            "client_key": client_key,
+            "parent_key": (item.get("parent_key") or "").strip(),
+            "title": title,
+            "url": url,
+            "page_id": page_id,
+            "page_title": page_title,
+            "sort_order": (
+                item.get("sort_order")
+                if item.get("sort_order") is not None
+                else index
+            ),
+            "is_active": bool(item.get("is_active")),
+            "open_in_new_tab": bool(item.get("open_in_new_tab")),
+        })
+
+    menu_items.sort(key=lambda item: item["sort_order"])
+
+    error = _header_menu_structure_error(menu_items)
+    if error:
+        return None, error
+
+    return {
+        "brand_title": cleaned["brand_title"].strip(),
+        "logo_asset_id": logo_asset.pk if logo_asset else None,
+        "beta_enabled": bool(cleaned.get("beta_enabled")),
+        "beta_label": cleaned.get("beta_label", "").strip(),
+        "login_label": cleaned["login_label"].strip(),
+        "login_url": cleaned["login_url"].strip(),
+        "mobile_menu_enabled": bool(cleaned.get("mobile_menu_enabled")),
+        "mobile_menu_label": cleaned.get("mobile_menu_label", "").strip(),
+        "menu_items": menu_items,
+    }, ""
+
+
+def _header_snapshot_error(content):
+    if not isinstance(content, dict):
+        return "ساختار تنظیمات هدر معتبر نیست."
+
+    form = SiteHeaderForm(data=_header_form_initial(content))
+    if not form.is_valid():
+        return "تنظیمات برند یا دکمه ورود معتبر نیست؛ پیش‌نویس را بررسی کنید."
+
+    items = content.get("menu_items", [])
+    error = _header_menu_structure_error(items)
+    if error:
+        return error
+
+    return ""
+
+
+@studio_required
+def header_manage(request):
+    settings_obj = _get_header_settings()
+    current_content = _header_content_dict(settings_obj.draft_content)
+
+    if request.method == "POST":
+        form = SiteHeaderForm(request.POST)
+        formset = HeaderMenuItemFormSet(request.POST, prefix="menu")
+
+        form_valid = form.is_valid()
+        formset_valid = formset.is_valid()
+
+        if form_valid and formset_valid:
+            content, error = _header_content_from_forms(form, formset)
+
+            if error:
+                messages.error(request, error)
+            else:
+                with transaction.atomic():
+                    locked_settings = SiteHeaderSettings.objects.select_for_update().get(
+                        pk=settings_obj.pk
+                    )
+                    locked_settings.draft_content = content
+                    locked_settings.updated_by = request.user
+                    locked_settings.save(update_fields=[
+                        "draft_content", "updated_by", "updated_at"
+                    ])
+
+                messages.success(request, "پیش‌نویس سربرگ ذخیره شد.")
+                return redirect("feenet_content:header_manage")
+    else:
+        form = SiteHeaderForm(
+            initial=_header_form_initial(current_content)
+        )
+        formset = HeaderMenuItemFormSet(
+            initial=_header_menu_formset_initial(current_content),
+            prefix="menu",
+        )
+
+    settings_obj.refresh_from_db()
+    latest_revision = settings_obj.revisions.select_related(
+        "created_by"
+    ).first()
+
+    return render(
+        request,
+        "feenet_content/header_manage.html",
+        studio_page_context({
+            "active_section": "header",
+            "form": form,
+            "formset": formset,
+            "header_settings": settings_obj,
+            "latest_revision": latest_revision,
+            "published_revision": settings_obj.published_revision,
+            "has_published_header": bool(settings_obj.published_revision_id),
+        })
+    )
+
+
+@studio_required
+@require_POST
+def header_publish(request):
+    settings_obj = _get_header_settings()
+
+    with transaction.atomic():
+        locked_settings = SiteHeaderSettings.objects.select_for_update().get(
+            pk=settings_obj.pk
+        )
+        snapshot = copy.deepcopy(
+            _header_content_dict(locked_settings.draft_content)
+        )
+
+        error = _header_snapshot_error(snapshot)
+        if error:
+            messages.error(request, error)
+            return redirect("feenet_content:header_manage")
+
+        revision_number = (
+            locked_settings.revisions.aggregate(
+                value=Max("revision_number")
+            )["value"] or 0
+        ) + 1
+
+        published_at = timezone.now()
+        revision = HeaderRevision.objects.create(
+            settings=locked_settings,
+            revision_number=revision_number,
+            snapshot=snapshot,
+            created_by=request.user,
+            published_at=published_at,
+        )
+
+        locked_settings.published_content = snapshot
+        locked_settings.published_revision = revision
+        locked_settings.published_at = published_at
+        locked_settings.updated_by = request.user
+        locked_settings.save(update_fields=[
+            "published_content",
+            "published_revision",
+            "published_at",
+            "updated_by",
+            "updated_at",
+        ])
+
+    messages.success(
+        request,
+        "نسخه سربرگ با موفقیت منتشر شد."
+    )
+    return redirect("feenet_content:header_manage")
+
+
+@studio_required
+def header_revisions(request):
+    settings_obj = _get_header_settings()
+    revisions = settings_obj.revisions.select_related(
+        "created_by"
+    ).all()
+
+    return render(
+        request,
+        "feenet_content/header_revisions.html",
+        studio_page_context({
+            "active_section": "header",
+            "header_settings": settings_obj,
+            "revisions": revisions,
+            "header_manage_url": reverse("feenet_content:header_manage"),
+        })
+    )
+
+
+@studio_required
+@require_POST
+def header_restore_revision(request, revision_id):
+    settings_obj = _get_header_settings()
+    revision = get_object_or_404(
+        HeaderRevision,
+        pk=revision_id,
+        settings=settings_obj,
+    )
+
+    snapshot = copy.deepcopy(revision.snapshot)
+    error = _header_snapshot_error(snapshot)
+
+    if error:
+        messages.error(
+            request,
+            "این نسخه قابل بازگردانی نیست: {}".format(error)
+        )
+        return redirect("feenet_content:header_revisions")
+
+    with transaction.atomic():
+        locked_settings = SiteHeaderSettings.objects.select_for_update().get(
+            pk=settings_obj.pk
+        )
+        locked_settings.draft_content = snapshot
+        locked_settings.updated_by = request.user
+        locked_settings.save(update_fields=[
+            "draft_content", "updated_by", "updated_at"
+        ])
+
+    messages.success(
+        request,
+        "نسخه انتخاب‌شده به پیش‌نویس بازگردانی شد؛ برای اعمال عمومی باید آن را منتشر کنید."
+    )
+    return redirect("feenet_content:header_manage")
 
 
 def _homepage_section_form_initial(section):

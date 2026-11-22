@@ -1,0 +1,70 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}تاریخچه سربرگ سایت{% endblock %}
+{% block header_subtitle %}مشاهده نسخه‌های منتشرشده و بازگردانی هر نسخه به پیش‌نویس{% endblock %}
+
+{% block content %}
+<section class="studio-section hero-revisions-page header-revisions-page">
+    <div class="studio-section-heading">
+        <div>
+            <h2>نسخه‌های ثبت‌شده سربرگ</h2>
+            <p>بازگردانی نسخه، فقط پیش‌نویس را تغییر می‌دهد. برای اعمال آن روی سایت عمومی باید نسخه بازیابی‌شده را دوباره منتشر کنید.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{{ header_manage_url }}">بازگشت به مدیریت سربرگ</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">بازگشت به Studio</a>
+        </div>
+    </div>
+
+    <div class="page-revision-list hero-revision-list">
+        {% for revision in revisions %}
+        <article class="page-revision-card panel hero-revision-card">
+            <div class="page-revision-number">V{{ revision.revision_number }}</div>
+
+            <div class="page-revision-info">
+                <h3>
+                    {% if revision.pk == header_settings.published_revision_id %}
+                    <span class="hero-revision-published">نسخه منتشرشده فعلی</span>
+                    {% else %}
+                    <span class="hero-revision-draft">نسخه تاریخی</span>
+                    {% endif %}
+                </h3>
+
+                <p>
+                    ثبت: {{ revision.created_at|date:"Y/m/d - H:i" }}
+                    {% if revision.published_at %}
+                    <span>·</span>
+                    انتشار: {{ revision.published_at|date:"Y/m/d - H:i" }}
+                    {% endif %}
+                    <span>·</span>
+                    {% if revision.created_by %}{{ revision.created_by.get_full_name|default:revision.created_by.username }}{% else %}کاربر نامشخص{% endif %}
+                </p>
+
+                <div class="hero-revision-summary">
+                    <strong>عنوان برند: {{ revision.snapshot.brand_title|default:"FEE" }}</strong>
+                    <span>متن نشان بتا: {{ revision.snapshot.beta_label|default:"—" }}</span>
+                    <span>دکمه ورود: {{ revision.snapshot.login_label|default:"—" }}</span>
+                    <span>تعداد لینک‌های منو:
+                        {% with items=revision.snapshot.menu_items %}
+                            {{ items|length }}
+                        {% endwith %}
+                    </span>
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'feenet_content:header_restore_revision' revision.pk %}" onsubmit="return confirm('این نسخه به‌عنوان پیش‌نویس بازیابی شود؟ نسخه عمومی فعلی بدون تغییر باقی می‌ماند.');">
+                {% csrf_token %}
+                <button class="studio-action secondary" type="submit">بازیابی به پیش‌نویس</button>
+            </form>
+        </article>
+        {% empty %}
+        <div class="page-empty-state panel">
+            <span>✦</span>
+            <h3>هنوز نسخه‌ای منتشر نشده است</h3>
+            <p>پس از اولین انتشار سربرگ، نسخه آن در این قسمت ثبت و قابل بازیابی خواهد بود.</p>
+            <a class="studio-action primary" href="{{ header_manage_url }}">رفتن به مدیریت سربرگ</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

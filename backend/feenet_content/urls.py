@@ -66,4 +66,10 @@ urlpatterns = [
         name="hero_restore_revision",
     ),
 
+    # Dedicated Header CMS
+    path("header/", views.header_manage, name="header_manage"),
+    path("header/publish/", views.header_publish, name="header_publish"),
+    path("header/revisions/", views.header_revisions, name="header_revisions"),
+    path("header/revisions/<int:revision_id>/restore/", views.header_restore_revision, name="header_restore_revision"),
+
 ]

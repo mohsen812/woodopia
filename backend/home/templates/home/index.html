@@ -36,17 +36,25 @@
             <a
                 href="/"
                 class="brand"
-                aria-label="FEE"
+                aria-label="{{ header_brand_title }}"
             >
-                <span class="brand-mark">F</span>
+                <span class="brand-mark">
+                    {% if header_logo_url %}
+                        <img src="{{ header_logo_url }}" alt="" style="width:100%;height:100%;object-fit:contain;">
+                    {% else %}
+                        F
+                    {% endif %}
+                </span>
 
                 <span class="brand-name">
-                    FEE
+                    {{ header_brand_title }}
                 </span>
 
-                <span class="brand-beta" dir="rtl">
-                    نسخه بتا <i></i> تست V1.0
-                </span>
+                {% if header_beta_enabled and header_beta_label %}
+                    <span class="brand-beta" dir="rtl">
+                        {{ header_beta_label }}
+                    </span>
+                {% endif %}
             </a>
 
 
@@ -55,58 +63,40 @@
                 id="main-nav"
                 aria-label="منوی اصلی"
             >
-
-                <a href="/" class="nav-link active">
-                    خانه
-                </a>
-
-                <a href="#about" class="nav-link">
-                    اینجا کجاست؟
-                </a>
-
-                <a href="#consultants" class="nav-link">
-                    مشاور
-                </a>
-
-                <a href="#workshops" class="nav-link">
-                    کارگاه‌ها
-                </a>
-
-                <a href="#designers" class="nav-link">
-                    طراحان
-                </a>
-
-                <a href="#tools" class="nav-link">
-                    ابزارها
-                </a>
-
-                <a href="#contact" class="nav-link">
-                    تماس با ما
-                </a>
-
+                {% for item in header_menu_items %}
+                    <a
+                        href="{{ item.url }}"
+                        class="nav-link{% if item.url == '/' %} active{% endif %}"
+                        {% if item.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+                    >
+                        {{ item.title }}
+                    </a>
+                {% endfor %}
             </nav>
 
 
             <div class="header-actions">
 
                 <a
-                    href="/accounts/login/"
+                    href="{{ header_login_url }}"
                     class="login-button"
                 >
-                    ورود
+                    {{ header_login_label }}
                 </a>
 
-                <button
-                    class="menu-toggle"
-                    id="menu-toggle"
-                    type="button"
-                    aria-label="باز کردن منو"
-                    aria-expanded="false"
-                >
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
+                {% if header_mobile_menu_enabled %}
+                    <button
+                        class="menu-toggle"
+                        id="menu-toggle"
+                        type="button"
+                        aria-label="{{ header_mobile_menu_label }}"
+                        aria-expanded="false"
+                    >
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                {% endif %}
 
             </div>
 

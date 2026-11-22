@@ -10,7 +10,11 @@ from projects.models import Project
 from tenders.models import Tender
 
 from feenet_content.forms import HomepageStatsForm
-from feenet_content.models import ContentRevision, MediaAsset
+from feenet_content.models import (
+    ContentRevision,
+    MediaAsset,
+    SiteHeaderSettings,
+)
 
 
 def home_page(request):
@@ -78,7 +82,72 @@ def home_page(request):
             except (ValueError, OSError):
                 hero_image_url = ""
 
+    # Public header reads only the published snapshot.
+    header_defaults = {
+        "brand_title": "FEE",
+        "logo_asset_id": None,
+        "beta_enabled": True,
+        "beta_label": "نسخه بتا",
+        "login_label": "ورود",
+        "login_url": "/accounts/login/",
+        "mobile_menu_enabled": True,
+        "mobile_menu_label": "باز کردن منو",
+        "menu_items": [
+            {"title": "خانه", "url": "/", "is_active": True},
+            {"title": "اینجا کجاست؟", "url": "#about", "is_active": True},
+            {"title": "مشاور", "url": "#consultants", "is_active": True},
+            {"title": "کارگاه‌ها", "url": "#workshops", "is_active": True},
+            {"title": "طراحان", "url": "#designers", "is_active": True},
+            {"title": "ابزارها", "url": "#tools", "is_active": True},
+            {"title": "تماس با ما", "url": "#contact", "is_active": True},
+        ],
+    }
+
+    header_settings = SiteHeaderSettings.objects.filter(
+        key="main_header",
+        published_revision__isnull=False,
+    ).first()
+
+    header_content = dict(header_defaults)
+    if header_settings and isinstance(header_settings.published_content, dict):
+        header_content.update(header_settings.published_content)
+
+    header_menu_items = header_content.get("menu_items", [])
+    if not isinstance(header_menu_items, list):
+        header_menu_items = []
+
+    header_menu_items = [
+        item for item in header_menu_items
+        if isinstance(item, dict)
+        and item.get("is_active", True)
+        and item.get("title")
+        and item.get("url")
+    ]
+
+    header_logo_url = ""
+    header_logo_id = header_content.get("logo_asset_id")
+    if header_logo_id:
+        header_logo = MediaAsset.objects.filter(pk=header_logo_id).first()
+        if header_logo and header_logo.file:
+            try:
+                header_logo_url = header_logo.file.url
+            except (ValueError, OSError):
+                header_logo_url = ""
+
     context = {
+        "header_brand_title": header_content.get("brand_title") or "FEE",
+        "header_logo_url": header_logo_url,
+        "header_beta_enabled": bool(header_content.get("beta_enabled")),
+        "header_beta_label": header_content.get("beta_label") or "",
+        "header_login_label": header_content.get("login_label") or "ورود",
+        "header_login_url": header_content.get("login_url") or "/accounts/login/",
+        "header_mobile_menu_enabled": bool(
+            header_content.get("mobile_menu_enabled", True)
+        ),
+        "header_mobile_menu_label": (
+            header_content.get("mobile_menu_label") or "باز کردن منو"
+        ),
+        "header_menu_items": header_menu_items,
         "project_count": homepage_stats["project_count"],
         "online_workshops_count": online_workshops_count,
         "designer_count": homepage_stats["designer_count"],

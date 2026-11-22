@@ -884,3 +884,116 @@ class HomepageHeroWorkflowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["revisions"]), 1)
+
+class HeaderFormTests(TestCase):
+    def setUp(self):
+        from .forms import SiteHeaderForm, HeaderMenuItemForm
+        self.SiteHeaderForm = SiteHeaderForm
+        self.HeaderMenuItemForm = HeaderMenuItemForm
+
+    def valid_header_data(self):
+        return {
+            "brand_title": "FEENET",
+            "beta_enabled": "on",
+            "beta_label": "نسخه بتا",
+            "login_label": "ورود / ثبت‌نام",
+            "login_url": "/users/login/",
+            "mobile_menu_enabled": "on",
+            "mobile_menu_label": "باز کردن منو",
+        }
+
+    def test_valid_header_settings_are_accepted(self):
+        form = self.SiteHeaderForm(data=self.valid_header_data())
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_enabled_beta_requires_label(self):
+        data = self.valid_header_data()
+        data["beta_label"] = ""
+
+        form = self.SiteHeaderForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("beta_label", form.errors)
+
+    def test_enabled_mobile_menu_requires_accessible_label(self):
+        data = self.valid_header_data()
+        data["mobile_menu_label"] = ""
+
+        form = self.SiteHeaderForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("mobile_menu_label", form.errors)
+
+    def test_unsafe_login_url_is_rejected(self):
+        data = self.valid_header_data()
+        data["login_url"] = "javascript:alert(1)"
+
+        form = self.SiteHeaderForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("login_url", form.errors)
+
+    def test_internal_and_external_login_urls_are_accepted(self):
+        for url in ("/users/login/", "#login", "https://example.com/login"):
+            data = self.valid_header_data()
+            data["login_url"] = url
+            form = self.SiteHeaderForm(data=data)
+            self.assertTrue(form.is_valid(), "{}: {}".format(url, form.errors))
+
+    def test_menu_item_with_url_is_accepted(self):
+        form = self.HeaderMenuItemForm(data={
+            "title": "خانه",
+            "url": "/",
+            "sort_order": "0",
+            "is_active": "on",
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_menu_item_with_published_page_is_accepted(self):
+        page = ContentPage.objects.create(
+            title="صفحه آزمایشی",
+            slug="header-form-test-page",
+            status="published",
+        )
+        form = self.HeaderMenuItemForm(data={
+            "title": "صفحه آزمایشی",
+            "page": str(page.pk),
+            "sort_order": "1",
+            "is_active": "on",
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_menu_item_without_destination_is_rejected(self):
+        form = self.HeaderMenuItemForm(data={
+            "title": "لینک بدون مقصد",
+            "sort_order": "0",
+        })
+
+        self.assertFalse(form.is_valid())
+
+    def test_menu_item_cannot_have_url_and_page_together(self):
+        page = ContentPage.objects.create(
+            title="صفحه آزمایشی دوم",
+            slug="header-form-test-page-two",
+            status="published",
+        )
+        form = self.HeaderMenuItemForm(data={
+            "title": "لینک دو مقصدی",
+            "url": "/about/",
+            "page": str(page.pk),
+            "sort_order": "0",
+        })
+
+        self.assertFalse(form.is_valid())
+
+    def test_unsafe_menu_url_is_rejected(self):
+        form = self.HeaderMenuItemForm(data={
+            "title": "لینک ناامن",
+            "url": "javascript:alert(1)",
+            "sort_order": "0",
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("url", form.errors)
