@@ -56,6 +56,7 @@ from .services import send_project_to_consultant
 
 from .serializers import (
     ProjectFullSerializer,
+    ConsultantProjectSerializer,
     ProjectCreateSerializer,
     ProjectVisualSerializer,
     TenderSelectWinnerSerializer,
@@ -234,7 +235,7 @@ class ConsultantQueueView(
         IsAuthenticated
     ]
 
-    serializer_class = ProjectFullSerializer
+    serializer_class = ConsultantProjectSerializer
 
     def get_queryset(self):
 
@@ -2352,7 +2353,7 @@ class ConsultantMyProjectsView(
         IsAuthenticated
     ]
 
-    serializer_class = ProjectFullSerializer
+    serializer_class = ConsultantProjectSerializer
 
 
     def get_queryset(self):

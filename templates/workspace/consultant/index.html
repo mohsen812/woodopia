@@ -15,6 +15,7 @@ FEEMAAS Consultant
 content="width=device-width, initial-scale=1.0">
 
 
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap">
 <link rel="stylesheet"
 href="{% static 'workspace/consultant/css/consultant.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
@@ -51,39 +52,15 @@ Consultant Workspace
 {% include "workspace/_account_identity.html" %}
 
 <nav class="consultant-menu">
-
-
-<a class="menu-item active">
-🏠 داشبورد
-</a>
-
-
-<a class="menu-item">
-📂 پروژه‌ها
-</a>
-
-
-<a class="menu-item">
-🔨 مناقصه‌ها
-</a>
-
-
-<a class="menu-item">
-📊 گزارش‌ها
-</a>
-
-
-<a class="menu-item">
-💬 گفتگوها
-</a>
-
-
-<a class="menu-item">
-⚙ تنظیمات
-</a>
-
-
+    <a class="menu-item active" href="#consultant-dashboard" data-consultant-nav="dashboard">🏠 داشبورد</a>
+    <a class="menu-item" href="#consultant-my-projects-section" data-consultant-nav="projects">📂 پروژه‌ها</a>
+    <button type="button" class="menu-item" data-consultant-nav="tenders">🔨 مناقصه‌ها</button>
+    <button type="button" class="menu-item" data-consultant-notice="reports">📊 گزارش‌ها</button>
+    <button type="button" class="menu-item" data-consultant-notice="messages">💬 گفتگوها</button>
+    <button type="button" class="menu-item" data-consultant-notice="settings">⚙ تنظیمات</button>
 </nav>
+
+<div id="consultant-menu-notice" class="consultant-menu-notice" role="status" aria-live="polite" hidden></div>
 
 
 
@@ -112,7 +89,7 @@ Consultant Workspace
 <!-- MAIN -->
 
 
-<main class="consultant-main">
+<main class="consultant-main" id="consultant-dashboard">
 
 
 <header class="top-header">
@@ -212,7 +189,7 @@ Workspace مشاور
 
 
 
-<div class="workspace-card">
+<div class="workspace-card" id="consultant-my-projects-section">
 
 
 <header>
@@ -250,6 +227,17 @@ class="project-list"
 
 
 
+
+
+<div class="workspace-card" id="consultant-tender-section" hidden>
+
+<div
+id="consultant-tender-list"
+class="consultant-tender-list"
+aria-live="polite"
+></div>
+
+</div>
 
 
 <div class="workspace-card">

@@ -95,6 +95,167 @@ function loadDashboard() {
    CONSULTANT QUEUE
 ================================================== */
 
+
+function formatConsultantActivity(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    try {
+        return date.toLocaleString("fa-IR", {
+            year: "numeric", month: "short", day: "numeric",
+            hour: "2-digit", minute: "2-digit"
+        });
+    } catch (error) {
+        return date.toLocaleString();
+    }
+}
+
+const CONSULTANT_STATUS_CONFIG = {
+    draft: {
+        label: "پیش‌نویس",
+        className: "is-draft"
+    },
+    consulting: {
+        label: "در حال مشاوره",
+        className: "is-consulting"
+    },
+    tender: {
+        label: "در مرحله مناقصه",
+        className: "is-tender"
+    },
+    production: {
+        label: "در حال تولید",
+        className: "is-production"
+    },
+    completed: {
+        label: "تکمیل‌شده",
+        className: "is-completed"
+    },
+    cancelled: {
+        label: "لغوشده",
+        className: "is-cancelled"
+    }
+};
+
+function getConsultantStatusConfig(status) {
+    const key = String(status || "").trim().toLowerCase();
+
+    return CONSULTANT_STATUS_CONFIG[key] || {
+        label: "وضعیت نامشخص",
+        className: "is-unknown"
+    };
+}
+
+function getConsultantStatusClass(status) {
+    return getConsultantStatusConfig(status).className;
+}
+
+function getConsultantStatusLabel(status) {
+    return getConsultantStatusConfig(status).label;
+}
+
+function buildConsultantProjectMeta(project) {
+    const status = getConsultantStatusConfig(project.status);
+    const customer = project.customer_username
+        ? "@" + String(project.customer_username).trim()
+        : "";
+    const activity = formatConsultantActivity(project.last_activity_at);
+
+    let html = `<div class="consultant-project-meta">`;
+    html += `<span class="consultant-status-indicator ${status.className}" aria-hidden="true"></span>`;
+    html += `<span class="consultant-project-status">${escapeHTML(status.label)}</span>`;
+
+    if (customer) {
+        html += `<span class="consultant-project-customer">مشتری: ${escapeHTML(customer)}</span>`;
+    }
+
+    if (activity) {
+        html += `<span class="consultant-project-activity">آخرین فعالیت: ${escapeHTML(activity)}</span>`;
+    }
+
+    html += `</div>`;
+    return html;
+}
+
+function setConsultantListTotal(container, total) {
+    const parent = container.parentElement;
+    const header = parent ? parent.querySelector("header") : null;
+    if (!header) return;
+
+    let counter = header.querySelector(".consultant-list-total");
+
+    if (!counter) {
+        counter = document.createElement("span");
+        counter.className = "consultant-list-total";
+        counter.setAttribute("aria-live", "polite");
+        header.appendChild(counter);
+    }
+
+    counter.textContent = `${total} پروژه`;
+}
+
+function applyConsultantProjectPagination(container) {
+    const cards = Array.prototype.filter.call(container.children, function (element) {
+        return element.classList && element.classList.contains("project-card");
+    });
+
+    const total = cards.length;
+    const pageSize = 5;
+    let visibleCount = Math.min(pageSize, total);
+
+    setConsultantListTotal(container, total);
+
+    cards.forEach(function (card, index) {
+        card.hidden = index >= visibleCount;
+    });
+
+    const oldFooter = container.querySelector(".consultant-list-pagination");
+    if (oldFooter) oldFooter.remove();
+
+    if (total <= pageSize) return;
+
+    const footer = document.createElement("div");
+    footer.className = "consultant-list-pagination";
+
+    const summary = document.createElement("span");
+    summary.className = "consultant-pagination-summary";
+    summary.setAttribute("aria-live", "polite");
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "consultant-load-more";
+    button.setAttribute("aria-controls", container.id);
+
+    function updatePagination() {
+        const remaining = total - visibleCount;
+
+        summary.textContent = `نمایش ${visibleCount} از ${total} پروژه`;
+
+        button.textContent =
+            `نمایش ${Math.min(pageSize, remaining)} پروژه بعدی · ${remaining} باقی‌مانده`;
+
+        button.hidden = remaining <= 0;
+    }
+
+    button.addEventListener("click", function () {
+        const nextCount = Math.min(visibleCount + pageSize, total);
+
+        for (let i = visibleCount; i < nextCount; i++) {
+            cards[i].hidden = false;
+        }
+
+        visibleCount = nextCount;
+        updatePagination();
+    });
+
+    footer.appendChild(summary);
+    footer.appendChild(button);
+    container.appendChild(footer);
+
+    updatePagination();
+}
+
+
 function loadConsultantQueue() {
 
     const container =
@@ -161,23 +322,14 @@ function loadConsultantQueue() {
 
 
                     card.innerHTML = `
+                        <h3>${escapeHTML(project.title)}</h3>
 
-                        <h3>
-                            ${escapeHTML(
-                                project.title
-                            )}
-                        </h3>
-
-                        <p>
-                            وضعیت:
-                            ${escapeHTML(
-                                project.status
-                            )}
-                        </p>
+                        ${buildConsultantProjectMeta(project)}
 
                         <button
-                            data-project-id="${project.id}"
+                            data-project-id="${escapeHTML(project.id)}"
                             class="claim-button"
+                            type="button"
                         >
                             دریافت پروژه
                         </button>
@@ -193,6 +345,7 @@ function loadConsultantQueue() {
             );
 
 
+            applyConsultantProjectPagination(container);
             bindClaimButtons();
 
         }
@@ -324,142 +477,156 @@ function claimProject(
    CONSULTANT MY PROJECTS
 ================================================== */
 
-function loadConsultantMyProjects() {
 
-    const container =
-        document.getElementById(
-            "consultant-my-projects-list"
-        );
+let consultantMyProjects = [];
+let consultantMyProjectsLoaded = false;
+let consultantMyProjectsLoading = false;
 
 
-    if (!container) {
+function renderConsultantTenderProjects(projects, hasError = false) {
+    const list = document.getElementById("consultant-tender-list");
+    if (!list) return;
 
+    if (hasError) {
+        list.innerHTML = `
+            <div class="consultant-tender-state is-error">
+                دریافت فهرست مناقصه‌ها با خطا مواجه شد.
+            </div>
+        `;
         return;
-
     }
 
+    if (!Array.isArray(projects)) {
+        list.innerHTML = `
+            <div class="consultant-tender-state">
+                در حال دریافت پروژه‌ها...
+            </div>
+        `;
+        return;
+    }
 
-    fetch(
-        "/api/projects/consultant/my-projects/"
-    )
+    const tenderProjects = projects.filter(project =>
+        project.progress &&
+        project.progress.current_stage === "tender"
+    );
 
-    .then(
-        response => response.json()
-    )
+    if (!tenderProjects.length) {
+        list.innerHTML = `
+            <div class="consultant-tender-heading">
+                <span>پروژه‌های مناقصه</span>
+                <span class="consultant-tender-count">۰</span>
+            </div>
+            <div class="consultant-tender-state">
+                در حال حاضر پروژه‌ای در مرحله مناقصه ندارید.
+            </div>
+        `;
+        return;
+    }
 
-    .then(
-        projects => {
+    const count = tenderProjects.length;
 
-            if (!projects.length) {
+    list.innerHTML = `
+        <div class="consultant-tender-heading">
+            <span>پروژه‌های مناقصه</span>
+            <span class="consultant-tender-count">${count}</span>
+        </div>
+        <div class="consultant-tender-items">
+            ${tenderProjects.map(project => `
+                <button
+                    type="button"
+                    class="consultant-tender-project"
+                    data-consultant-tender-project-id="${escapeHTML(project.id)}"
+                >
+                    <span class="consultant-tender-project-title">
+                        ${escapeHTML(project.title || "پروژه بدون عنوان")}
+                    </span>
+                    <span class="consultant-tender-project-id">
+                        شناسه پروژه: #${escapeHTML(project.id)}
+                    </span>
+                </button>
+            `).join("")}
+        </div>
+    `;
+}
 
-                container.innerHTML = `
 
-                    <div class="empty-state">
+function loadConsultantMyProjects() {
+    const container = document.getElementById("consultant-my-projects-list");
+    if (!container) return;
 
-                        <div class="empty-icon">
-                            🧩
-                        </div>
+    consultantMyProjectsLoading = true;
+    renderConsultantTenderProjects(null);
 
-                        <h3>
-                            هنوز پروژه‌ای برای شما ثبت نشده است
-                        </h3>
-
-                    </div>
-
-                `;
-
-                return;
-
+    fetch("/api/projects/consultant/my-projects/")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("My projects request failed");
+            }
+            return response.json();
+        })
+        .then(projects => {
+            if (!Array.isArray(projects)) {
+                throw new Error("Invalid projects response");
             }
 
+            consultantMyProjects = projects;
+            consultantMyProjectsLoaded = true;
+            consultantMyProjectsLoading = false;
+
+            renderConsultantTenderProjects(projects);
+
+            if (!projects.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🧩</div>
+                        <h3>هنوز پروژه‌ای برای شما ثبت نشده است</h3>
+                    </div>
+                `;
+                return;
+            }
 
             container.innerHTML = "";
 
+            projects.forEach(project => {
+                const card = document.createElement("div");
+                card.className = "project-card";
 
-            projects.forEach(
-                project => {
+                card.innerHTML = `
+                    <h3>${escapeHTML(project.title)}</h3>
+                    ${buildConsultantProjectMeta(project)}
+                    <p class="consultant-project-id">
+                        شناسه پروژه:
+                        #${escapeHTML(project.id)}
+                    </p>
+                    <button
+                        class="open-project-button"
+                        data-project-id="${escapeHTML(project.id)}"
+                        type="button"
+                    >
+                        باز کردن پروژه
+                    </button>
+                `;
 
-                    const card =
-                        document.createElement(
-                            "div"
-                        );
+                container.appendChild(card);
+            });
 
-
-                    card.className =
-                        "project-card";
-
-
-                    card.innerHTML = `
-
-                        <h3>
-                            ${escapeHTML(
-                                project.title
-                            )}
-                        </h3>
-
-                        <p>
-                            وضعیت:
-                            ${escapeHTML(
-                                project.status
-                            )}
-                        </p>
-
-                        <p>
-                            شناسه پروژه:
-                            #${project.id}
-                        </p>
-
-                        <button
-                            class="open-project-button"
-                            data-project-id="${project.id}"
-                        >
-                            باز کردن پروژه
-                        </button>
-
-                    `;
-
-
-                    container.appendChild(
-                        card
-                    );
-
-                }
-            );
-
-
+            applyConsultantProjectPagination(container);
             bindOpenProjectButtons();
+        })
+        .catch(error => {
+            console.error("My projects error:", error);
 
-        }
-    )
-
-    .catch(
-        error => {
-
-            console.error(
-                "My projects error:",
-                error
-            );
-
+            consultantMyProjectsLoading = false;
+            consultantMyProjectsLoaded = false;
+            renderConsultantTenderProjects(null, true);
 
             container.innerHTML = `
-
                 <div class="empty-state">
-
-                    <div class="empty-icon">
-                        ⚠️
-                    </div>
-
-                    <h3>
-                        دریافت پروژه‌ها با خطا مواجه شد
-                    </h3>
-
+                    <div class="empty-icon">⚠️</div>
+                    <h3>دریافت پروژه‌ها با خطا مواجه شد</h3>
                 </div>
-
             `;
-
-        }
-    );
-
+        });
 }
 
 
@@ -507,7 +674,8 @@ let consultantCurrentProject = null;
 ================================================== */
 
 async function openConsultantProjectModal(
-    projectId
+    projectId,
+    initialTab = "summary"
 ) {
 
     const modal =
@@ -582,7 +750,8 @@ async function openConsultantProjectModal(
 
 
         renderConsultantProject(
-            project
+            project,
+            initialTab
         );
 
     }
@@ -771,7 +940,8 @@ function renderProjectJourney(
 ================================================== */
 
 function renderConsultantProject(
-    project
+    project,
+    initialTab = "summary"
 ) {
 
     const title =
@@ -818,9 +988,7 @@ function renderConsultantProject(
     }
 
 
-    renderConsultantProjectTab(
-        "summary"
-    );
+    renderConsultantProjectTab(initialTab);
 
 }
 
@@ -1196,6 +1364,14 @@ function renderConsultantProjectTab(
         consultantCurrentProject;
 
 
+    document.querySelectorAll(".consultant-project-tab").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.projectTab === tab
+        );
+    });
+
+
     if (tab === "messages") {
 
         let chatContainer =
@@ -1214,6 +1390,9 @@ function renderConsultantProjectTab(
                 projectId: project.id,
                 container: chatContainer
             });
+        } else if (chatContainer) {
+            chatContainer.innerHTML =
+                '<div class="empty-state"><h3>گفتگوهای پروژه</h3><p>ماژول گفتگو در حال حاضر در دسترس نیست.</p></div>';
         }
 
         return;
@@ -1258,7 +1437,7 @@ function renderConsultantProjectTab(
                     <p>
                         وضعیت:
                         ${escapeHTML(
-                            project.status
+                            getConsultantStatusLabel(project.status)
                         )}
                     </p>
 
@@ -1391,25 +1570,22 @@ function renderConsultantProjectTab(
 
         case "report":
 
+            content.innerHTML = `
+                <div class="empty-state">
+                    <h3>گزارش‌های پروژه</h3>
+                    <p>بخش گزارش‌ها در نسخه بعدی FEENET تکمیل می‌شود.</p>
+                </div>
+            `;
+
+            break;
+
         default:
 
             content.innerHTML = `
-
                 <div class="empty-state">
-
-                    <h3>
-                        ${escapeHTML(
-                            getTabTitle(tab)
-                        )}
-                    </h3>
-
-
-                    <p>
-                        این بخش در MVP بعدی تکمیل می‌شود.
-                    </p>
-
+                    <h3>بخش نامعتبر</h3>
+                    <p>این بخش شناخته‌شده نیست یا در دسترس قرار ندارد.</p>
                 </div>
-
             `;
 
             break;
@@ -7301,6 +7477,100 @@ function getTabTitle(
 }
 
 
+
+function bindConsultantSidebarNavigation() {
+    const menu = document.querySelector(".consultant-menu");
+    const notice = document.getElementById("consultant-menu-notice");
+    const projectsSection = document.getElementById("consultant-my-projects-section");
+    const tenderSection = document.getElementById("consultant-tender-section");
+    const tenderList = document.getElementById("consultant-tender-list");
+
+    if (!menu) return;
+
+    const messages = {
+        reports: "بخش گزارش‌ها هنوز در پنل مشاوران پیاده‌سازی نشده است.",
+        messages: "برای مشاهده گفتگوها، ابتدا یک پروژه را باز کن و تب گفتگوها را انتخاب کن.",
+        settings: "بخش تنظیمات پنل مشاوران در دست توسعه است."
+    };
+
+    menu.addEventListener("click", function(event) {
+        const navItem = event.target.closest("[data-consultant-nav]");
+
+        if (navItem && menu.contains(navItem)) {
+            const navKey = navItem.getAttribute("data-consultant-nav");
+
+            menu.querySelectorAll(".menu-item").forEach(item => {
+                item.classList.remove("active");
+            });
+
+            navItem.classList.add("active");
+
+            if (notice) {
+                notice.hidden = true;
+                notice.textContent = "";
+            }
+
+            if (navKey === "projects") {
+                if (projectsSection) projectsSection.hidden = false;
+                if (tenderSection) tenderSection.hidden = true;
+            }
+
+            if (navKey === "tenders") {
+                if (projectsSection) projectsSection.hidden = true;
+                if (tenderSection) tenderSection.hidden = false;
+
+                if (consultantMyProjectsLoaded) {
+                    renderConsultantTenderProjects(consultantMyProjects);
+                } else {
+                    renderConsultantTenderProjects(null);
+                }
+            }
+
+            return;
+        }
+
+        const noticeItem = event.target.closest("[data-consultant-notice]");
+
+        if (!noticeItem || !menu.contains(noticeItem)) return;
+
+        const key = noticeItem.getAttribute("data-consultant-notice");
+
+        menu.querySelectorAll(".menu-item").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        noticeItem.classList.add("active");
+
+        if (tenderSection) {
+            tenderSection.hidden = true;
+        }
+
+        if (notice) {
+            notice.textContent = messages[key] || "این بخش در دسترس نیست.";
+            notice.hidden = false;
+        }
+    });
+
+    if (tenderList) {
+        tenderList.addEventListener("click", function(event) {
+            const projectButton = event.target.closest(
+                "[data-consultant-tender-project-id]"
+            );
+
+            if (!projectButton || !tenderList.contains(projectButton)) return;
+
+            const projectId = projectButton.getAttribute(
+                "data-consultant-tender-project-id"
+            );
+
+            if (!projectId) return;
+
+            openConsultantProjectModal(projectId, "tender");
+        });
+    }
+}
+
+
 /* ==================================================
    INIT
 ================================================== */
@@ -7308,6 +7578,8 @@ function getTabTitle(
 document.addEventListener(
     "DOMContentLoaded",
     function () {
+
+        bindConsultantSidebarNavigation();
 
         loadDashboard();
 

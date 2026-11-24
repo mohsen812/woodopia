@@ -2212,7 +2212,7 @@ body {
 }
 
 /* ==================================================
-   TENDER CONTROL CENTER � MVP 10.2
+   TENDER CONTROL CENTER — MVP 10.2
 ================================================== */
 
 
@@ -5048,5 +5048,842 @@ body.consultant-file-preview-open {
         direction: rtl;
         max-width: 100%;
         width: auto;
+    }
+}
+
+/* =========================================================
+   FEENET CONSULTANT — VISUAL REDESIGN LAYER
+   2026-11-23 | Presentation only; preserve application logic
+========================================================= */
+
+.consultant-shell {
+    --fee-cyan: #48e0d0;
+    --fee-blue: #62a9ff;
+    --fee-violet: #a78bfa;
+    --fee-amber: #f6c66a;
+    --fee-text: #edf5ff;
+    --fee-muted: #91a4b9;
+    --fee-border: rgba(148, 184, 218, .14);
+    --fee-surface: rgba(15, 31, 49, .82);
+    --fee-surface-soft: rgba(20, 39, 59, .62);
+    color: var(--fee-text);
+    background:
+        radial-gradient(ellipse at 85% 3%, rgba(72, 224, 208, .11), transparent 30%),
+        radial-gradient(ellipse at 12% 45%, rgba(98, 169, 255, .09), transparent 34%),
+        linear-gradient(145deg, #071321 0%, #0b1c2e 52%, #101c32 100%);
+}
+
+.consultant-shell,
+.consultant-shell * {
+    font-family: Vazirmatn, Tahoma, Arial, sans-serif;
+}
+
+.consultant-sidebar {
+    position: relative;
+    flex: 0 0 258px;
+    width: 258px;
+    min-height: 100vh;
+    padding: 25px 17px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(72, 224, 208, .10), transparent 38%),
+        linear-gradient(180deg, rgba(10, 25, 41, .97), rgba(7, 17, 30, .96));
+    border-left: 1px solid rgba(112, 164, 201, .17);
+    box-shadow: 12px 0 40px rgba(0, 0, 0, .13);
+    backdrop-filter: blur(22px);
+}
+
+.brand-box {
+    padding: 8px 9px 22px;
+    border-bottom: 1px solid var(--fee-border);
+}
+
+.brand-logo {
+    width: fit-content;
+    font-size: 29px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    background: linear-gradient(100deg, #65f0d8, #6ebcff 65%, #b6a1ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 5px 16px rgba(72, 224, 208, .13));
+}
+
+.brand-role {
+    margin-top: 5px;
+    color: #829bb3;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+
+.consultant-menu {
+    margin-top: 25px;
+    gap: 7px;
+}
+
+.menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    color: #a9bbce;
+    font-size: 13px;
+    font-weight: 650;
+    transition: background .22s ease, color .22s ease, border-color .22s ease, transform .22s ease;
+}
+
+.menu-item:hover {
+    transform: translateX(-2px);
+    color: #f4fbff;
+    border-color: rgba(98, 169, 255, .18);
+    background: rgba(98, 169, 255, .08);
+    box-shadow: none;
+}
+
+.menu-item.active {
+    color: #eafffc;
+    border-color: rgba(72, 224, 208, .22);
+    background: linear-gradient(100deg, rgba(72, 224, 208, .17), rgba(98, 169, 255, .09));
+    box-shadow: inset -3px 0 0 var(--fee-cyan), 0 7px 20px rgba(0, 0, 0, .12);
+}
+
+.sidebar-footer {
+    margin-top: 28px;
+    padding: 14px 13px;
+    border: 1px solid var(--fee-border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .025);
+    color: #a9bbce;
+    font-size: 11px;
+}
+
+.online-badge {
+    color: #65e5b5;
+    font-weight: 800;
+}
+
+.consultant-main {
+    min-width: 0;
+    padding: 30px clamp(18px, 3vw, 42px);
+}
+
+.top-header {
+    position: relative;
+    gap: 18px;
+    margin-bottom: 27px;
+    padding: 21px 24px;
+    border: 1px solid var(--fee-border);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 4% 0%, rgba(98, 169, 255, .12), transparent 38%),
+        linear-gradient(115deg, rgba(20, 41, 62, .91), rgba(13, 29, 47, .88));
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .16);
+}
+
+.top-header h1 {
+    color: #f1f7ff;
+    font-size: clamp(20px, 2vw, 27px);
+    font-weight: 850;
+    letter-spacing: -.4px;
+}
+
+.top-header p {
+    margin: 7px 0 0;
+    color: var(--fee-muted);
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.user-box {
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.user-box a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid rgba(98, 169, 255, .20);
+    border-radius: 10px;
+    background: rgba(98, 169, 255, .07);
+    color: #b9d9ff;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+.user-box a:hover {
+    border-color: rgba(72, 224, 208, .42);
+    background: rgba(72, 224, 208, .10);
+    color: #eafffc;
+}
+
+.stats-grid {
+    gap: 16px;
+    margin: 0 0 22px;
+}
+
+.stat-card,
+.workspace-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--fee-border);
+    border-radius: 19px;
+    background:
+        linear-gradient(145deg, rgba(24, 46, 68, .88), rgba(13, 29, 47, .82));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .14);
+    backdrop-filter: blur(16px);
+}
+
+.stat-card {
+    min-height: 128px;
+    padding: 21px 22px;
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.stat-card::before {
+    position: absolute;
+    top: 0;
+    right: 18px;
+    left: 18px;
+    height: 2px;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(90deg, transparent, var(--fee-cyan), transparent);
+    content: "";
+    opacity: .8;
+}
+
+.stat-card:nth-child(2)::before {
+    background: linear-gradient(90deg, transparent, var(--fee-blue), transparent);
+}
+
+.stat-card:nth-child(3)::before {
+    background: linear-gradient(90deg, transparent, var(--fee-violet), transparent);
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(98, 169, 255, .28);
+    box-shadow: 0 17px 34px rgba(0, 0, 0, .20);
+}
+
+.stat-card span {
+    color: #a9bbce;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.stat-card strong {
+    margin-top: 13px;
+    color: #f4f8ff;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 18px rgba(98, 169, 255, .12);
+}
+
+.workspace-grid {
+    grid-template-columns: minmax(0, 1.8fr) minmax(270px, 1fr);
+    align-items: start;
+    gap: 18px;
+}
+
+.workspace-card {
+    min-width: 0;
+    padding: 21px;
+}
+
+.workspace-card > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -2px 0 17px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--fee-border);
+}
+
+.workspace-card > header h2 {
+    margin: 0;
+    color: #eff7ff;
+    font-size: 16px;
+    font-weight: 850;
+}
+
+.workspace-card > header span {
+    color: #7fa7c9;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    direction: ltr;
+}
+
+.project-card {
+    position: relative;
+    margin-bottom: 11px;
+    padding: 16px 17px;
+    border: 1px solid rgba(148, 184, 218, .13);
+    border-radius: 15px;
+    background: linear-gradient(115deg, rgba(26, 49, 72, .68), rgba(16, 34, 53, .64));
+    transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+
+.project-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(72, 224, 208, .35);
+    background: linear-gradient(115deg, rgba(29, 58, 78, .82), rgba(18, 39, 58, .76));
+}
+
+.loading-box {
+    padding: 25px 15px;
+    border: 1px dashed rgba(148, 184, 218, .19);
+    border-radius: 13px;
+    color: #91a8bd;
+    background: rgba(255, 255, 255, .018);
+    text-align: center;
+    font-size: 12px;
+}
+
+/* Project detail modal frame only; inner workflows remain untouched */
+.consultant-project-modal {
+    background: rgba(3, 10, 19, .82);
+    backdrop-filter: blur(9px);
+}
+
+.consultant-project-box {
+    border: 1px solid rgba(116, 176, 213, .22);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(72, 224, 208, .09), transparent 35%),
+        linear-gradient(145deg, #13283d, #0a1929);
+    box-shadow: 0 28px 85px rgba(0, 0, 0, .48);
+}
+
+.consultant-project-tabs {
+    border-bottom-color: rgba(148, 184, 218, .16);
+}
+
+/* Keyboard focus */
+.consultant-shell a:focus-visible,
+.consultant-shell button:focus-visible,
+.consultant-project-modal a:focus-visible,
+.consultant-project-modal button:focus-visible {
+    outline: 2px solid var(--fee-cyan);
+    outline-offset: 3px;
+}
+
+/* Responsive layout */
+@media (max-width: 1100px) {
+    .consultant-main {
+        padding: 22px;
+    }
+
+    .workspace-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .consultant-sidebar {
+        padding: 9px 12px 0 !important;
+        gap: 8px !important;
+        background: linear-gradient(180deg, rgba(10, 25, 41, .98), rgba(7, 17, 30, .96));
+        border: 0;
+        border-bottom: 1px solid var(--fee-border);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, .14);
+    }
+
+    .consultant-sidebar > .brand-box {
+        display: none !important;
+    }
+
+    .consultant-sidebar .workspace-account-card {
+        max-width: 420px;
+        margin-bottom: 8px;
+        border-color: rgba(98, 169, 255, .18);
+        border-radius: 15px;
+        background: rgba(18, 39, 59, .78);
+    }
+
+    .consultant-sidebar > .consultant-menu {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 7px;
+        width: 100%;
+        margin: 0;
+        padding: 2px 1px 10px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(72, 224, 208, .35) transparent;
+    }
+
+    .consultant-sidebar > .consultant-menu .menu-item {
+        flex: 0 0 auto;
+        min-height: 38px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        white-space: nowrap;
+        font-size: 11px;
+    }
+
+    .consultant-sidebar > .sidebar-footer {
+        display: none !important;
+    }
+
+    .consultant-main {
+        padding: 17px !important;
+    }
+
+    .top-header {
+        padding: 17px;
+        border-radius: 16px;
+    }
+
+    .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .consultant-main {
+        padding: 12px !important;
+    }
+
+    .top-header {
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 17px;
+        padding: 15px;
+    }
+
+    .top-header h1 {
+        font-size: 20px;
+    }
+
+    .top-header p {
+        font-size: 11px;
+    }
+
+    .top-header > .workspace-switcher {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .user-box {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 0 15px;
+    }
+
+    .stat-card {
+        min-height: 105px;
+        padding: 15px;
+        border-radius: 15px;
+    }
+
+    .stat-card span {
+        font-size: 11px;
+    }
+
+    .stat-card strong {
+        margin-top: 9px;
+        font-size: 29px;
+    }
+
+    .workspace-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .workspace-card > header h2 {
+        font-size: 14px;
+    }
+
+    .project-card {
+        padding: 13px;
+        border-radius: 13px;
+    }
+}
+
+@media (max-width: 360px) {
+    .stats-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .consultant-sidebar .workspace-account-card {
+        max-width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .consultant-shell *,
+    .consultant-project-modal * {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
+
+
+
+/* FEENET CONSULTANT — PROJECT LIST REFINEMENT */
+
+.consultant-shell,
+.consultant-shell *,
+.consultant-project-modal,
+.consultant-project-modal * {
+    font-family: Vazirmatn, Tahoma, Arial, sans-serif;
+}
+
+.project-card[hidden],
+.consultant-load-more[hidden] {
+    display: none !important;
+}
+
+.consultant-project-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+    margin: 9px 0 11px;
+    color: #9bb3c9;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.consultant-status-indicator {
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e5b85c;
+}
+
+.consultant-status-indicator.is-completed {
+    background: #42d6a0;
+}
+
+.consultant-status-indicator.is-cancelled {
+    background: #e47777;
+}
+
+.consultant-status-indicator.is-active {
+    background: #55b8f2;
+}
+
+.consultant-status-indicator.is-pending {
+    background: #e5b85c;
+}
+
+.consultant-project-status {
+    color: #b9d4e9;
+    font-weight: 700;
+}
+
+.consultant-project-customer,
+.consultant-project-activity {
+    color: #91a9bf;
+    font-weight: 500;
+}
+
+.consultant-project-id {
+    margin: 7px 0 12px;
+    color: #8da9c2;
+    font-size: 11px;
+}
+
+.consultant-list-total {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: 9px;
+    padding: 4px 9px;
+    border: 1px solid rgba(120, 170, 205, .2);
+    border-radius: 20px;
+    color: #a9c8df;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.consultant-list-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 13px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(148, 184, 218, .12);
+}
+
+.consultant-pagination-summary {
+    color: #8faac2;
+    font-size: 11px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.consultant-load-more {
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid rgba(72, 224, 208, .27);
+    border-radius: 10px;
+    background: rgba(36, 173, 164, .09);
+    color: #a9eee0;
+    font-family: Vazirmatn, Tahoma, Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease;
+}
+
+.consultant-load-more:hover {
+    border-color: rgba(72, 224, 208, .55);
+    background: rgba(36, 173, 164, .16);
+}
+
+.consultant-load-more:focus-visible {
+    outline: 2px solid #48e0d0;
+    outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    .consultant-list-pagination {
+        align-items: stretch;
+    }
+
+    .consultant-load-more {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .consultant-load-more {
+        transition: none;
+    }
+}
+
+
+/* FEENET CONSULTANT — STATUS COLORS */
+
+.consultant-status-indicator.is-draft {
+    background: #9aa8b8;
+}
+
+.consultant-status-indicator.is-consulting {
+    background: #55b8f2;
+    animation: consultant-status-pulse 1.9s ease-in-out infinite;
+}
+
+.consultant-status-indicator.is-tender {
+    background: #ad8aff;
+    animation: consultant-status-pulse 1.9s ease-in-out infinite;
+}
+
+.consultant-status-indicator.is-production {
+    background: #f2a65a;
+    animation: consultant-status-pulse 1.9s ease-in-out infinite;
+}
+
+.consultant-status-indicator.is-completed {
+    background: #42d6a0;
+}
+
+.consultant-status-indicator.is-cancelled {
+    background: #e47777;
+}
+
+.consultant-status-indicator.is-unknown {
+    background: #8995a3;
+}
+
+@keyframes consultant-status-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(85, 184, 242, 0);
+        opacity: 1;
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(85, 184, 242, .16);
+        opacity: .72;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .consultant-status-indicator.is-consulting,
+    .consultant-status-indicator.is-tender,
+    .consultant-status-indicator.is-production {
+        animation: none;
+    }
+}
+
+
+
+/* FEENET CONSULTANT — SIDEBAR NAVIGATION */
+
+.consultant-menu button {
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    background: transparent;
+    text-align: right;
+    font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.consultant-menu button.menu-item:focus-visible,
+.consultant-menu a.menu-item:focus-visible {
+    outline: 2px solid rgba(85, 184, 242, .8);
+    outline-offset: 3px;
+}
+
+.consultant-menu-notice {
+    margin: 10px 12px 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(85, 184, 242, .22);
+    border-radius: 10px;
+    background: rgba(48, 119, 164, .10);
+    color: #b9d4e9;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.consultant-menu-notice[hidden] {
+    display: none !important;
+}
+
+
+/* FEENET CONSULTANT — TENDER SIDEBAR PROJECT LIST */
+
+.consultant-tender-list {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #dce5f2;
+    box-sizing: border-box;
+}
+
+.consultant-tender-list[hidden] {
+    display: none !important;
+}
+
+.consultant-tender-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: #d9caff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.consultant-tender-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 23px;
+    height: 23px;
+    padding: 0 6px;
+    border-radius: 20px;
+    background: rgba(173, 138, 255, .18);
+    color: #cbb6ff;
+    font-size: 11px;
+    box-sizing: border-box;
+}
+
+.consultant-tender-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.consultant-tender-project {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid rgba(173, 138, 255, .15);
+    border-radius: 9px;
+    background: rgba(18, 27, 43, .55);
+    color: #e7edf7;
+    text-align: right;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease;
+}
+
+.consultant-tender-project:hover {
+    border-color: rgba(173, 138, 255, .55);
+    background: rgba(91, 65, 145, .20);
+}
+
+.consultant-tender-project:focus-visible {
+    outline: 2px solid rgba(173, 138, 255, .8);
+    outline-offset: 2px;
+}
+
+.consultant-tender-project-title {
+    width: 100%;
+    color: #f0eaff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.consultant-tender-project-id {
+    color: #91a0b5;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.consultant-tender-state {
+    padding: 10px 8px;
+    color: #aab8ca;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.consultant-tender-state.is-error {
+    color: #f0a0a0;
+}
+
+@media (max-width: 900px) {
+    .consultant-tender-items {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .consultant-tender-items {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .consultant-tender-project {
+        transition: none;
     }
 }

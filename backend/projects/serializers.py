@@ -251,6 +251,19 @@ class ProjectFullSerializer(serializers.ModelSerializer):
         ]
 
 
+class ConsultantProjectSerializer(ProjectFullSerializer):
+    customer_username = serializers.CharField(
+        source="created_by.username",
+        read_only=True,
+        allow_null=True,
+    )
+
+    class Meta(ProjectFullSerializer.Meta):
+        fields = ProjectFullSerializer.Meta.fields + [
+            "customer_username",
+        ]
+
+
 # =====================================
 # PROJECT CREATE SERIALIZER
 # =====================================

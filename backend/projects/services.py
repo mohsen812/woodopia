@@ -268,7 +268,7 @@ def get_consultant_projects(membership):
             assignments__status="active",
         )
         .distinct()
-        .order_by("-updated_at")
+        .order_by("-assignments__started_at", "-created_at")
     )
 def get_consultant_dashboard_counts(membership):
     """
