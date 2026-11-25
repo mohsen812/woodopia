@@ -29,6 +29,9 @@ def _get_workspace_template(workspace):
 
     workspace_type = workspace.get("workspace")
 
+    if workspace_type == "designer":
+        return "workspace/designer/index.html"
+
     if workspace_type == "consultant":
         return "workspace/consultant/index.html"
 

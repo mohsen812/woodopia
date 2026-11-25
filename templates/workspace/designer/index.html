@@ -1,0 +1,277 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f8">
+    <title>FEENET | فضای کاری طراح</title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
+    <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
+    <link rel="stylesheet" href="{% static 'workspace/designer/css/designer.css' %}">
+</head>
+<body class="designer-page">
+
+<div class="designer-shell">
+
+    <aside class="designer-sidebar">
+        <a class="designer-brand" href="#designer-dashboard">
+            <span class="designer-brand-mark">F</span>
+            <span class="designer-brand-copy">
+                <strong>FEENET</strong>
+                <small>DESIGNER WORKSPACE</small>
+            </span>
+        </a>
+
+        {% include "workspace/_account_identity.html" %}
+
+        <nav class="designer-nav" aria-label="منوی فضای کاری طراح">
+            <span class="designer-nav-caption">فضای کاری</span>
+            <button class="designer-nav-item active" type="button" data-designer-view="dashboard">
+                <span class="designer-nav-icon">⌂</span>
+                <span>پیشخوان</span>
+            </button>
+            <button class="designer-nav-item" type="button" data-designer-view="projects">
+                <span class="designer-nav-icon">▤</span>
+                <span>پروژه‌های مشتری</span>
+                <span class="designer-nav-count">۰</span>
+            </button>
+
+            <span class="designer-nav-caption designer-nav-caption-spaced">استودیو طراحی</span>
+            <button class="designer-nav-item" type="button" data-designer-view="studio">
+                <span class="designer-nav-icon">✳</span>
+                <span>طرح‌های من</span>
+            </button>
+            <button class="designer-nav-item" type="button" data-designer-view="files">
+                <span class="designer-nav-icon">▧</span>
+                <span>آرشیو فایل‌ها</span>
+            </button>
+
+            <span class="designer-nav-caption designer-nav-caption-spaced">حساب کاربری</span>
+            <a class="designer-nav-item designer-nav-link" href="/users/account/">
+                <span class="designer-nav-icon">⚙</span>
+                <span>تنظیمات حساب</span>
+            </a>
+        </nav>
+
+        <div class="designer-sidebar-footer">
+            <span class="designer-footer-orb"></span>
+            <div>
+                <strong>FEENET Design Space</strong>
+                <small>محیط تخصصی خلق و توسعه طرح</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="designer-main" id="designer-dashboard">
+
+        <header class="designer-topbar">
+            <div class="designer-breadcrumb">
+                <span>فضای کاری</span>
+                <span class="designer-breadcrumb-separator">/</span>
+                <strong id="designer-current-section">پیشخوان طراح</strong>
+            </div>
+
+            <div class="designer-topbar-actions">
+                {% include "workspace/_workspace_switcher.html" %}
+                <a class="designer-account-shortcut" href="/users/account/">حساب من</a>
+                <a class="designer-logout" href="/accounts/logout/">خروج</a>
+            </div>
+        </header>
+
+        <div class="designer-content">
+
+            <section class="designer-view active" data-designer-panel="dashboard">
+
+                <section class="designer-hero">
+                    <div class="designer-hero-art" aria-hidden="true">
+                        <div class="designer-art-grid"></div>
+                        <div class="designer-art-circle designer-art-circle-one"></div>
+                        <div class="designer-art-circle designer-art-circle-two"></div>
+                        <div class="designer-drawing-board">
+                            <span class="drawing-line drawing-line-one"></span>
+                            <span class="drawing-line drawing-line-two"></span>
+                            <span class="drawing-line drawing-line-three"></span>
+                            <span class="drawing-shape"></span>
+                            <span class="drawing-dimension">DESIGN / 01</span>
+                        </div>
+                        <div class="designer-art-pencil"></div>
+                    </div>
+
+                    <div class="designer-hero-copy">
+                        <span class="designer-eyebrow">DESIGN WORKSPACE</span>
+                        <h1>ایده‌هایت را به طراحی تبدیل کن</h1>
+                        <p>پروژه‌های همکاری و طرح‌های مستقل خود را در یک فضای حرفه‌ای مدیریت کن.</p>
+                        <button class="designer-primary-button" type="button" data-designer-go="studio">
+                            <span>＋</span>
+                            شروع یک طراحی جدید
+                        </button>
+                    </div>
+
+                    <div class="designer-presence-card">
+                        <span class="presence-indicator"></span>
+                        <div>
+                            <strong>وضعیت حضور</strong>
+                            <small>اتصال وضعیت آنلاین در مرحله بعد</small>
+                        </div>
+                        <span class="presence-state">غیرفعال</span>
+                    </div>
+                </section>
+
+                <section class="designer-welcome-row">
+                    <div>
+                        <span class="designer-section-kicker">YOUR OVERVIEW</span>
+                        <h2>نمای کلی فعالیت‌ها</h2>
+                        <p>خلاصه‌ای از فضای کاری و فعالیت‌های طراحی شما</p>
+                    </div>
+                    <span class="designer-updated-label">نمای اولیه رابط کاربری</span>
+                </section>
+
+                <section class="designer-stats-grid" aria-label="شاخص‌های فضای کاری">
+                    <article class="designer-stat-card stat-mint">
+                        <span class="designer-stat-icon">⌑</span>
+                        <span class="designer-stat-label">پروژه‌های همکاری</span>
+                        <strong>۰</strong>
+                        <small>پروژه‌های دعوت‌شده</small>
+                        <span class="designer-stat-decoration"></span>
+                    </article>
+                    <article class="designer-stat-card stat-lilac">
+                        <span class="designer-stat-icon">✳</span>
+                        <span class="designer-stat-label">طرح‌های مستقل</span>
+                        <strong>۰</strong>
+                        <small>در استودیو طراحی</small>
+                        <span class="designer-stat-decoration"></span>
+                    </article>
+                    <article class="designer-stat-card stat-peach">
+                        <span class="designer-stat-icon">▧</span>
+                        <span class="designer-stat-label">فایل‌های طراحی</span>
+                        <strong>۰</strong>
+                        <small>فایل و مستندات</small>
+                        <span class="designer-stat-decoration"></span>
+                    </article>
+                    <article class="designer-stat-card stat-sky">
+                        <span class="designer-stat-icon">◷</span>
+                        <span class="designer-stat-label">فعالیت‌های اخیر</span>
+                        <strong>۰</strong>
+                        <small>رویدادهای ثبت‌شده</small>
+                        <span class="designer-stat-decoration"></span>
+                    </article>
+                </section>
+
+                <section class="designer-dashboard-grid">
+                    <article class="designer-panel designer-project-panel">
+                        <div class="designer-panel-heading">
+                            <div>
+                                <span class="designer-section-kicker">COLLABORATION</span>
+                                <h2>پروژه‌های مشتری</h2>
+                            </div>
+                            <button class="designer-text-button" type="button" data-designer-go="projects">مشاهده همه ←</button>
+                        </div>
+                        <div class="designer-empty-state">
+                            <span class="designer-empty-icon mint-empty">⌑</span>
+                            <strong>هنوز پروژه‌ای به شما ارجاع نشده است</strong>
+                            <p>پس از دعوت و پذیرش همکاری، پروژه‌های مشتری در این بخش نمایش داده می‌شوند.</p>
+                        </div>
+                    </article>
+
+                    <article class="designer-panel designer-activity-panel">
+                        <div class="designer-panel-heading">
+                            <div>
+                                <span class="designer-section-kicker">ACTIVITY</span>
+                                <h2>نمای فعالیت</h2>
+                            </div>
+                            <span class="designer-panel-dot"></span>
+                        </div>
+                        <div class="designer-activity-placeholder">
+                            <div class="designer-mini-chart" aria-hidden="true">
+                                <span style="height:30%"></span>
+                                <span style="height:48%"></span>
+                                <span style="height:38%"></span>
+                                <span style="height:68%"></span>
+                                <span style="height:54%"></span>
+                                <span style="height:82%"></span>
+                                <span style="height:63%"></span>
+                            </div>
+                            <strong>گزارش فعالیت هنوز آماده نیست</strong>
+                            <p>با شروع فعالیت‌های شما، روند کار در این قسمت قابل مشاهده خواهد بود.</p>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="designer-panel designer-studio-preview">
+                    <div class="designer-panel-heading">
+                        <div>
+                            <span class="designer-section-kicker">MY DESIGN STUDIO</span>
+                            <h2>استودیو طراحی من</h2>
+                            <p>فضای مستقل برای خلق، نگهداری و توسعه طرح‌های شخصی</p>
+                        </div>
+                        <button class="designer-outline-button" type="button" data-designer-go="studio">ورود به استودیو</button>
+                    </div>
+                    <div class="designer-studio-empty">
+                        <span class="designer-studio-symbol">✳</span>
+                        <div>
+                            <strong>اولین طرح خود را ایجاد کنید</strong>
+                            <p>طرح‌های مستقل شما از پروژه‌های مشتری جدا نگهداری خواهند شد.</p>
+                        </div>
+                        <button class="designer-primary-button designer-primary-small" type="button" data-designer-go="studio">شروع طراحی جدید</button>
+                    </div>
+                </section>
+            </section>
+
+            <section class="designer-view" data-designer-panel="projects" hidden>
+                <div class="designer-page-heading">
+                    <span class="designer-section-kicker">CLIENT COLLABORATION</span>
+                    <h1>پروژه‌های مشتری</h1>
+                    <p>پروژه‌هایی که برای همکاری در آن‌ها دعوت شده‌اید.</p>
+                </div>
+                <article class="designer-panel">
+                    <div class="designer-empty-state">
+                        <span class="designer-empty-icon mint-empty">⌑</span>
+                        <strong>پروژه‌ای برای نمایش وجود ندارد</strong>
+                        <p>پس از اتصال گردش‌کار دعوت و پذیرش طراح، فرصت‌های همکاری اینجا نمایش داده می‌شوند.</p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="designer-view" data-designer-panel="studio" hidden>
+                <div class="designer-page-heading designer-page-heading-inline">
+                    <div>
+                        <span class="designer-section-kicker">INDEPENDENT DESIGN ASSETS</span>
+                        <h1>استودیو طراحی من</h1>
+                        <p>مدیریت طرح‌های مستقل، فایل‌ها و نسخه‌های طراحی</p>
+                    </div>
+                    <button class="designer-primary-button" type="button" data-designer-action="new-design">＋ شروع یک طراحی جدید</button>
+                </div>
+                <article class="designer-panel designer-studio-workspace">
+                    <div class="designer-empty-state">
+                        <span class="designer-empty-icon lilac-empty">✳</span>
+                        <strong>استودیوی شما آماده شروع است</strong>
+                        <p>ایجاد طرح و مدیریت فایل و نسخه در مرحله اتصال به زیرساخت طراحی قرار دارد.</p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="designer-view" data-designer-panel="files" hidden>
+                <div class="designer-page-heading">
+                    <span class="designer-section-kicker">DESIGN ARCHIVE</span>
+                    <h1>آرشیو فایل‌ها</h1>
+                    <p>دسترسی یکپارچه به فایل‌های طرح‌های مستقل و پروژه‌های همکاری</p>
+                </div>
+                <article class="designer-panel">
+                    <div class="designer-empty-state">
+                        <span class="designer-empty-icon peach-empty">▧</span>
+                        <strong>آرشیو فایل هنوز خالی است</strong>
+                        <p>فایل‌ها پس از راه‌اندازی بخش مدیریت فایل طراح در این قسمت نمایش داده می‌شوند.</p>
+                    </div>
+                </article>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<script src="{% static 'workspace/designer/js/designer.js' %}"></script>
+</body>
+</html>
