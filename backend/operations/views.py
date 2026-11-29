@@ -24,8 +24,16 @@ from operations.models import (
     TenderAvailabilityLog,
 )
 from organizations.models import OrganizationReviewLog
-from projects.models import Project, ProjectAssignment, ProjectActivity
-from projects.services import reassign_project_consultant
+from projects.models import (
+    Project,
+    ProjectAssignment,
+    ProjectActivity,
+    ProjectDesignerParticipation,
+)
+from projects.services import (
+    reassign_project_consultant,
+    reassign_project_designer,
+)
 from django.contrib.auth import get_user_model
 
 
@@ -77,6 +85,45 @@ def reassign_consultant(request, project_id):
 
 
 @login_required
+@require_POST
+def reassign_designer(request, project_id):
+    _require_operations_access(request.user)
+
+    membership_id = request.POST.get("membership_id", "").strip()
+    if not membership_id.isdigit():
+        messages.error(request, "شناسه عضویت طراح معتبر نیست.")
+        return redirect("operations:dashboard")
+
+    project = get_object_or_404(Project, pk=project_id)
+    membership = get_object_or_404(Membership, pk=int(membership_id))
+
+    try:
+        participation, changed = reassign_project_designer(
+            project=project,
+            membership=membership,
+            operations_user=request.user,
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("operations:dashboard")
+
+    if changed:
+        from chat.services import refresh_project_chat_access
+
+        transaction.on_commit(
+            lambda: refresh_project_chat_access(
+                project.pk,
+                added_by=request.user,
+            )
+        )
+        messages.success(request, "طراح مسئول پروژه با موفقیت تغییر کرد.")
+    else:
+        messages.info(request, "این طراح از قبل طراح مسئول فعال پروژه است.")
+
+    return redirect("operations:dashboard")
+
+
+@login_required
 def operations_dashboard(request):
     _require_operations_access(request.user)
 
@@ -109,6 +156,40 @@ def operations_dashboard(request):
         .filter(
             status="active",
             role_fk__name="consultant",
+            organization__status="active",
+            user__is_active=True,
+        )
+        .select_related("user", "organization", "role_fk")
+        .order_by("organization__name", "user__username")
+    )
+
+
+    designer_assignment_projects = (
+        Project.objects
+        .filter(status__in=["draft", "consulting", "tender", "production"])
+        .select_related("customer")
+        .prefetch_related(
+            Prefetch(
+                "designer_participations",
+                queryset=ProjectDesignerParticipation.objects.filter(
+                    status="active",
+                    participation_role="lead",
+                ).select_related(
+                    "membership__user",
+                    "membership__organization",
+                ),
+                to_attr="active_designer_participations",
+            )
+        )
+        .order_by("-updated_at")
+    )
+
+    available_designer_memberships = (
+        Membership.objects
+        .filter(
+            status="active",
+            role_fk__name="designer",
+            organization__organization_type="designer",
             organization__status="active",
             user__is_active=True,
         )
@@ -183,6 +264,8 @@ def operations_dashboard(request):
         "project_status_labels": dict(Project.STATUS_CHOICES),
         "consultant_assignment_projects": consultant_assignment_projects,
         "available_consultant_memberships": available_consultant_memberships,
+        "designer_assignment_projects": designer_assignment_projects,
+        "available_designer_memberships": available_designer_memberships,
         "pending_access_requests": AccessRequest.objects.filter(
             status="pending"
         ).select_related("user").order_by("-created_at")[:12],

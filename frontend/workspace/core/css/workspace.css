@@ -8056,3 +8056,263 @@ body.project-file-center-preview-open {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* =========================================================
+   FEENET — PROJECT MEMBERS TAB
+========================================================= */
+
+#project-detail-view .project-members-panel {
+    direction: rtl;
+}
+
+#project-detail-view .project-members-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 22px;
+}
+
+#project-detail-view .project-members-section {
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid rgba(119, 164, 197, .19);
+    border-radius: 17px;
+    background: linear-gradient(145deg, rgba(28, 49, 69, .72), rgba(16, 29, 44, .78));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+#project-detail-view .project-members-active {
+    border-color: rgba(49, 211, 177, .27);
+    background: linear-gradient(145deg, rgba(18, 72, 68, .30), rgba(16, 31, 44, .86));
+}
+
+#project-detail-view .project-members-invitations {
+    border-color: rgba(93, 160, 255, .27);
+    background: linear-gradient(145deg, rgba(32, 65, 111, .30), rgba(16, 31, 44, .86));
+}
+
+#project-detail-view .project-members-calls {
+    border-color: rgba(166, 125, 255, .29);
+    background: linear-gradient(145deg, rgba(77, 49, 117, .30), rgba(16, 31, 44, .86));
+    grid-column: 1 / -1;
+}
+
+#project-detail-view .project-members-section-header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 15px;
+}
+
+#project-detail-view .project-members-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(75, 211, 184, .13);
+    color: #65e4cb;
+    font-size: 21px;
+}
+
+#project-detail-view .project-members-invitations .project-members-icon {
+    background: rgba(93, 160, 255, .14);
+    color: #83baff;
+}
+
+#project-detail-view .project-members-calls .project-members-icon {
+    background: rgba(166, 125, 255, .15);
+    color: #c1a4ff;
+}
+
+#project-detail-view .project-members-section-header h4,
+#project-detail-view .project-members-status-card h4,
+#project-detail-view .project-members-call-form h4 {
+    margin: 0;
+    color: #edf5fb;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+#project-detail-view .project-members-list {
+    display: grid;
+    gap: 9px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#project-detail-view .project-members-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 12px;
+    padding: 12px 13px;
+    border: 1px solid rgba(174, 201, 222, .10);
+    border-radius: 11px;
+    background: rgba(5, 17, 29, .34);
+    color: #dce8f1;
+    font-size: 13px;
+}
+
+#project-detail-view .project-members-row strong {
+    color: #f2f7fb;
+    font-weight: 750;
+}
+
+#project-detail-view .project-members-row > span {
+    color: #8fdccc;
+    font-size: 12px;
+}
+
+#project-detail-view .project-members-request-description {
+    flex-basis: 100%;
+    margin: 5px 0 0 !important;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255,255,255,.07);
+    color: #b8c8d6 !important;
+    white-space: pre-wrap;
+}
+
+#project-detail-view .project-members-empty {
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(5, 17, 29, .25);
+    color: #91a5b6 !important;
+    font-size: 12px !important;
+}
+
+#project-detail-view .project-members-call-form,
+#project-detail-view .project-members-status-card {
+    grid-column: 1 / -1;
+    margin-top: 16px;
+    padding: 21px;
+    border: 1px solid rgba(166, 125, 255, .28);
+    border-radius: 17px;
+    background: linear-gradient(145deg, rgba(61, 43, 91, .32), rgba(14, 28, 43, .92));
+}
+
+#project-detail-view .project-members-call-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+#project-detail-view .project-members-form-label {
+    color: #dce7f0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#project-detail-view .project-members-call-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 125px;
+    box-sizing: border-box;
+    padding: 14px 15px;
+    border: 1px solid rgba(157, 132, 220, .32);
+    border-radius: 12px;
+    outline: none;
+    resize: vertical;
+    background: rgba(5, 15, 27, .62);
+    color: #f1f6fa;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.9;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+#project-detail-view .project-members-call-form textarea:focus {
+    border-color: #a88aff;
+    box-shadow: 0 0 0 3px rgba(168, 138, 255, .12);
+}
+
+#project-detail-view .project-members-call-form textarea::placeholder {
+    color: #7f91a4;
+}
+
+#project-detail-view .project-members-character-count {
+    align-self: flex-start;
+    color: #879caf;
+    font-size: 11px;
+}
+
+#project-detail-view .project-members-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    gap: 9px;
+    min-width: 165px;
+    padding: 11px 22px;
+    border: 1px solid rgba(179, 153, 255, .55);
+    border-radius: 11px;
+    background: linear-gradient(110deg, #7254bd, #397db5);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 7px 20px rgba(82, 69, 160, .22);
+    transition: transform .2s, filter .2s, opacity .2s;
+}
+
+#project-detail-view .project-members-submit:hover {
+    filter: brightness(1.13);
+    transform: translateY(-1px);
+}
+
+#project-detail-view .project-members-submit:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+    transform: none;
+}
+
+#project-detail-view .project-members-call-form [role="status"] {
+    min-height: 20px;
+    color: #9fe4d3 !important;
+    font-size: 12px !important;
+}
+
+#project-detail-view .project-members-status-card {
+    border-color: rgba(63, 205, 169, .28);
+    background: linear-gradient(145deg, rgba(20, 77, 68, .34), rgba(14, 28, 43, .92));
+}
+
+#project-detail-view .project-members-status-card h4 {
+    margin-bottom: 12px;
+    color: #9cebd8;
+}
+
+#project-detail-view .project-members-status-card p {
+    margin-top: 7px !important;
+    color: #d5e6e8 !important;
+    font-size: 13px !important;
+}
+
+@media (max-width: 700px) {
+    #project-detail-view .project-members-layout {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    #project-detail-view .project-members-calls,
+    #project-detail-view .project-members-call-form,
+    #project-detail-view .project-members-status-card {
+        grid-column: auto;
+    }
+
+    #project-detail-view .project-members-section,
+    #project-detail-view .project-members-call-form,
+    #project-detail-view .project-members-status-card {
+        padding: 15px;
+    }
+
+    #project-detail-view .project-members-submit {
+        width: 100%;
+    }
+}

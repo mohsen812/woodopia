@@ -12,6 +12,7 @@ from .views import (
     operations_workshops,
     operations_activity,
     reassign_consultant,
+    reassign_designer,
     review_access_request,
     user_detail,
     access_request_detail,
@@ -32,6 +33,11 @@ urlpatterns = [
         "projects/<int:project_id>/consultant/reassign/",
         reassign_consultant,
         name="reassign_consultant",
+    ),
+    path(
+        "projects/<int:project_id>/designer/reassign/",
+        reassign_designer,
+        name="reassign_designer",
     ),
     path(
         "workshops/<int:organization_id>/status/",

@@ -895,6 +895,58 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
         </article>
     </section>
 
+
+    <section class="section-grid" id="designer-assignments">
+        <article class="panel">
+            <div class="panel-head">
+                <div>
+                    <h2>انتساب و تغییر طراح مسئول پروژه‌ها</h2>
+                    <p>طراح مسئول قابل تغییر است؛ سوابق مشارکت و دعوت‌های قبلی حفظ می‌شوند.</p>
+                </div>
+                <span class="tag">{{ designer_assignment_projects|length }} پروژه</span>
+            </div>
+            <div class="request-list">
+                {% for project in designer_assignment_projects %}
+                {% with current_lead=project.active_designer_participations.0 %}
+                <div class="request">
+                    <div class="request-name">{{ project.title|default:"پروژه بدون عنوان" }}</div>
+                    <div class="request-meta">
+                        شناسه: #{{ project.pk }} · مشتری: {{ project.customer.name|default:"—" }} · وضعیت: {{ project.get_status_display }}
+                    </div>
+                    <div class="assignment-current">
+                        طراح مسئول فعلی:
+                        {% if current_lead %}
+                            <strong>{{ current_lead.membership.user.get_full_name|default:current_lead.membership.user.username }}</strong>
+                            · {{ current_lead.membership.organization.name }}
+                        {% else %}
+                            <strong>تخصیص نیافته</strong>
+                        {% endif %}
+                    </div>
+                    {% if available_designer_memberships %}
+                    <form class="assignment-form" method="post" action="{% url 'operations:reassign_designer' project.pk %}" onsubmit="return confirm('طراح مسئول این پروژه تغییر کند؟ سوابق مشارکت قبلی حفظ می‌شود.');">
+                        {% csrf_token %}
+                        <select class="consultant-select" name="membership_id" required>
+                            <option value="" selected>انتخاب طراح مسئول جدید…</option>
+                            {% for designer in available_designer_memberships %}
+                            <option value="{{ designer.pk }}" {% if current_lead and designer.pk == current_lead.membership_id %}selected{% endif %}>
+                                {{ designer.user.get_full_name|default:designer.user.username }} · {{ designer.organization.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <button class="btn btn-sm btn-primary" type="submit">ثبت انتساب</button>
+                    </form>
+                    {% else %}
+                    <div class="request-meta">در حال حاضر طراح فعال و واجد شرایطی برای انتساب وجود ندارد.</div>
+                    {% endif %}
+                </div>
+                {% endwith %}
+                {% empty %}
+                <div class="empty">پروژه‌ای در وضعیت قابل انتساب به طراح وجود ندارد.</div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
     <section class="section-grid" id="access-queue">
         <article class="panel">
             <div class="panel-head">

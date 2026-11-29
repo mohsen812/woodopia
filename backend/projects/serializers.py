@@ -2,6 +2,7 @@ from rest_framework import serializers
 from django.db import transaction
 
 from .services import get_project_progress
+from workspace.services import get_active_membership
 
 from .models import (
     Project,
@@ -10,6 +11,9 @@ from .models import (
     ProjectItem,
     ProjectAttachment,
     ProjectActivity,
+    ProjectAssignment,
+    ProjectDesignerParticipation,
+    ProjectDesignerCallRequest,
 )
 
 from .activity_service import create_project_activity
@@ -182,6 +186,26 @@ class SpecificationAttachmentProjectSerializer(
             "specification_title",
             "created_at",
         ]    
+class DesignerProjectSerializer(serializers.ModelSerializer):
+    items = ProjectItemSerializer(many=True, read_only=True)
+    zones = ProjectZoneSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Project
+        fields = [
+            "id",
+            "title",
+            "description",
+            "required_delivery_days",
+            "location",
+            "status",
+            "created_at",
+            "updated_at",
+            "items",
+            "zones",
+        ]
+
+
 class ProjectFullSerializer(serializers.ModelSerializer):
 
     zones = ProjectZoneSerializer(
@@ -195,6 +219,81 @@ class ProjectFullSerializer(serializers.ModelSerializer):
     )
     progress = serializers.SerializerMethodField()
     last_activity_at = serializers.DateTimeField(read_only=True)
+    can_request_designer_call = serializers.SerializerMethodField()
+    can_request_customer_designer_call = serializers.SerializerMethodField()
+
+    def get_can_request_customer_designer_call(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+
+        membership = get_active_membership(request)
+        if not membership or membership.status != "active":
+            return False
+
+        if (
+            not membership.organization
+            or membership.organization_id != obj.customer_id
+            or membership.organization.status != "active"
+            or not membership.user.is_active
+        ):
+            return False
+
+        if obj.status in ("completed", "cancelled"):
+            return False
+
+        has_responsible_consultant = ProjectAssignment.objects.filter(
+            project=obj,
+            status="active",
+            membership__status="active",
+            membership__organization__organization_type="company",
+            membership__organization__status="active",
+            membership__role_fk__name="consultant",
+            membership__user__is_active=True,
+        ).exists()
+
+        if not has_responsible_consultant:
+            return False
+
+        if ProjectDesignerParticipation.objects.filter(
+            project=obj,
+            status="active",
+            participation_role="lead",
+        ).exists():
+            return False
+
+        return not ProjectDesignerCallRequest.objects.filter(
+            project=obj,
+            status__in=("pending_review", "published"),
+        ).exists()
+
+    def get_can_request_designer_call(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+
+        membership = get_active_membership(request)
+        if not membership or membership.status != "active":
+            return False
+
+        role_name = (
+            membership.role_fk.name
+            if membership.role_fk_id else membership.role
+        )
+        if (
+            role_name != "consultant"
+            or membership.organization.organization_type != "company"
+            or membership.organization.status != "active"
+            or not membership.user.is_active
+        ):
+            return False
+
+        return ProjectAssignment.objects.filter(
+            project=obj,
+            membership=membership,
+            status="active",
+        ).exists()
+
 
     def get_progress(self, obj):
         request = self.context.get("request")
@@ -247,11 +346,14 @@ class ProjectFullSerializer(serializers.ModelSerializer):
             "zones",
             "attachments",
             "specification_attachments",
+            "can_request_customer_designer_call",
 			"progress",
+			"can_request_designer_call",
         ]
 
 
 class ConsultantProjectSerializer(ProjectFullSerializer):
+    has_pending_designer_call = serializers.BooleanField(read_only=True)
     customer_username = serializers.CharField(
         source="created_by.username",
         read_only=True,
@@ -261,6 +363,7 @@ class ConsultantProjectSerializer(ProjectFullSerializer):
     class Meta(ProjectFullSerializer.Meta):
         fields = ProjectFullSerializer.Meta.fields + [
             "customer_username",
+            "has_pending_designer_call",
         ]
 
 

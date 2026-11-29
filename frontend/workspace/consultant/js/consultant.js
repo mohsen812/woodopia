@@ -587,11 +587,27 @@ function loadConsultantMyProjects() {
 
             container.innerHTML = "";
 
-            projects.forEach(project => {
+            const orderedProjects = [...projects].sort((a, b) => {
+                return Number(Boolean(b.has_pending_designer_call))
+                    - Number(Boolean(a.has_pending_designer_call));
+            });
+
+            orderedProjects.forEach(project => {
                 const card = document.createElement("div");
-                card.className = "project-card";
+                const hasPendingDesignerCall = Boolean(
+                    project.has_pending_designer_call
+                );
+
+                card.className = hasPendingDesignerCall
+                    ? "project-card has-pending-designer-call"
+                    : "project-card";
 
                 card.innerHTML = `
+                    ${
+                        hasPendingDesignerCall
+                            ? '<div class="consultant-pending-designer-badge">● نیازمند بررسی فراخوان طراحان</div>'
+                            : ""
+                    }
                     <h3>${escapeHTML(project.title)}</h3>
                     ${buildConsultantProjectMeta(project)}
                     <p class="consultant-project-id">
@@ -1340,6 +1356,414 @@ function loadConsultantFileCenter(projectId, content) {
    PROJECT TABS
 ================================================== */
 
+
+async function loadConsultantDesignerCallRequests(projectId) {
+    const content = document.getElementById("consultant-project-content");
+    if (!content) return;
+
+    content.innerHTML = `
+        <div class="consultant-members-panel">
+            <div class="consultant-members-heading">
+                <h3>اعضای پروژه</h3>
+                <p>اعضای فعال، دعوت‌ها و وضعیت فراخوان همکاری طراحان</p>
+            </div>
+            <div class="consultant-members-loading">
+                در حال دریافت اطلاعات اعضای پروژه...
+            </div>
+        </div>
+    `;
+
+    try {
+        const response = await fetch(
+            `/api/projects/${projectId}/members/`,
+            {
+                method: "GET",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || data.message || "دریافت اطلاعات اعضای پروژه انجام نشد."
+            );
+        }
+
+        const members = Array.isArray(data.members) ? data.members : [];
+        const invitations = Array.isArray(data.invitations) ? data.invitations : [];
+        const callRequests = Array.isArray(data.call_requests) ? data.call_requests : [];
+
+        const escape = value => escapeHTML(String(value ?? ""));
+
+        const dateLabel = value => {
+            if (!value) return "—";
+
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return "—";
+
+            return date.toLocaleDateString("fa-IR");
+        };
+
+        const roleLabels = {
+            customer: "مشتری",
+            consultant: "مشاور",
+            workshop: "کارگاه",
+            designer: "طراح",
+            qc: "کنترل کیفیت"
+        };
+
+        const invitationStatusLabels = {
+            pending: "در انتظار پاسخ",
+            viewed: "مشاهده شده",
+            accepted: "پذیرفته شده",
+            rejected: "رد شده",
+            expired: "منقضی شده",
+            closed: "بسته شده"
+        };
+
+        const requestStatusLabels = {
+            pending_review: "در انتظار بررسی مشاور",
+            published: "منتشر شده",
+            rejected: "رد شده",
+            closed: "بسته شده"
+        };
+
+        const memberMarkup = members.length
+            ? members.map(member => `
+                <article class="consultant-member-card">
+                    <div class="consultant-member-avatar">
+                        <span>${escape((member.name || "?").trim().charAt(0))}</span>
+                    </div>
+                    <div class="consultant-member-info">
+                        <strong>${escape(member.name || "عضو پروژه")}</strong>
+                        <span>${escape(member.role_label || "عضو")}</span>
+                    </div>
+                    <span class="consultant-member-active">فعال</span>
+                </article>
+            `).join("")
+            : `
+                <div class="consultant-members-empty">
+                    در حال حاضر عضوی برای نمایش وجود ندارد.
+                </div>
+            `;
+
+        const invitationMarkup = invitations.length
+            ? invitations.map(invitation => {
+                const status = invitation.status || "";
+                const statusLabel = invitationStatusLabels[status] || status || "نامشخص";
+
+                return `
+                    <article class="consultant-invitation-card">
+                        <div class="consultant-invitation-info">
+                            <strong>${escape(invitation.name || "طراح")}</strong>
+                            <span>تاریخ دعوت: ${escape(dateLabel(invitation.created_at))}</span>
+                            ${
+                                invitation.response_deadline
+                                    ? `<span>مهلت پاسخ: ${escape(dateLabel(invitation.response_deadline))}</span>`
+                                    : ""
+                            }
+                        </div>
+                        <span class="consultant-invitation-status status-${escape(status)}">
+                            ${escape(statusLabel)}
+                        </span>
+                    </article>
+                `;
+            }).join("")
+            : `
+                <div class="consultant-members-empty">
+                    هنوز دعوت‌نامه‌ای برای طراحان ثبت نشده است.
+                </div>
+            `;
+
+        const pendingRequests = callRequests.filter(
+            request => request.status === "pending_review"
+        );
+
+        const otherRequests = callRequests.filter(
+            request => request.status !== "pending_review"
+        );
+
+        const pendingMarkup = pendingRequests.length
+            ? pendingRequests.map(request => `
+                <article class="consultant-call-request-card">
+                    <div class="consultant-call-request-top">
+                        <div>
+                            <strong>
+                                ${escape(request.requester_name || "درخواست‌دهنده")}
+                            </strong>
+                            <span>
+                                ${
+                                    escape(
+                                        roleLabels[request.requester_role]
+                                        || request.requester_role
+                                        || "عضو پروژه"
+                                    )
+                                }
+                            </span>
+                        </div>
+                        <span class="consultant-call-status status-pending_review">
+                            در انتظار بررسی
+                        </span>
+                    </div>
+
+                    ${
+                        request.description
+                            ? `<p>${escape(request.description)}</p>`
+                            : ""
+                    }
+
+                    <div class="consultant-call-request-date">
+                        تاریخ ثبت: ${escape(dateLabel(request.created_at))}
+                    </div>
+
+                    <div class="consultant-designer-call-actions">
+                        <button
+                            type="button"
+                            class="designer-call-approve"
+                            data-request-id="${escape(request.id)}"
+                            data-project-id="${escape(projectId)}"
+                        >
+                            تأیید و انتشار فراخوان
+                        </button>
+
+                        <button
+                            type="button"
+                            class="designer-call-reject"
+                            data-request-id="${escape(request.id)}"
+                            data-project-id="${escape(projectId)}"
+                        >
+                            رد درخواست
+                        </button>
+                    </div>
+                </article>
+            `).join("")
+            : `
+                <div class="consultant-members-empty">
+                    درخواست در انتظار بررسی وجود ندارد.
+                </div>
+            `;
+
+        const otherRequestsMarkup = otherRequests.length
+            ? otherRequests.map(request => {
+                const status = request.status || "";
+                const statusLabel = requestStatusLabels[status] || status || "نامشخص";
+
+                let description = "";
+
+                if (status === "published") {
+                    description = "فراخوان برای طراحان منتشر شده و در انتظار پذیرش است.";
+                } else if (status === "rejected") {
+                    description = "این درخواست توسط مشاور بررسی و رد شده است.";
+                } else if (status === "closed") {
+                    description = "این فراخوان بسته شده است.";
+                }
+
+                return `
+                    <article class="consultant-call-history-card">
+                        <div class="consultant-call-history-top">
+                            <strong>
+                                ${escape(request.requester_name || "درخواست فراخوان طراحان")}
+                            </strong>
+                            <span class="consultant-call-status status-${escape(status)}">
+                                ${escape(statusLabel)}
+                            </span>
+                        </div>
+
+                        ${
+                            request.description
+                                ? `<p>${escape(request.description)}</p>`
+                                : ""
+                        }
+
+                        ${
+                            description
+                                ? `<div class="consultant-call-history-description">${escape(description)}</div>`
+                                : ""
+                        }
+
+                        ${
+                            request.reviewed_by_name
+                                ? `<div class="consultant-call-reviewer">
+                                    بررسی توسط: ${escape(request.reviewed_by_name)}
+                                    ${request.reviewed_role ? ` · ${escape(request.reviewed_role)}` : ""}
+                                </div>`
+                                : ""
+                        }
+
+                        ${
+                            request.reviewed_at
+                                ? `<div class="consultant-call-request-date">
+                                    تاریخ بررسی: ${escape(dateLabel(request.reviewed_at))}
+                                </div>`
+                                : ""
+                        }
+                    </article>
+                `;
+            }).join("")
+            : `
+                <div class="consultant-members-empty">
+                    هنوز فراخوان منتشرشده یا درخواست بررسی‌شده‌ای وجود ندارد.
+                </div>
+            `;
+
+        content.innerHTML = `
+            <div class="consultant-members-panel">
+
+                <div class="consultant-members-heading">
+                    <h3>اعضای پروژه</h3>
+                    <p>مدیریت اعضا، دعوت‌نامه‌ها و فراخوان همکاری طراحان</p>
+                </div>
+
+                <section class="consultant-members-section">
+                    <div class="consultant-members-section-title">
+                        <h4>اعضای فعال پروژه</h4>
+                        <span>${members.length} عضو</span>
+                    </div>
+                    <div class="consultant-members-grid">
+                        ${memberMarkup}
+                    </div>
+                </section>
+
+                <section class="consultant-members-section">
+                    <div class="consultant-members-section-title">
+                        <h4>دعوت‌نامه‌های طراحان</h4>
+                        <span>${invitations.length} دعوت</span>
+                    </div>
+                    <div class="consultant-invitation-list">
+                        ${invitationMarkup}
+                    </div>
+                </section>
+
+                <section class="consultant-members-section">
+                    <div class="consultant-members-section-title">
+                        <h4>درخواست‌های نیازمند بررسی</h4>
+                        <span>${pendingRequests.length} درخواست</span>
+                    </div>
+                    <div class="consultant-call-request-list">
+                        ${pendingMarkup}
+                    </div>
+                </section>
+
+                <section class="consultant-members-section">
+                    <div class="consultant-members-section-title">
+                        <h4>وضعیت فراخوان‌ها</h4>
+                        <span>${otherRequests.length} مورد</span>
+                    </div>
+                    <div class="consultant-call-history-list">
+                        ${otherRequestsMarkup}
+                    </div>
+                </section>
+
+            </div>
+        `;
+
+        content.querySelectorAll(".designer-call-approve").forEach(button => {
+            button.addEventListener("click", async () => {
+                await reviewConsultantDesignerCall(
+                    button.dataset.projectId,
+                    button.dataset.requestId,
+                    "approve"
+                );
+            });
+        });
+
+        content.querySelectorAll(".designer-call-reject").forEach(button => {
+            button.addEventListener("click", async () => {
+                const reason = window.prompt(
+                    "دلیل رد درخواست را وارد کنید:"
+                );
+
+                if (reason === null) return;
+
+                if (!reason.trim()) {
+                    alert("برای رد درخواست، ثبت دلیل الزامی است.");
+                    return;
+                }
+
+                await reviewConsultantDesignerCall(
+                    button.dataset.projectId,
+                    button.dataset.requestId,
+                    "reject",
+                    reason.trim()
+                );
+            });
+        });
+
+    } catch (error) {
+        content.innerHTML = `
+            <div class="consultant-members-panel">
+                <div class="consultant-members-error">
+                    ${escapeHTML(error.message || "خطا در دریافت اطلاعات اعضای پروژه.")}
+                </div>
+            </div>
+        `;
+    }
+}
+
+
+async function reviewConsultantDesignerCall(projectId, requestId, action, reason) {
+    const content = document.getElementById("consultant-project-content");
+
+    if (content) {
+        content.querySelectorAll(
+            ".consultant-designer-call-actions button"
+        ).forEach(button => {
+            button.disabled = true;
+        });
+    }
+
+    try {
+        const response = await fetch(
+            `/api/projects/${projectId}/designer-call-requests/${requestId}/${action}/`,
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken()
+                },
+                body: JSON.stringify(
+                    action === "reject" ? {reason: reason} : {}
+                )
+            }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || data.message || "ثبت تصمیم انجام نشد."
+            );
+        }
+
+        alert(
+            data.message
+            || (
+                action === "approve"
+                    ? "فراخوان منتشر شد."
+                    : "درخواست رد شد."
+            )
+        );
+
+    } catch (error) {
+        alert(error.message || "خطا در ثبت تصمیم.");
+    }
+
+    // Refresh the project list so pending-review indicators are updated.
+    if (typeof loadConsultantMyProjects === "function") {
+        loadConsultantMyProjects();
+    }
+
+    // Refresh the members tab to show the latest request/invitation state.
+    await loadConsultantDesignerCallRequests(projectId);
+}
+
+
 function renderConsultantProjectTab(
     tab
 ) {
@@ -1578,6 +2002,12 @@ function renderConsultantProjectTab(
             `;
 
             break;
+
+
+        case "designer-calls":
+            loadConsultantDesignerCallRequests(project.id);
+            break;
+
 
         default:
 

@@ -5887,3 +5887,363 @@ body.consultant-file-preview-open {
         transition: none;
     }
 }
+
+/* Consultant project: designer call review */
+.consultant-designer-call-panel { display: flex; flex-direction: column; gap: 14px; padding: 18px; color: #e7edf7; }
+.consultant-designer-call-panel h3 { margin: 0 0 5px; color: #f0eaff; font-size: 15px; }
+.consultant-designer-call-state { margin: 0; color: #9eacc0; font-size: 12px; line-height: 1.9; }
+.consultant-designer-call-state.is-error { color: #f0a0a0; }
+.consultant-designer-call-list { display: grid; gap: 12px; }
+.consultant-designer-call-card { padding: 15px; border: 1px solid rgba(173,138,255,.2); border-radius: 12px; background: rgba(18,27,43,.65); }
+.consultant-designer-call-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; color: #cbb6ff; font-size: 11px; }
+.consultant-designer-call-description { margin: 12px 0; color: #d5deeb; font-size: 12px; line-height: 2; white-space: pre-wrap; overflow-wrap: anywhere; }
+.consultant-designer-call-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.consultant-designer-call-actions button { min-height: 34px; padding: 7px 12px; border: 1px solid rgba(173,138,255,.35); border-radius: 8px; background: rgba(115,82,185,.2); color: #e9ddff; font: inherit; font-size: 11px; cursor: pointer; }
+.consultant-designer-call-actions .designer-call-approve { border-color: rgba(64,190,145,.4); background: rgba(35,145,105,.18); color: #9de8c8; }
+.consultant-designer-call-actions .designer-call-reject { border-color: rgba(230,105,105,.35); background: rgba(160,55,65,.15); color: #f0aaaa; }
+.consultant-designer-call-actions button:disabled { opacity: .55; cursor: wait; }
+
+/* CONSULTANT MEMBERS TAB - FEENET */
+
+.consultant-members-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 18px;
+    color: #e7edf7;
+}
+
+.consultant-members-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.consultant-members-heading h3 {
+    margin: 0;
+    color: #f4f7ff;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.consultant-members-heading p {
+    margin: 0;
+    color: #9eacc2;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.consultant-members-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid rgba(133, 161, 205, .15);
+    border-radius: 16px;
+    background: rgba(15, 25, 43, .56);
+}
+
+.consultant-members-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.consultant-members-section-title h4 {
+    margin: 0;
+    color: #eaf1ff;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.consultant-members-section-title > span {
+    flex-shrink: 0;
+    color: #8fa9cc;
+    font-size: 11px;
+}
+
+.consultant-members-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+}
+
+.consultant-member-card,
+.consultant-invitation-card,
+.consultant-call-request-card,
+.consultant-call-history-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid rgba(139, 164, 202, .13);
+    border-radius: 12px;
+    background: rgba(22, 35, 57, .72);
+}
+
+.consultant-member-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: #dceaff;
+    background: linear-gradient(145deg, #24558a, #263b67);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.consultant-member-info,
+.consultant-invitation-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.consultant-member-info strong,
+.consultant-invitation-info strong,
+.consultant-call-request-top strong,
+.consultant-call-history-top strong {
+    overflow-wrap: anywhere;
+    color: #edf3ff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.consultant-member-info span,
+.consultant-invitation-info span {
+    color: #91a2bc;
+    font-size: 11px;
+}
+
+.consultant-member-active {
+    flex-shrink: 0;
+    padding: 5px 9px;
+    border-radius: 20px;
+    color: #83e6bd;
+    background: rgba(37, 166, 119, .13);
+    font-size: 10px;
+}
+
+.consultant-invitation-list,
+.consultant-call-request-list,
+.consultant-call-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.consultant-invitation-card {
+    justify-content: space-between;
+}
+
+.consultant-invitation-status,
+.consultant-call-status {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border: 1px solid rgba(143, 166, 201, .16);
+    border-radius: 20px;
+    color: #b7c8e3;
+    background: rgba(100, 125, 165, .12);
+    font-size: 10px;
+}
+
+.consultant-invitation-status.status-accepted {
+    color: #8de5bc;
+    background: rgba(37, 166, 119, .13);
+}
+
+.consultant-invitation-status.status-rejected,
+.consultant-invitation-status.status-expired {
+    color: #ffaaaa;
+    background: rgba(220, 75, 75, .12);
+}
+
+.consultant-invitation-status.status-pending,
+.consultant-invitation-status.status-viewed {
+    color: #f5d28c;
+    background: rgba(214, 157, 48, .12);
+}
+
+.consultant-call-request-card,
+.consultant-call-history-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.consultant-call-request-top,
+.consultant-call-history-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.consultant-call-request-top > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.consultant-call-request-top > div span {
+    color: #94a6c1;
+    font-size: 11px;
+}
+
+.consultant-call-request-card p,
+.consultant-call-history-card p {
+    margin: 0;
+    color: #c1cde0;
+    font-size: 12px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.consultant-call-request-date,
+.consultant-call-reviewer {
+    color: #91a2bc;
+    font-size: 10px;
+}
+
+.consultant-call-history-description {
+    color: #9db8df;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.consultant-call-status.status-pending_review {
+    color: #ffd58a;
+    background: rgba(221, 157, 43, .13);
+}
+
+.consultant-call-status.status-published {
+    color: #8ce3c1;
+    background: rgba(37, 166, 119, .13);
+}
+
+.consultant-call-status.status-rejected {
+    color: #ffaaaa;
+    background: rgba(220, 75, 75, .12);
+}
+
+.consultant-call-status.status-closed {
+    color: #aab8cd;
+    background: rgba(100, 125, 165, .12);
+}
+
+.consultant-designer-call-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding-top: 5px;
+}
+
+.consultant-designer-call-actions button {
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.consultant-designer-call-actions button:hover {
+    transform: translateY(-1px);
+}
+
+.consultant-designer-call-actions button:disabled {
+    cursor: wait;
+    opacity: .5;
+}
+
+.consultant-designer-call-actions .designer-call-approve {
+    border-color: rgba(60, 198, 145, .3);
+    color: #a4f0cf;
+    background: rgba(37, 166, 119, .16);
+}
+
+.consultant-designer-call-actions .designer-call-reject {
+    border-color: rgba(225, 100, 100, .25);
+    color: #ffb6b6;
+    background: rgba(220, 75, 75, .12);
+}
+
+.consultant-members-empty,
+.consultant-members-loading,
+.consultant-members-error {
+    padding: 14px;
+    border: 1px dashed rgba(139, 164, 202, .2);
+    border-radius: 10px;
+    color: #9eacc2;
+    font-size: 12px;
+    line-height: 1.9;
+    text-align: center;
+}
+
+.consultant-members-error {
+    border-color: rgba(220, 75, 75, .25);
+    color: #ffb6b6;
+    background: rgba(220, 75, 75, .07);
+}
+
+/* Pending designer-call projects are prioritized in the consultant list. */
+
+.project-card.has-pending-designer-call {
+    border-color: rgba(238, 164, 65, .58);
+    box-shadow:
+        0 0 0 1px rgba(238, 164, 65, .12),
+        0 8px 26px rgba(0, 0, 0, .16);
+}
+
+.consultant-pending-designer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 12px;
+    padding: 6px 10px;
+    border: 1px solid rgba(238, 164, 65, .28);
+    border-radius: 20px;
+    color: #ffd28b;
+    background: rgba(238, 164, 65, .12);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+@media (max-width: 640px) {
+    .consultant-members-panel {
+        padding: 12px;
+        gap: 15px;
+    }
+
+    .consultant-members-section {
+        padding: 12px;
+    }
+
+    .consultant-invitation-card,
+    .consultant-call-request-top,
+    .consultant-call-history-top {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .consultant-members-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .consultant-designer-call-actions button {
+        flex: 1 1 100%;
+    }
+}
+

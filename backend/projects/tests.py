@@ -4,6 +4,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from django.utils import timezone
+from datetime import timedelta
 
 from tenders.models import (
     Tender,
@@ -25,13 +26,21 @@ from .models import (
     ProjectVisual,
     ProjectAttachment,
     ProjectActivity,
+    ProjectDesignerInvitation,
+    ProjectDesignerParticipation,
 )
 
 
 User = get_user_model()
 
 from .activity_service import create_project_activity
-from .services import claim_project, send_project_to_consultant
+from .services import (
+    claim_project,
+    send_project_to_consultant,
+    view_designer_invitation,
+    reject_designer_invitation,
+    accept_designer_invitation,
+)
 
 
 class ProjectCreateTests(TestCase):
@@ -1555,6 +1564,299 @@ class ProjectCreateTests(TestCase):
             attachment.uploaded_by,
             self.user,
         )
+
+class ProjectDesignerAttachmentAPITests(TestCase):
+
+    def setUp(self):
+        self.client = APIClient()
+
+        self.customer_user = User.objects.create_user(
+            username="designer_api_customer",
+            email="designer_api_customer@example.test",
+            password="testpass123",
+        )
+        self.designer_user = User.objects.create_user(
+            username="designer_api_user",
+            email="designer_api_user@example.test",
+            password="testpass123",
+        )
+        self.other_designer_user = User.objects.create_user(
+            username="designer_api_other",
+            email="designer_api_other@example.test",
+            password="testpass123",
+        )
+
+        self.customer = Organization.objects.create(
+            name="Designer API Customer",
+            organization_type="customer",
+            status="active",
+            owner=self.customer_user,
+        )
+        self.project = Project.objects.create(
+            title="Designer API Attachment Project",
+            description="Project for designer attachment API tests",
+            customer=self.customer,
+            created_by=self.customer_user,
+            status="draft",
+        )
+
+        self.designer_role = OrganizationRole.objects.create(
+            name="designer",
+            organization_type="designer",
+        )
+
+        self.designer_organization = Organization.objects.create(
+            name="Designer API Studio",
+            organization_type="designer",
+            status="active",
+            owner=self.designer_user,
+        )
+        self.other_designer_organization = Organization.objects.create(
+            name="Other Designer API Studio",
+            organization_type="designer",
+            status="active",
+            owner=self.other_designer_user,
+        )
+
+        self.designer_membership = Membership.objects.create(
+            user=self.designer_user,
+            organization=self.designer_organization,
+            role_fk=self.designer_role,
+            role="member",
+            status="active",
+        )
+        self.other_designer_membership = Membership.objects.create(
+            user=self.other_designer_user,
+            organization=self.other_designer_organization,
+            role_fk=self.designer_role,
+            role="member",
+            status="active",
+        )
+
+        self.invitation = ProjectDesignerInvitation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            invited_by=self.customer_user,
+            inviter_role="customer",
+            request_description="Technical design required",
+            status="pending",
+        )
+
+    def create_attachment(
+        self,
+        title,
+        owner_role,
+        uploaded_by,
+        file_type="document",
+    ):
+        return ProjectAttachment.objects.create(
+            project=self.project,
+            uploaded_by=uploaded_by,
+            owner_role=owner_role,
+            file="projects/test-{}.txt".format(title.replace(" ", "-")),
+            file_type=file_type,
+            title=title,
+        )
+
+    def accept_invitation(self):
+        return accept_designer_invitation(
+            self.invitation,
+            self.designer_membership,
+        )
+
+    def test_invited_designer_sees_only_permitted_project_files(self):
+        customer_file = self.create_attachment(
+            "Customer Technical File", "customer", self.customer_user
+        )
+        consultant_file = self.create_attachment(
+            "Consultant Technical File", "consultant", self.customer_user
+        )
+        workshop_file = self.create_attachment(
+            "Workshop Technical File", "workshop", self.customer_user
+        )
+        designer_file = self.create_attachment(
+            "Another Designer File",
+            "designer",
+            self.other_designer_user,
+            "design",
+        )
+        company_file = self.create_attachment(
+            "Company Private File", "company", self.customer_user
+        )
+
+        self.client.force_authenticate(user=self.designer_user)
+        response = self.client.get(
+            "/api/projects/{}/attachments/".format(self.project.pk)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        visible_ids = {item["id"] for item in response.data}
+
+        self.assertEqual(
+            visible_ids,
+            {
+                customer_file.pk,
+                consultant_file.pk,
+                workshop_file.pk,
+            },
+        )
+        self.assertNotIn(designer_file.pk, visible_ids)
+        self.assertNotIn(company_file.pk, visible_ids)
+
+    def test_pending_invitation_cannot_upload_or_delete_files(self):
+        existing_file = self.create_attachment(
+            "Pending Designer File",
+            "designer",
+            self.designer_user,
+            "design",
+        )
+
+        self.client.force_authenticate(user=self.designer_user)
+
+        uploaded_file = SimpleUploadedFile(
+            "pending-design.pdf",
+            b"pending designer upload",
+            content_type="application/pdf",
+        )
+        upload_response = self.client.post(
+            "/api/projects/{}/attachments/".format(self.project.pk),
+            {
+                "file": uploaded_file,
+                "title": "Unauthorized Design",
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(upload_response.status_code, 403)
+        self.assertFalse(
+            ProjectAttachment.objects.filter(
+                project=self.project,
+                title="Unauthorized Design",
+            ).exists()
+        )
+
+        delete_response = self.client.delete(
+            "/api/projects/{}/attachments/{}/designer-delete/".format(
+                self.project.pk,
+                existing_file.pk,
+            )
+        )
+        self.assertEqual(delete_response.status_code, 404)
+        self.assertTrue(
+            ProjectAttachment.objects.filter(pk=existing_file.pk).exists()
+        )
+
+    def test_accepted_designer_upload_is_forced_to_designer_design(self):
+        self.accept_invitation()
+        self.client.force_authenticate(user=self.designer_user)
+
+        uploaded_file = SimpleUploadedFile(
+            "design-output.pdf",
+            b"accepted designer design",
+            content_type="application/pdf",
+        )
+        response = self.client.post(
+            "/api/projects/{}/attachments/".format(self.project.pk),
+            {
+                "file": uploaded_file,
+                "title": "Designer Output",
+                "owner_role": "company",
+                "file_type": "document",
+                "uploaded_by": self.customer_user.pk,
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        attachment = ProjectAttachment.objects.get(
+            project=self.project,
+            title="Designer Output",
+        )
+        self.assertEqual(attachment.uploaded_by, self.designer_user)
+        self.assertEqual(attachment.owner_role, "designer")
+        self.assertEqual(attachment.file_type, "design")
+
+    def test_accepted_designer_can_delete_only_own_design_file(self):
+        self.accept_invitation()
+
+        own_file = self.create_attachment(
+            "Own Design File",
+            "designer",
+            self.designer_user,
+            "design",
+        )
+        other_file = self.create_attachment(
+            "Other Designer Design File",
+            "designer",
+            self.other_designer_user,
+            "design",
+        )
+
+        self.client.force_authenticate(user=self.designer_user)
+
+        own_response = self.client.delete(
+            "/api/projects/{}/attachments/{}/designer-delete/".format(
+                self.project.pk,
+                own_file.pk,
+            )
+        )
+        self.assertEqual(own_response.status_code, 204)
+        self.assertFalse(
+            ProjectAttachment.objects.filter(pk=own_file.pk).exists()
+        )
+
+        other_response = self.client.delete(
+            "/api/projects/{}/attachments/{}/designer-delete/".format(
+                self.project.pk,
+                other_file.pk,
+            )
+        )
+        self.assertEqual(other_response.status_code, 404)
+        self.assertTrue(
+            ProjectAttachment.objects.filter(pk=other_file.pk).exists()
+        )
+
+    def test_closed_project_blocks_designer_upload_and_delete(self):
+        self.accept_invitation()
+        existing_file = self.create_attachment(
+            "Closed Project Design",
+            "designer",
+            self.designer_user,
+            "design",
+        )
+        self.project.status = "completed"
+        self.project.save(update_fields=["status"])
+
+        self.client.force_authenticate(user=self.designer_user)
+
+        uploaded_file = SimpleUploadedFile(
+            "closed-design.pdf",
+            b"closed project upload",
+            content_type="application/pdf",
+        )
+        upload_response = self.client.post(
+            "/api/projects/{}/attachments/".format(self.project.pk),
+            {
+                "file": uploaded_file,
+                "title": "Closed Project Upload",
+            },
+            format="multipart",
+        )
+        self.assertEqual(upload_response.status_code, 404)
+
+        delete_response = self.client.delete(
+            "/api/projects/{}/attachments/{}/designer-delete/".format(
+                self.project.pk,
+                existing_file.pk,
+            )
+        )
+        self.assertEqual(delete_response.status_code, 404)
+        self.assertTrue(
+            ProjectAttachment.objects.filter(pk=existing_file.pk).exists()
+        )
+
+
 class ProjectActivityTests(TestCase):
 
     def test_project_activity_can_be_created(self):
@@ -2928,3 +3230,298 @@ class CustomerStandardizationAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+class ProjectDesignerInvitationServiceTests(TestCase):
+
+    def setUp(self):
+        self.customer_user = User.objects.create_user(
+            username="designer_test_customer",
+            email="designer_customer@example.test",
+            password="testpass123",
+        )
+
+        self.designer_user = User.objects.create_user(
+            username="designer_test_user",
+            email="designer_user@example.test",
+            password="testpass123",
+        )
+
+        self.other_designer_user = User.objects.create_user(
+            username="designer_test_other",
+            email="designer_other@example.test",
+            password="testpass123",
+        )
+
+        self.customer = Organization.objects.create(
+            name="Designer Test Customer",
+            organization_type="customer",
+            status="active",
+            owner=self.customer_user,
+        )
+
+        self.project = Project.objects.create(
+            title="Designer Invitation Test Project",
+            description="Project for designer invitation service tests",
+            customer=self.customer,
+            created_by=self.customer_user,
+            status="draft",
+        )
+
+        self.designer_role = OrganizationRole.objects.create(
+            name="designer",
+            organization_type="designer",
+        )
+
+        self.designer_organization = Organization.objects.create(
+            name="Designer Test Studio",
+            organization_type="designer",
+            status="active",
+            owner=self.designer_user,
+        )
+
+        self.other_designer_organization = Organization.objects.create(
+            name="Other Designer Studio",
+            organization_type="designer",
+            status="active",
+            owner=self.other_designer_user,
+        )
+
+        self.designer_membership = Membership.objects.create(
+            user=self.designer_user,
+            organization=self.designer_organization,
+            role_fk=self.designer_role,
+            role="member",
+            status="active",
+        )
+
+        self.other_designer_membership = Membership.objects.create(
+            user=self.other_designer_user,
+            organization=self.other_designer_organization,
+            role_fk=self.designer_role,
+            role="member",
+            status="active",
+        )
+
+    def create_invitation(self, membership=None, **kwargs):
+        defaults = {
+            "project": self.project,
+            "membership": membership or self.designer_membership,
+            "invited_by": self.customer_user,
+            "inviter_role": "customer",
+            "request_description": "Technical design required",
+            "status": "pending",
+        }
+        defaults.update(kwargs)
+        return ProjectDesignerInvitation.objects.create(**defaults)
+
+    def test_viewing_invitation_does_not_create_participation(self):
+        invitation = self.create_invitation()
+
+        result = view_designer_invitation(
+            invitation,
+            self.designer_membership,
+        )
+
+        invitation.refresh_from_db()
+
+        self.assertEqual(result["status"], "viewed")
+        self.assertEqual(invitation.status, "viewed")
+        self.assertIsNotNone(invitation.viewed_at)
+
+        self.assertFalse(
+            ProjectDesignerParticipation.objects.filter(
+                project=self.project,
+                membership=self.designer_membership,
+                status="active",
+            ).exists()
+        )
+
+        self.assertTrue(
+            ProjectActivity.objects.filter(
+                project=self.project,
+                event_type="project.designer_invitation_viewed",
+            ).exists()
+        )
+
+    def test_acceptance_creates_lead_and_closes_competing_invitations(self):
+        invitation = self.create_invitation()
+
+        competing_invitation = self.create_invitation(
+            membership=self.other_designer_membership,
+        )
+
+        result = accept_designer_invitation(
+            invitation,
+            self.designer_membership,
+        )
+
+        invitation.refresh_from_db()
+        competing_invitation.refresh_from_db()
+
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(invitation.status, "accepted")
+        self.assertEqual(competing_invitation.status, "closed")
+
+        participation = ProjectDesignerParticipation.objects.get(
+            project=self.project,
+            membership=self.designer_membership,
+            status="active",
+        )
+
+        self.assertEqual(participation.participation_role, "lead")
+        self.assertEqual(participation.invitation_id, invitation.pk)
+
+        self.assertEqual(
+            ProjectDesignerParticipation.objects.filter(
+                project=self.project,
+                status="active",
+                participation_role="lead",
+            ).count(),
+            1,
+        )
+
+        self.assertTrue(
+            ProjectActivity.objects.filter(
+                project=self.project,
+                event_type="project.designer_invitation_accepted",
+            ).exists()
+        )
+
+        self.assertTrue(
+            ProjectActivity.objects.filter(
+                project=self.project,
+                event_type="project.designer_invitation_closed",
+                metadata__invitation_id=competing_invitation.pk,
+            ).exists()
+        )
+
+    def test_rejection_records_event_without_participation(self):
+        invitation = self.create_invitation()
+
+        result = reject_designer_invitation(
+            invitation,
+            self.designer_membership,
+        )
+
+        invitation.refresh_from_db()
+
+        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(invitation.status, "rejected")
+        self.assertIsNotNone(invitation.responded_at)
+
+        self.assertFalse(
+            ProjectDesignerParticipation.objects.filter(
+                project=self.project,
+                membership=self.designer_membership,
+            ).exists()
+        )
+
+        self.assertTrue(
+            ProjectActivity.objects.filter(
+                project=self.project,
+                event_type="project.designer_invitation_rejected",
+            ).exists()
+        )
+
+    def test_expired_invitation_cannot_be_accepted(self):
+        invitation = self.create_invitation(
+            response_deadline=timezone.now() - timedelta(minutes=1),
+        )
+
+        result = accept_designer_invitation(
+            invitation,
+            self.designer_membership,
+        )
+
+        invitation.refresh_from_db()
+
+        self.assertEqual(result["status"], "expired")
+        self.assertEqual(invitation.status, "expired")
+        self.assertIsNotNone(invitation.responded_at)
+
+        self.assertFalse(
+            ProjectDesignerParticipation.objects.filter(
+                project=self.project,
+                membership=self.designer_membership,
+            ).exists()
+        )
+
+        self.assertTrue(
+            ProjectActivity.objects.filter(
+                project=self.project,
+                event_type="project.designer_invitation_expired",
+            ).exists()
+        )
+
+    def test_designer_cannot_respond_to_another_members_invitation(self):
+        invitation = self.create_invitation()
+
+        with self.assertRaises(ValueError):
+            accept_designer_invitation(
+                invitation,
+                self.other_designer_membership,
+            )
+
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, "pending")
+
+        self.assertFalse(
+            ProjectDesignerParticipation.objects.filter(
+                project=self.project,
+            ).exists()
+        )
+
+    def test_membership_without_designer_role_is_rejected(self):
+        invalid_role = OrganizationRole.objects.create(
+            name="member",
+            organization_type="designer",
+        )
+
+        invalid_membership = Membership.objects.create(
+            user=self.other_designer_user,
+            organization=self.other_designer_organization,
+            role_fk=invalid_role,
+            role="member",
+            status="active",
+        )
+
+        invitation = self.create_invitation()
+
+        with self.assertRaises(ValueError):
+            view_designer_invitation(
+                invitation,
+                invalid_membership,
+            )
+
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, "pending")
+
+    def test_second_acceptance_cannot_take_closed_invitation(self):
+        first_invitation = self.create_invitation()
+
+        second_invitation = self.create_invitation(
+            membership=self.other_designer_membership,
+        )
+
+        accept_designer_invitation(
+            first_invitation,
+            self.designer_membership,
+        )
+
+        result = accept_designer_invitation(
+            second_invitation,
+            self.other_designer_membership,
+        )
+
+        second_invitation.refresh_from_db()
+
+        self.assertEqual(result["status"], "closed")
+        self.assertEqual(second_invitation.status, "closed")
+
+        self.assertFalse(
+            ProjectDesignerParticipation.objects.filter(
+                project=self.project,
+                membership=self.other_designer_membership,
+                status="active",
+            ).exists()
+        )

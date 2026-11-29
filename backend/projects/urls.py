@@ -10,8 +10,16 @@ from .views import (
     ProjectAttachmentListCreateView,
     ProjectFileCenterView,
     ProjectAttachmentDeleteView,
+    DesignerProjectAttachmentDeleteView,
     WorkshopProjectAttachmentDeleteView,
     ProjectActivityListView,
+    ProjectDesignerCallRequestListCreateView,
+    ApproveProjectDesignerCallRequestView,
+    RejectProjectDesignerCallRequestView,
+    DesignerInvitationListView,
+    ViewDesignerInvitationView,
+    AcceptDesignerInvitationView,
+    RejectDesignerInvitationView,
     SendProjectToConsultantView,
     ConsultantDashboardView,
     ConsultantQueueView,
@@ -22,8 +30,7 @@ from .views import (
     SendStandardizationToCustomerView,
     CustomerSpecificationReviewView,
     CustomerStandardizationGlobalReviewView,
-
-
+    ProjectMembersView,
 )
 
 
@@ -116,10 +123,58 @@ urlpatterns = [
     ),
 
     path(
+        "<int:pk>/members/",
+        ProjectMembersView.as_view(),
+        name="project-members",
+    ),
+    path(
         "<int:pk>/activity/",
         ProjectActivityListView.as_view(),
         name="project-activity",
     ),
+    # =====================================
+    # PUBLIC DESIGNER CALL REQUESTS
+    # =====================================
+    path(
+        "<int:pk>/designer-call-requests/",
+        ProjectDesignerCallRequestListCreateView.as_view(),
+        name="project-designer-call-requests",
+    ),
+    path(
+        "<int:pk>/designer-call-requests/<int:request_id>/approve/",
+        ApproveProjectDesignerCallRequestView.as_view(),
+        name="project-designer-call-request-approve",
+    ),
+    path(
+        "<int:pk>/designer-call-requests/<int:request_id>/reject/",
+        RejectProjectDesignerCallRequestView.as_view(),
+        name="project-designer-call-request-reject",
+    ),
+
+    # =====================================
+    # DESIGNER INVITATIONS
+    # =====================================
+    path(
+        "designer/invitations/",
+        DesignerInvitationListView.as_view(),
+        name="designer-invitation-list",
+    ),
+    path(
+        "designer/invitations/<int:invitation_id>/view/",
+        ViewDesignerInvitationView.as_view(),
+        name="designer-invitation-view",
+    ),
+    path(
+        "designer/invitations/<int:invitation_id>/accept/",
+        AcceptDesignerInvitationView.as_view(),
+        name="designer-invitation-accept",
+    ),
+    path(
+        "designer/invitations/<int:invitation_id>/reject/",
+        RejectDesignerInvitationView.as_view(),
+        name="designer-invitation-reject",
+    ),
+
     # =====================================
     # PROJECT DETAIL
     # =====================================
@@ -171,6 +226,12 @@ urlpatterns = [
         "<int:project_id>/attachments/<int:pk>/workshop-delete/",
         WorkshopProjectAttachmentDeleteView.as_view(),
         name="workshop-project-attachment-delete",
+    ),
+
+    path(
+        "<int:project_id>/attachments/<int:pk>/designer-delete/",
+        DesignerProjectAttachmentDeleteView.as_view(),
+        name="designer-project-attachment-delete",
     ),
 
     path(

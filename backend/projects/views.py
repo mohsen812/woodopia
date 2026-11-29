@@ -1,5 +1,6 @@
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
+from django.utils import timezone
 
 from workspace.services import (
     get_active_membership,
@@ -11,12 +12,18 @@ from .services import (
     claim_project,
     get_consultant_dashboard_counts,
     annotate_project_last_activity,
+    create_project_designer_call_request,
+    approve_project_designer_call_request,
+    reject_project_designer_call_request,
+    view_designer_invitation,
+    accept_designer_invitation,
+    reject_designer_invitation,
 )
 from rest_framework.permissions import IsAuthenticated
 
 from rest_framework import generics
 from rest_framework.response import Response
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework import status
 from django.shortcuts import get_object_or_404
 
@@ -41,6 +48,10 @@ from .models import (
     ProjectAssignment,
     ProjectItem,
     ProjectActivity,
+
+    ProjectDesignerInvitation,
+    ProjectDesignerParticipation,
+    ProjectDesignerCallRequest,
 )
 
 from tenders.models import SpecificationAttachment
@@ -89,16 +100,14 @@ def get_unique_project_actor_membership(project, user, owner_role):
             organization__tender_participations__tender__project=project,
         ).distinct()
 
-    elif owner_role in ("consultant", "designer"):
-        assignments = (
-            ProjectAssignment.objects.filter(
-                project=project,
-                membership__user=user,
-                membership__status="active",
-                status="active",
-            )
-            .select_related("membership__role_fk")
-        )
+    elif owner_role == "consultant":
+        assignments = ProjectAssignment.objects.filter(
+            project=project,
+            membership__user=user,
+            membership__status="active",
+            membership__organization__status="active",
+            status="active",
+        ).select_related("membership__role_fk")
 
         matches = []
         for assignment in assignments:
@@ -108,26 +117,80 @@ def get_unique_project_actor_membership(project, user, owner_role):
                 if membership.role_fk_id
                 else membership.role
             )
-            if role_name == owner_role:
+            if role_name == "consultant":
                 matches.append(membership)
 
         return matches[0] if len(matches) == 1 else None
 
+    elif owner_role == "designer":
+        active_membership_ids = (
+            ProjectDesignerParticipation.objects.filter(
+                project=project,
+                status="active",
+                membership__user=user,
+                membership__status="active",
+                membership__organization__status="active",
+                membership__organization__organization_type="designer",
+                membership__role_fk__name="designer",
+                membership__user__is_active=True,
+            ).values_list("membership_id", flat=True)
+        )
+        memberships = Membership.objects.filter(
+            id__in=active_membership_ids,
+        ).distinct()
+
     else:
-        # Internal/company actions do not imply an organization membership.
         return None
 
     matches = list(memberships[:2])
     return matches[0] if len(matches) == 1 else None
 
 
+def get_project_designer_access_state(project, user):
+    """
+    Return (is_designer_viewer, has_active_participation).
+    Pending/viewed invitations grant read-only access.
+    Active participation grants read access and designer file operations.
+    """
+    if not getattr(user, "is_active", False):
+        return False, False
+
+    valid_memberships = Membership.objects.filter(
+        user=user,
+        status="active",
+        organization__status="active",
+        organization__organization_type="designer",
+        role_fk__name="designer",
+        user__is_active=True,
+    )
+
+    active_participation = ProjectDesignerParticipation.objects.filter(
+        project=project,
+        membership__in=valid_memberships,
+        status="active",
+    ).exists()
+
+    if active_participation:
+        return True, True
+
+    now = timezone.now()
+    open_invitation = ProjectDesignerInvitation.objects.filter(
+        project=project,
+        membership__in=valid_memberships,
+        status__in=["pending", "viewed"],
+    ).filter(
+        Q(response_deadline__isnull=True) |
+        Q(response_deadline__gt=now)
+    ).exists()
+
+    return open_invitation, False
+
+
 def get_project_file_access_queryset(user):
-    """
-    Include customer-visible projects, active consultant assignments,
-    and projects with a tender participation for the active workshop user.
-    """
     if user.is_superuser or user.is_staff:
         return get_visible_projects(user)
+
+    now = timezone.now()
 
     visible_ids = get_visible_projects(user).values("pk")
 
@@ -144,12 +207,48 @@ def get_project_file_access_queryset(user):
         organization__members__status="active",
     ).values_list("tender__project_id", flat=True)
 
+    designer_membership_filter = {
+        "membership__user": user,
+        "membership__status": "active",
+        "membership__organization__organization_type": "designer",
+        "membership__organization__status": "active",
+        "membership__role_fk__name": "designer",
+        "membership__user__is_active": True,
+        "project__status__in": [
+            "draft",
+            "consulting",
+            "tender",
+            "production",
+        ],
+    }
+
+    designer_invitation_ids = (
+        ProjectDesignerInvitation.objects.filter(
+            **designer_membership_filter,
+            status__in=["pending", "viewed"],
+        )
+        .filter(
+            Q(response_deadline__isnull=True)
+            | Q(response_deadline__gt=now)
+        )
+        .values_list("project_id", flat=True)
+    )
+
+    designer_participation_ids = (
+        ProjectDesignerParticipation.objects.filter(
+            **designer_membership_filter,
+            status="active",
+        )
+        .values_list("project_id", flat=True)
+    )
+
     return Project.objects.filter(
         Q(pk__in=visible_ids)
         | Q(pk__in=consultant_ids)
         | Q(pk__in=workshop_project_ids)
+        | Q(pk__in=designer_invitation_ids)
+        | Q(pk__in=designer_participation_ids)
     ).distinct()
-
 
 def get_visible_projects(user):
     """
@@ -548,6 +647,328 @@ class ProjectActivityListView(generics.ListAPIView):
                 visible.append(activity)
 
         return visible
+
+
+class ProjectMembersView(generics.GenericAPIView):
+    """
+    Role-aware project members, invitations and designer-call overview.
+    Workshop identity is visible only after official ranking publication
+    and only for the verified winning workshop.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        project = get_object_or_404(
+            Project.objects.select_related("customer"),
+            pk=pk,
+        )
+        membership = get_active_membership(request)
+        if not membership:
+            raise PermissionDenied("Select an active workspace first.")
+
+        role_name = (
+            membership.role_fk.name
+            if membership.role_fk_id else membership.role
+        )
+        organization = membership.organization
+
+        is_staff = bool(request.user.is_staff or request.user.is_superuser)
+        is_customer = (
+            organization_id := membership.organization_id
+        ) == project.customer_id and (
+            organization.organization_type == "customer"
+            and organization.status == "active"
+        )
+
+        is_consultant = (
+            role_name == "consultant"
+            and organization.organization_type == "company"
+            and organization.status == "active"
+            and ProjectAssignment.objects.filter(
+                project=project,
+                membership=membership,
+                status="active",
+            ).exists()
+        )
+
+        participation = ProjectDesignerParticipation.objects.filter(
+            project=project,
+            membership=membership,
+            status="active",
+        ).first()
+
+        is_designer = (
+            role_name == "designer"
+            and organization.organization_type == "designer"
+            and organization.status == "active"
+            and participation is not None
+        )
+
+        # A workshop is a valid project participant only if it is the
+        # officially published winner after both commission checks.
+        is_winning_workshop = False
+        if (
+            organization.organization_type == "workshop"
+            and organization.status == "active"
+        ):
+            accepted_entries = TenderParticipant.objects.filter(
+                tender__project=project,
+                organization=organization,
+                response_status="accepted",
+            ).select_related("tender__winner_bid")
+
+            for entry in accepted_entries:
+                tender = entry.tender
+                winner_bid = getattr(tender, "winner_bid", None)
+                if (
+                    tender.rankings_published_at
+                    and tender.commission_check_1
+                    and tender.commission_check_2
+                    and winner_bid is not None
+                    and winner_bid.workshop_id == organization.pk
+                    and winner_bid.status == "selected"
+                ):
+                    is_winning_workshop = True
+                    break
+
+        staff_can_view = (
+            is_staff
+            and get_visible_projects(request.user).filter(
+                pk=project.pk
+            ).exists()
+        )
+
+        if not any((
+            is_customer,
+            is_consultant,
+            is_designer,
+            is_winning_workshop,
+            staff_can_view,
+        )):
+            raise PermissionDenied(
+                "You do not have access to this project's members."
+            )
+
+        members = []
+
+        # Customer organization is a project member.
+        if project.customer_id:
+            members.append({
+                "name": project.customer.name,
+                "role_label": "مشتری",
+                "status": "active",
+            })
+
+        # Only the assigned active consultant is listed.
+        consultant_assignments = ProjectAssignment.objects.filter(
+            project=project,
+            status="active",
+            membership__status="active",
+            membership__organization__status="active",
+            membership__role_fk__name="consultant",
+        ).select_related(
+            "membership__user",
+            "membership__organization",
+        )
+
+        for assignment in consultant_assignments:
+            user = assignment.membership.user
+            members.append({
+                "name": user.get_full_name() or user.username,
+                "role_label": "مشاور مسئول",
+                "status": "active",
+            })
+
+        # Active lead and collaborator designers.
+        active_participations = (
+            ProjectDesignerParticipation.objects.filter(
+                project=project,
+                status="active",
+                membership__status="active",
+                membership__organization__status="active",
+                membership__user__is_active=True,
+            ).select_related(
+                "membership__user",
+                "membership__organization",
+            ).order_by(
+                "-participation_role",
+                "started_at",
+            )
+        )
+
+        for item in active_participations:
+            user = item.membership.user
+            members.append({
+                "name": user.get_full_name() or user.username,
+                "role_label": (
+                    "طراح مسئول"
+                    if item.participation_role == "lead"
+                    else "طراح همکار"
+                ),
+                "status": "active",
+            })
+
+        # Workshop names are never exposed before official publication.
+        if is_winning_workshop:
+            members.append({
+                "name": organization.name,
+                "role_label": "کارگاه منتخب",
+                "status": "active",
+            })
+        elif staff_can_view:
+            # Operations may inspect project participants, but this API
+            # does not disclose unrevealed or unranked workshop identities.
+            pass
+
+        # A designer sees only their own invitation records.
+        # Other authorized project participants can see invitation status.
+        invitation_query = ProjectDesignerInvitation.objects.filter(
+            project=project,
+        ).select_related(
+            "membership__user",
+            "membership__organization",
+        ).order_by("-created_at")
+
+        if is_designer:
+            invitation_query = invitation_query.filter(
+                membership=membership
+            )
+
+        invitations = [{
+            "id": item.pk,
+            "name": (
+                item.membership.user.get_full_name()
+                or item.membership.user.username
+            ),
+            "status": item.status,
+            "created_at": item.created_at,
+            "response_deadline": item.response_deadline,
+        } for item in invitation_query]
+
+        # Pending-review requests are visible only to the assigned
+        # consultant and to the original requester.
+        call_query = ProjectDesignerCallRequest.objects.filter(
+            project=project,
+        ).select_related(
+            "requester_membership__user",
+            "requester_membership__organization",
+            "reviewed_by",
+            "reviewed_membership__role_fk",
+        ).order_by("-created_at")
+
+        if not is_consultant and not staff_can_view:
+            call_query = call_query.filter(
+                Q(status__in=("published", "rejected", "closed"))
+                | Q(
+                    requester_membership=membership,
+                    status="pending_review",
+                )
+            )
+
+        call_requests = [{
+            "id": item.pk,
+            "requester_name": (
+                item.requester_membership.user.get_full_name()
+                or item.requester_membership.user.username
+            ),
+            "requester_role": item.requester_role,
+            "description": item.description,
+            "status": item.status,
+            "created_at": item.created_at,
+            "reviewed_by_name": (
+                (
+                    item.reviewed_by.get_full_name()
+                    or item.reviewed_by.username
+                )
+                if item.reviewed_by_id else ""
+            ),
+            "reviewed_role": (
+                item.reviewed_membership.role_fk.name
+                if (
+                    item.reviewed_membership_id
+                    and item.reviewed_membership.role_fk_id
+                )
+                else ""
+            ),
+            "reviewed_at": item.reviewed_at,
+        } for item in call_query]
+
+        # Historical items are restricted to this project and contain
+        # no workshop identity data.
+        history = []
+
+        ended_participations = (
+            ProjectDesignerParticipation.objects.filter(
+                project=project,
+                status="ended",
+            ).select_related("membership__user")
+            .order_by("-ended_at")
+        )
+
+        if is_designer:
+            ended_participations = ended_participations.filter(
+                membership=membership
+            )
+
+        for item in ended_participations:
+            user = item.membership.user
+            history.append({
+                "name": user.get_full_name() or user.username,
+                "role_label": (
+                    "طراح مسئول سابق"
+                    if item.participation_role == "lead"
+                    else "طراح همکار سابق"
+                ),
+                "status": "ended",
+                "date": item.ended_at,
+            })
+
+        historical_invitations = invitation_query.filter(
+            status__in=("rejected", "expired", "closed")
+        )
+        for item in historical_invitations:
+            history.append({
+                "name": (
+                    item.membership.user.get_full_name()
+                    or item.membership.user.username
+                ),
+                "role_label": "دعوت‌نامه طراح",
+                "status": item.status,
+                "date": item.responded_at or item.updated_at,
+            })
+
+        historical_calls = call_query.filter(
+            status__in=("rejected", "closed")
+        )
+        for item in historical_calls:
+            history.append({
+                "name": "درخواست همکاری با طراحان",
+                "role_label": item.requester_role,
+                "status": item.status,
+                "date": item.reviewed_at or item.updated_at,
+            })
+
+        can_request_call = bool(
+            is_customer or is_consultant or is_winning_workshop
+        )
+
+        return Response({
+            "project_id": project.pk,
+            "members": members,
+            "invitations": invitations,
+            "call_requests": call_requests,
+            "history": history,
+            "can_request_call": can_request_call,
+            "viewer_role": (
+                "operations" if staff_can_view
+                else "consultant" if is_consultant
+                else "customer" if is_customer
+                else "workshop" if is_winning_workshop
+                else "designer"
+            ),
+        })
+
+
 
 # =====================================
 # CONSULTANT STANDARDIZATION
@@ -1347,53 +1768,76 @@ class CustomerStandardizationGlobalReviewView(
 # PROJECT ATTACHMENTS
 # =====================================
 
-class ProjectAttachmentListCreateView(
-    generics.ListCreateAPIView
-):
-
+class ProjectAttachmentListCreateView(generics.ListCreateAPIView):
     serializer_class = ProjectAttachmentSerializer
-
-    permission_classes = [
-        IsAuthenticated
-    ]
-
+    permission_classes = [IsAuthenticated]
 
     def get_project_queryset(self):
-
-        return get_project_file_access_queryset(
-            self.request.user
-        )
-
+        return get_project_file_access_queryset(self.request.user)
 
     def get_project(self):
-
         return get_object_or_404(
             self.get_project_queryset(),
-            id=self.kwargs["pk"]
+            id=self.kwargs["pk"],
         )
 
-
     def get_queryset(self):
-
-        project = self.get_project()
-
-        return ProjectAttachment.objects.filter(
-            project=project
-        ).order_by("-created_at")
-
-
-    def perform_create(self, serializer):
-
         project = self.get_project()
         user = self.request.user
 
-        # FEEMAAS internal users
-        if user.is_superuser or user.is_staff:
+        queryset = ProjectAttachment.objects.filter(project=project)
+
+        is_designer, has_active_participation = (
+            get_project_designer_access_state(project, user)
+        )
+
+        if is_designer:
+            allowed = Q(owner_role__in=["customer", "consultant", "workshop"])
+            if has_active_participation:
+                allowed |= Q(
+                    owner_role="designer",
+                    file_type="design",
+                )
+            queryset = queryset.filter(allowed)
+
+        return queryset.order_by("-created_at")
+
+    def perform_create(self, serializer):
+        project = self.get_project()
+        user = self.request.user
+
+        if project.status in ("completed", "cancelled"):
+            raise PermissionDenied(
+                "بارگذاری فایل در پروژه بسته‌شده مجاز نیست."
+            )
+
+        is_designer, has_active_participation = (
+            get_project_designer_access_state(project, user)
+        )
+
+        if is_designer:
+            if not has_active_participation:
+                raise PermissionDenied(
+                    "طراح دعوت‌شده تا زمان پذیرش دعوت مجاز به بارگذاری فایل نیست."
+                )
+
+            owner_role = "designer"
+            attachment = serializer.save(
+                project=project,
+                uploaded_by=user,
+                owner_role=owner_role,
+                file_type="design",
+            )
+
+        elif user.is_superuser or user.is_staff:
             owner_role = "company"
+            attachment = serializer.save(
+                project=project,
+                uploaded_by=user,
+                owner_role=owner_role,
+            )
 
         else:
-            # A workshop may access the project through its tender
-            # participation without having a ProjectAssignment.
             workshop_access = TenderParticipant.objects.filter(
                 tender__project=project,
                 organization__organization_type="workshop",
@@ -1403,11 +1847,9 @@ class ProjectAttachmentListCreateView(
 
             if workshop_access:
                 owner_role = "workshop"
-
             else:
                 assignment = (
-                    project.assignments
-                    .filter(
+                    project.assignments.filter(
                         membership__user=user,
                         membership__status="active",
                         status="active",
@@ -1425,7 +1867,6 @@ class ProjectAttachmentListCreateView(
                         if assignment.membership.role_fk
                         else ""
                     )
-
                     role_map = {
                         "customer": "customer",
                         "consultant": "consultant",
@@ -1433,33 +1874,23 @@ class ProjectAttachmentListCreateView(
                         "designer": "designer",
                         "company": "company",
                     }
-
-                    owner_role = role_map.get(
-                        role_name,
-                        "customer",
-                    )
-
+                    owner_role = role_map.get(role_name, "customer")
                 else:
-                    # Project customer without a project assignment.
                     owner_role = "customer"
 
-        attachment = serializer.save(
-            project=project,
-            uploaded_by=user,
-            owner_role=owner_role,
-        )
-
-        membership = get_unique_project_actor_membership(
-            project,
-            user,
-            owner_role,
-        )
+            attachment = serializer.save(
+                project=project,
+                uploaded_by=user,
+                owner_role=owner_role,
+            )
 
         create_project_activity(
             project=project,
             event_type="project.attachment_uploaded",
             actor=user,
-            membership=membership,
+            membership=get_unique_project_actor_membership(
+                project, user, owner_role
+            ),
             metadata={
                 "attachment_id": attachment.pk,
                 "title": attachment.title or attachment.file.name,
@@ -1469,47 +1900,41 @@ class ProjectAttachmentListCreateView(
         )
 
 
-class ProjectFileCenterView(
-    generics.ListAPIView
-):
-
+class ProjectFileCenterView(generics.ListAPIView):
     serializer_class = ProjectAttachmentSerializer
+    permission_classes = [IsAuthenticated]
 
-    permission_classes = [
-        IsAuthenticated
-    ]
+    def get_project(self):
+        return get_object_or_404(
+            get_project_file_access_queryset(self.request.user),
+            id=self.kwargs["pk"],
+        )
 
     def get_queryset(self):
+        project = self.get_project()
+        user = self.request.user
 
-        project = get_object_or_404(
-            get_project_file_access_queryset(
-                self.request.user
-            ),
-            id=self.kwargs["pk"]
+        queryset = ProjectAttachment.objects.filter(
+            project=project,
+        ).select_related("uploaded_by")
+
+        is_designer, has_active_participation = (
+            get_project_designer_access_state(project, user)
         )
 
-        return ProjectAttachment.objects.filter(
-            project=project
-        ).select_related(
-            "uploaded_by"
-        ).order_by(
-            "-created_at"
-        )
+        if is_designer:
+            allowed = Q(owner_role__in=["customer", "consultant", "workshop"])
+            if has_active_participation:
+                allowed |= Q(
+                    owner_role="designer",
+                    file_type="design",
+                )
+            queryset = queryset.filter(allowed)
 
-    def list(
-        self,
-        request,
-        *args,
-        **kwargs
-    ):
+        return queryset.order_by("-created_at")
 
-        project = get_object_or_404(
-            get_project_file_access_queryset(
-                request.user
-            ),
-            id=kwargs["pk"]
-        )
-
+    def list(self, request, *args, **kwargs):
+        project = self.get_project()
         queryset = self.get_queryset()
 
         data = {
@@ -1520,101 +1945,42 @@ class ProjectFileCenterView(
             "company": [],
         }
 
-        # -----------------------------------------
-        # PROJECT ATTACHMENTS
-        # -----------------------------------------
+        serializer = self.get_serializer(queryset, many=True)
 
-        serializer = self.get_serializer(
-            queryset,
-            many=True
-        )
-
-        for item, obj in zip(
-            serializer.data,
-            queryset
-        ):
-
+        for item, obj in zip(serializer.data, queryset):
             role = obj.owner_role
-
             if role in data:
-
                 item["source"] = "project"
-
-                data[role].append(
-                    item
-                )
-
-        # -----------------------------------------
-        # CONSULTANT STANDARDIZATION FILES
-        # -----------------------------------------
+                data[role].append(item)
 
         specification_attachments = (
             SpecificationAttachment.objects
-            .filter(
-                specification__tender__project=project
-            )
-            .select_related(
-                "uploaded_by",
-                "specification",
-            )
-            .order_by(
-                "-created_at"
-            )
+            .filter(specification__tender__project=project)
+            .select_related("uploaded_by", "specification")
+            .order_by("-created_at")
         )
 
         for attachment in specification_attachments:
-
             data["consultant"].append({
-
-                "id":
-                    attachment.id,
-
-                "file":
-                    attachment.file.url
-                    if attachment.file
-                    else "",
-
-                "file_type":
-                    "document",
-
-                "title":
-                    attachment.title or "",
-
-                "description":
-                    "",
-
-                "version":
-                    1,
-
-                "created_at":
-                    attachment.created_at,
-
-                "uploaded_by":
-                    attachment.uploaded_by_id,
-
-                "owner_role":
-                    "consultant",
-
-                "source":
-                    "standardization",
-
-                "specification_title":
+                "id": attachment.id,
+                "file": attachment.file.url if attachment.file else "",
+                "file_type": "document",
+                "title": attachment.title or "",
+                "description": "",
+                "version": 1,
+                "created_at": attachment.created_at,
+                "uploaded_by": attachment.uploaded_by_id,
+                "owner_role": "consultant",
+                "source": "standardization",
+                "specification_title": (
                     attachment.specification.title
                     if attachment.specification
-                    else "",
-
+                    else ""
+                ),
             })
 
-        # -----------------------------------------
-        # RETURN ROLE-BASED FILE CENTER
-        # -----------------------------------------
+        return Response(data)
 
-        return Response(
-            data
-        )
-# =====================================
-# PROJECT ATTACHMENT DELETE
-# =====================================
 
 class ProjectAttachmentDeleteView(
     generics.DestroyAPIView
@@ -1652,6 +2018,53 @@ class ProjectAttachmentDeleteView(
                 },
             )
             super().perform_destroy(instance)
+
+class DesignerProjectAttachmentDeleteView(generics.DestroyAPIView):
+    serializer_class = ProjectAttachmentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        project = get_object_or_404(
+            get_project_file_access_queryset(self.request.user),
+            id=self.kwargs["project_id"],
+        )
+
+        if project.status in ("completed", "cancelled"):
+            return ProjectAttachment.objects.none()
+
+        is_designer, has_active_participation = (
+            get_project_designer_access_state(project, self.request.user)
+        )
+        if not is_designer or not has_active_participation:
+            return ProjectAttachment.objects.none()
+
+        return ProjectAttachment.objects.filter(
+            project=project,
+            uploaded_by=self.request.user,
+            owner_role="designer",
+            file_type="design",
+        )
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            create_project_activity(
+                project=instance.project,
+                event_type="project.attachment_deleted",
+                actor=self.request.user,
+                membership=get_unique_project_actor_membership(
+                    instance.project,
+                    self.request.user,
+                    "designer",
+                ),
+                metadata={
+                    "attachment_id": instance.pk,
+                    "title": instance.title or instance.file.name,
+                    "file_type": instance.file_type,
+                    "owner_role": "designer",
+                },
+            )
+            super().perform_destroy(instance)
+
 
 class WorkshopProjectAttachmentDeleteView(generics.DestroyAPIView):
     serializer_class = ProjectAttachmentSerializer
@@ -2285,6 +2698,247 @@ class ProjectTenderSelectWinnerView(
 # SEND PROJECT TO CONSULTANT
 # =====================================
 
+
+class ProjectDesignerCallRequestListCreateView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        project = get_object_or_404(Project, pk=pk)
+        membership = get_active_membership(request)
+        if not membership:
+            raise PermissionDenied("Select an active workspace first.")
+
+        role_name = membership.role_fk.name if membership.role_fk_id else membership.role
+        if (
+            role_name != "consultant"
+            or membership.organization.organization_type != "company"
+            or not ProjectAssignment.objects.filter(
+                project=project, membership=membership, status="active"
+            ).exists()
+        ):
+            raise PermissionDenied(
+                "Only the assigned project consultant can view these requests."
+            )
+
+        items = ProjectDesignerCallRequest.objects.filter(
+            project=project, status="pending_review"
+        ).select_related(
+            "requester_membership__user",
+            "requester_membership__organization",
+        )
+
+        return Response({"results": [{
+            "id": item.pk,
+            "project_id": item.project_id,
+            "requester_role": item.requester_role,
+            "requester_name": (
+                item.requester_membership.user.get_full_name()
+                or item.requester_membership.user.username
+            ),
+            "requester_username": item.requester_membership.user.username,
+            "requester_organization": item.requester_membership.organization.name,
+            "description": item.description,
+            "status": item.status,
+            "created_at": item.created_at,
+        } for item in items]})
+
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk)
+        membership = get_active_membership(request)
+        if not membership:
+            raise PermissionDenied("Select an active workspace first.")
+
+        description = request.data.get("description", "")
+        if not isinstance(description, str):
+            return Response(
+                {"error": "Description must be a string."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            item = create_project_designer_call_request(
+                project, membership, description
+            )
+        except ValueError as exc:
+            return Response(
+                {"error": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({
+            "id": item.pk,
+            "project_id": item.project_id,
+            "requester_role": item.requester_role,
+            "status": item.status,
+            "description": item.description,
+            "created_at": item.created_at,
+        }, status=status.HTTP_201_CREATED)
+
+
+class ProjectDesignerCallRequestReviewView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+    action = None
+
+    def post(self, request, pk, request_id):
+        item = get_object_or_404(
+            ProjectDesignerCallRequest, pk=request_id, project_id=pk
+        )
+        membership = get_active_membership(request)
+        if not membership:
+            raise PermissionDenied("Select an active workspace first.")
+
+        try:
+            if self.action == "approve":
+                item = approve_project_designer_call_request(item, membership)
+            else:
+                reason = request.data.get("reason", "")
+                if not isinstance(reason, str):
+                    return Response(
+                        {"error": "Reason must be a string."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                item = reject_project_designer_call_request(
+                    item, membership, reason
+                )
+        except ValueError as exc:
+            return Response(
+                {"error": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({
+            "id": item.pk,
+            "project_id": item.project_id,
+            "status": item.status,
+            "reviewed_at": item.reviewed_at,
+            "published_at": item.published_at,
+            "rejection_reason": item.rejection_reason,
+        })
+
+
+class ApproveProjectDesignerCallRequestView(
+    ProjectDesignerCallRequestReviewView
+):
+    action = "approve"
+
+
+class RejectProjectDesignerCallRequestView(
+    ProjectDesignerCallRequestReviewView
+):
+    action = "reject"
+
+
+class DesignerInvitationAccessMixin:
+    permission_classes = [IsAuthenticated]
+
+    def get_designer_membership(self, request):
+        membership = get_active_membership(request)
+        if not membership:
+            raise PermissionDenied("Select an active workspace first.")
+
+        role_name = (
+            membership.role_fk.name
+            if membership.role_fk_id else membership.role
+        )
+        if (
+            membership.status != "active"
+            or role_name != "designer"
+            or membership.organization.organization_type != "designer"
+            or membership.organization.status != "active"
+            or not membership.user.is_active
+        ):
+            raise PermissionDenied(
+                "An active designer workspace is required."
+            )
+        return membership
+
+
+class DesignerInvitationListView(
+    DesignerInvitationAccessMixin,
+    generics.GenericAPIView,
+):
+    def get(self, request):
+        membership = self.get_designer_membership(request)
+        invitations = (
+            ProjectDesignerInvitation.objects
+            .filter(
+                membership=membership,
+                status__in=("pending", "viewed"),
+            )
+            .select_related("project")
+            .order_by("-created_at")
+        )
+
+        return Response({
+            "results": [{
+                "id": item.pk,
+                "project_id": item.project_id,
+                "project_title": item.project.title,
+                "project_description": item.project.description,
+                "project_location": item.project.location,
+                "project_status": item.project.status,
+                "required_delivery_days": item.project.required_delivery_days,
+                "request_description": item.request_description,
+                "status": item.status,
+                "created_at": item.created_at,
+                "response_deadline": item.response_deadline,
+            } for item in invitations]
+        })
+
+
+class DesignerInvitationActionView(
+    DesignerInvitationAccessMixin,
+    generics.GenericAPIView,
+):
+    action = None
+
+    def post(self, request, invitation_id):
+        membership = self.get_designer_membership(request)
+        invitation = get_object_or_404(
+            ProjectDesignerInvitation,
+            pk=invitation_id,
+            membership=membership,
+        )
+
+        try:
+            if self.action == "view":
+                result = view_designer_invitation(invitation, membership)
+            elif self.action == "accept":
+                result = accept_designer_invitation(invitation, membership)
+            elif self.action == "reject":
+                result = reject_designer_invitation(invitation, membership)
+            else:
+                raise ValueError("Unsupported invitation action.")
+        except ValueError as exc:
+            return Response(
+                {"error": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        participation = result.get("participation")
+        return Response({
+            "id": result["invitation"].pk,
+            "project_id": result["invitation"].project_id,
+            "status": result["status"],
+            "participation_role": (
+                participation.participation_role
+                if participation else None
+            ),
+        })
+
+
+class ViewDesignerInvitationView(DesignerInvitationActionView):
+    action = "view"
+
+
+class AcceptDesignerInvitationView(DesignerInvitationActionView):
+    action = "accept"
+
+
+class RejectDesignerInvitationView(DesignerInvitationActionView):
+    action = "reject"
+
+
 class SendProjectToConsultantView(
     generics.GenericAPIView
 ):
@@ -2373,7 +3027,13 @@ class ConsultantMyProjectsView(
             return Project.objects.none()
 
 
-        return annotate_project_last_activity(
-            get_consultant_projects(membership)
+        projects = get_consultant_projects(membership).annotate(
+            has_pending_designer_call=Exists(
+                ProjectDesignerCallRequest.objects.filter(
+                    project=OuterRef("pk"),
+                    status="pending_review",
+                )
+            )
         )
+        return annotate_project_last_activity(projects)
 

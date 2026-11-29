@@ -1,4 +1,4 @@
-﻿/*
+/*
 ============================================================
  FEEMAAS PROJECT CARD
  Card -> Summary Modal -> Project Detail
@@ -566,6 +566,8 @@ function createProjectCard(project) {
                 }
             </span>
 
+
+
         </div>
 
     `;
@@ -864,6 +866,7 @@ function showProject(project) {
     ========================================================
     */
 
+
     detail.innerHTML = `
 
         <div class="project-summary">
@@ -945,8 +948,6 @@ function showProject(project) {
                 </p>
 
             </div>
-
-
             <!-- JOURNEY -->
 
             ${journeyHtml}
@@ -1088,6 +1089,7 @@ function showProject(project) {
     modal.classList.add(
         "active"
     );
+
 
 
     /*
@@ -1767,6 +1769,14 @@ const projectProgressHtml =
                 <button
                     type="button"
                     class="project-detail-tab"
+                    data-project-tab="members"
+                >
+                    اعضای پروژه
+                </button>
+
+                <button
+                    type="button"
+                    class="project-detail-tab"
                     data-project-tab="reports"
                 >
                     گزارش‌ها
@@ -1901,6 +1911,19 @@ const projectProgressHtml =
             >
                 <div class="project-tab-panel project-activity-panel">
                     <div data-project-timeline-mount></div>
+                </div>
+            </div>
+
+            <div
+                class="project-detail-tab-content hidden"
+                data-project-tab-content="members"
+            >
+                <div class="project-tab-panel project-members-panel">
+                    <span class="eyebrow">PROJECT MEMBERS</span>
+                    <h3>اعضای پروژه</h3>
+                    <div data-project-members-mount>
+                        برای مشاهده اعضا، این بخش را باز کنید.
+                    </div>
                 </div>
             </div>
 
@@ -2067,6 +2090,254 @@ const projectProgressHtml =
                                 "hidden"
                             );
 
+                        }
+
+                        if (target === "members") {
+                            const membersMount = targetPanel
+                                ? targetPanel.querySelector("[data-project-members-mount]")
+                                : null;
+
+                            if (membersMount) {
+                                membersMount.textContent = "در حال دریافت اطلاعات اعضای پروژه...";
+
+                                fetch(`/api/projects/${project.id}/members/`, {
+                                    method: "GET",
+                                    credentials: "same-origin",
+                                    headers: {
+                                        "Accept": "application/json"
+                                    }
+                                })
+                                .then(async response => {
+                                    const data = await response.json().catch(() => ({}));
+                                    if (!response.ok) {
+                                        throw new Error(
+                                            data.detail || data.error ||
+                                            "دریافت اطلاعات اعضای پروژه ممکن نشد."
+                                        );
+                                    }
+                                    return data;
+                                })
+                                .then(data => {
+                                    membersMount.replaceChildren();
+
+                                    membersMount.classList.add("project-members-layout");
+
+                                    const roleLabels = {
+                                        customer: "مشتری",
+                                        consultant: "مشاور",
+                                        designer: "طراح",
+                                        workshop: "کارگاه",
+                                        staff: "عملیات"
+                                    };
+                                    const statusLabels = {
+                                        pending_review: "در انتظار بررسی مشاور",
+                                        published: "فراخوان منتشر شده",
+                                        rejected: "درخواست رد شده",
+                                        closed: "درخواست بسته شده",
+                                        accepted: "پذیرفته شده",
+                                        viewed: "مشاهده شده",
+                                        expired: "منقضی شده"
+                                    };
+
+                                    const renderSection = (icon, heading, items, type) => {
+                                        const section = document.createElement("section");
+                                        section.className = "project-members-section project-members-" + type;
+
+                                        const header = document.createElement("div");
+                                        header.className = "project-members-section-header";
+
+                                        const iconBox = document.createElement("span");
+                                        iconBox.className = "project-members-icon";
+                                        iconBox.setAttribute("aria-hidden", "true");
+                                        iconBox.textContent = icon;
+
+                                        const title = document.createElement("h4");
+                                        title.textContent = heading;
+                                        header.append(iconBox, title);
+                                        section.appendChild(header);
+
+                                        if (!items.length) {
+                                            const empty = document.createElement("p");
+                                            empty.className = "project-members-empty";
+                                            empty.textContent = "موردی برای نمایش وجود ندارد.";
+                                            section.appendChild(empty);
+                                        } else {
+                                            const list = document.createElement("ul");
+                                            list.className = "project-members-list";
+
+                                            items.forEach(item => {
+                                                const row = document.createElement("li");
+                                                row.className = "project-members-row";
+
+                                                const name = document.createElement("strong");
+                                                name.textContent = item.name || item.username ||
+                                                    item.project_title || item.requester_name ||
+                                                    "عضو پروژه";
+
+                                                const detail = document.createElement("span");
+                                                const rawStatus = item.status || "";
+                                                const role = item.role_label ||
+                                                    roleLabels[item.requester_role] ||
+                                                    item.status_label || "";
+                                                const status = statusLabels[rawStatus] || rawStatus;
+                                                detail.textContent = [role, status]
+                                                    .filter(Boolean).join(" · ");
+
+                                                row.appendChild(name);
+                                                if (detail.textContent) row.appendChild(detail);
+
+                                                if (type === "calls" && item.description) {
+                                                    const description = document.createElement("p");
+                                                    description.className = "project-members-request-description";
+                                                    description.textContent = item.description;
+                                                    row.appendChild(description);
+                                                }
+
+                                                if (
+                                                    type === "calls" &&
+                                                    item.status === "published" &&
+                                                    item.reviewed_role === "consultant" &&
+                                                    item.reviewed_at
+                                                ) {
+                                                    const publishedNote = document.createElement("p");
+                                                    publishedNote.className = "project-members-call-published-note";
+                                                    publishedNote.textContent =
+                                                        "مشاور درخواست اضافه شدن طراح به پروژه را برای طراحان ارسال کرد";
+                                                    row.appendChild(publishedNote);
+                                                }
+
+                                                list.appendChild(row);
+                                            });
+                                            section.appendChild(list);
+                                        }
+                                        membersMount.appendChild(section);
+                                    };
+
+                                    renderSection("♙", "اعضای فعال", data.members || [], "active");
+                                    renderSection("✉", "دعوت‌نامه‌ها", data.invitations || [], "invitations");
+                                    renderSection("✦", "درخواست‌های همکاری با طراحان", data.call_requests || [], "calls");
+
+                                    const activeCall = (data.call_requests || []).find(item =>
+                                        ["pending_review", "published"].includes(item.status)
+                                    );
+
+                                    if (activeCall) {
+                                        const statusCard = document.createElement("section");
+                                        statusCard.className = "project-members-status-card";
+
+                                        const statusTitle = document.createElement("h4");
+                                        statusTitle.textContent = "وضعیت درخواست طراحی";
+
+                                        const statusText = document.createElement("p");
+                                        statusText.textContent =
+                                            statusLabels[activeCall.status] ||
+                                            "درخواست فعال برای این پروژه ثبت شده است.";
+
+                                        const statusHint = document.createElement("p");
+                                        statusHint.textContent = activeCall.status === "pending_review"
+                                            ? "پس از بررسی مشاور مسئول، نتیجه در همین بخش قابل مشاهده خواهد بود."
+                                            : "فراخوان منتشر شده و در مرحله دریافت پاسخ طراحان است.";
+
+                                        statusCard.append(statusTitle, statusText, statusHint);
+                                        membersMount.appendChild(statusCard);
+                                    }
+
+                                    if (!activeCall && data.can_request_call === true) {
+                                        const form = document.createElement("form");
+                                        form.className = "project-members-call-form";
+
+                                        const heading = document.createElement("h4");
+                                        heading.textContent = "درخواست همکاری با طراحان";
+
+                                        const descriptionLabel = document.createElement("label");
+                                        descriptionLabel.className = "project-members-form-label";
+                                        descriptionLabel.textContent = "توضیحات درخواست طراحی";
+
+                                        const description = document.createElement("textarea");
+                                        description.name = "description";
+                                        description.rows = 4;
+                                        description.maxLength = 5000;
+                                        description.required = true;
+                                        description.placeholder =
+                                            "شرح تخصص یا همکاری طراحی موردنیاز...";
+
+                                        const counter = document.createElement("span");
+                                        counter.className = "project-members-character-count";
+                                        counter.textContent = "۰ / ۵۰۰۰";
+                                        description.addEventListener("input", () => {
+                                            counter.textContent =
+                                                description.value.length.toLocaleString("fa-IR") + " / ۵۰۰۰";
+                                        });
+
+                                        const submit = document.createElement("button");
+                                        submit.type = "submit";
+                                        submit.className = "project-members-submit";
+                                        submit.innerHTML = "<span aria-hidden='true'>➤</span> ثبت درخواست";
+
+                                        const feedback = document.createElement("p");
+                                        feedback.setAttribute("role", "status");
+
+                                        form.append(heading, descriptionLabel, description, counter, submit, feedback);
+                                        form.addEventListener("submit", async event => {
+                                            event.preventDefault();
+                                            const value = description.value.trim();
+                                            if (!value) {
+                                                feedback.textContent =
+                                                    "لطفاً توضیحات درخواست را وارد کنید.";
+                                                return;
+                                            }
+
+                                            submit.disabled = true;
+                                            feedback.textContent = "در حال ثبت درخواست...";
+
+                                            try {
+                                                const csrf = typeof getCookie === "function"
+                                                    ? getCookie("csrftoken")
+                                                    : null;
+                                                const headers = {
+                                                    "Content-Type": "application/json",
+                                                    "Accept": "application/json"
+                                                };
+                                                if (csrf) headers["X-CSRFToken"] = csrf;
+
+                                                const response = await fetch(
+                                                    `/api/projects/${project.id}/designer-call-requests/`,
+                                                    {
+                                                        method: "POST",
+                                                        credentials: "same-origin",
+                                                        headers,
+                                                        body: JSON.stringify({
+                                                            description: value
+                                                        })
+                                                    }
+                                                );
+                                                const result = await response.json().catch(() => ({}));
+                                                if (!response.ok) {
+                                                    throw new Error(
+                                                        result.error || result.detail ||
+                                                        "ثبت درخواست انجام نشد."
+                                                    );
+                                                }
+
+                                                feedback.textContent =
+                                                    "درخواست با موفقیت ثبت شد. برای مشاهده وضعیت، اطلاعات اعضای پروژه را دوباره بازخوانی کن.";
+                                                submit.disabled = true;
+                                                description.disabled = true;
+                                            } catch (error) {
+                                                feedback.textContent =
+                                                    error.message || "خطا در ارتباط با سرور.";
+                                                submit.disabled = false;
+                                            }
+                                        });
+
+                                        membersMount.appendChild(form);
+                                    }
+                                })
+                                .catch(error => {
+                                    membersMount.textContent =
+                                        error.message || "خطا در دریافت اطلاعات اعضای پروژه.";
+                                });
+                            }
                         }
 
                         if (target === "messages") {

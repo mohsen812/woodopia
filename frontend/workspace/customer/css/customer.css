@@ -1,4 +1,4 @@
-﻿/*
+/*
 ==================================================
 FEEMAAS CUSTOMER WORKSPACE
 MVP-10.2
@@ -1384,6 +1384,8 @@ body {
 --------------------------------------------------------- */
 
 .project-card-bottom {
+
+    flex-wrap: wrap;
 
     position: relative;
 
@@ -7486,5 +7488,183 @@ body.collaboration-modal-open {
         direction: rtl;
         flex: 0 0 auto;
         margin-left: 8px;
+    }
+}
+
+/* ---------------------------------------------------------
+   CUSTOMER DESIGNER CALL CTA
+--------------------------------------------------------- */
+
+.designer-call-card-action {
+    position: relative;
+    z-index: 4;
+    flex: 1 0 100%;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.designer-call-open-button,
+.designer-call-submit-button {
+    border: 1px solid rgba(94, 234, 212, .35);
+    border-radius: 10px;
+    padding: 9px 14px;
+    color: #8af9eb;
+    background: rgba(0, 255, 213, .09);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.designer-call-open-button:disabled,
+.designer-call-submit-button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+.designer-call-request-form {
+    display: grid;
+    gap: 9px;
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid rgba(94, 234, 212, .18);
+    border-radius: 12px;
+    background: rgba(5, 12, 24, .62);
+}
+
+.designer-call-request-form[hidden] {
+    display: none;
+}
+
+.designer-call-request-form label {
+    color: #c9d8e9;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.designer-call-request-form textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    resize: vertical;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 9px;
+    padding: 10px;
+    color: #edf6ff;
+    background: rgba(255, 255, 255, .045);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.designer-call-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.designer-call-cancel-button {
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 9px;
+    padding: 9px 12px;
+    color: #c2ccda;
+    background: rgba(255, 255, 255, .045);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.designer-call-feedback {
+    min-height: 16px;
+    margin: 0;
+    color: #8af9eb;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+
+
+/* CUSTOMER DESIGNER CALL MODAL */
+#project-modal #project-detail .project-summary-designer-call {
+    position: relative;
+    overflow: hidden;
+    margin: 18px 0;
+    padding: 18px;
+    border: 1px solid rgba(56, 189, 248, .32);
+    border-radius: 16px;
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(14, 165, 233, .17), transparent 55%),
+        linear-gradient(125deg, rgba(8, 30, 52, .96), rgba(10, 19, 38, .96));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+}
+
+#project-modal #project-detail .designer-call-heading {
+    display: grid;
+    gap: 6px;
+    color: #e8f6ff;
+    font-size: 14px;
+}
+
+#project-modal #project-detail .designer-call-kicker {
+    color: #55d8f5;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+#project-modal #project-detail .designer-call-intro,
+#project-modal #project-detail .designer-call-pending {
+    margin: 9px 0 13px;
+    color: #b9cadd;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+#project-modal #project-detail .designer-call-open-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 40px;
+    padding: 9px 18px;
+    border: 1px solid rgba(56, 189, 248, .55);
+    border-radius: 10px;
+    color: #f0fbff;
+    background: linear-gradient(110deg, #087ca8, #1456a0);
+    box-shadow: 0 0 18px rgba(14, 165, 233, .2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+#project-modal #project-detail .designer-call-open-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 24px rgba(14, 165, 233, .38);
+}
+
+#project-modal #project-detail .designer-call-request-form {
+    margin-top: 14px;
+}
+
+#project-modal #project-detail .project-summary-designer-call.is-pending {
+    border-color: rgba(45, 212, 191, .34);
+    background: linear-gradient(120deg, rgba(8, 45, 48, .9), rgba(10, 26, 39, .96));
+}
+
+#project-modal #project-detail .designer-call-pending {
+    margin-bottom: 0;
+    color: #7cebd8;
+}
+
+@media (max-width: 640px) {
+    #project-modal #project-detail .project-summary-designer-call {
+        margin: 14px 0;
+        padding: 14px;
+    }
+
+    #project-modal #project-detail .designer-call-open-button {
+        width: 100%;
     }
 }

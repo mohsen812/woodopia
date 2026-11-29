@@ -257,6 +257,54 @@ class ProjectActivity(models.Model):
             "Project consultant reassigned",
         ),
         (
+            "project.designer_reassigned",
+            "Project lead designer reassigned",
+        ),
+        (
+            "project.designer_invited",
+            "Designer invited to project",
+        ),
+        (
+            "project.designer_invitation_viewed",
+            "Designer invitation viewed",
+        ),
+        (
+            "project.designer_invitation_accepted",
+            "Designer invitation accepted",
+        ),
+        (
+            "project.designer_invitation_rejected",
+            "Designer invitation rejected",
+        ),
+        (
+            "project.designer_invitation_expired",
+            "Designer invitation expired",
+        ),
+        (
+            "project.designer_invitation_closed",
+            "Designer invitation closed",
+        ),
+        (
+            "project.designer_call_requested",
+            "Designer call requested",
+        ),
+        (
+            "project.designer_call_approved",
+            "Designer call approved",
+        ),
+        (
+            "project.designer_call_rejected",
+            "Designer call rejected",
+        ),
+        (
+            "project.designer_call_published",
+            "Designer call published",
+        ),
+        (
+            "project.designer_call_closed",
+            "Designer call closed",
+        ),
+        (
             "project.attachment_uploaded",
             "Project attachment uploaded",
         ),
@@ -847,3 +895,298 @@ class ProjectVisual(models.Model):
     def __str__(self):
 
         return f"{self.project.title} - {self.name}"
+
+
+class ProjectDesignerInvitation(models.Model):
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("viewed", "Viewed"),
+        ("accepted", "Accepted"),
+        ("rejected", "Rejected"),
+        ("expired", "Expired"),
+        ("closed", "Closed"),
+    ]
+
+    INVITER_ROLE_CHOICES = [
+        ("customer", "Customer"),
+        ("consultant", "Consultant"),
+        ("workshop", "Workshop"),
+        ("operations", "Operations"),
+    ]
+
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="designer_invitations",
+    )
+
+    membership = models.ForeignKey(
+        "organizations.Membership",
+        on_delete=models.PROTECT,
+        related_name="project_designer_invitations",
+    )
+
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sent_designer_invitations",
+    )
+
+    inviter_role = models.CharField(
+        max_length=20,
+        choices=INVITER_ROLE_CHOICES,
+    )
+
+    request_description = models.TextField(
+        blank=True,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="pending",
+    )
+
+    response_deadline = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    viewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    responded_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "membership"],
+                condition=models.Q(status__in=["pending", "viewed"]),
+                name="uq_open_designer_invite",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["project", "status"],
+                name="idx_des_inv_project_status",
+            ),
+            models.Index(
+                fields=["membership", "status"],
+                name="idx_des_inv_member_status",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Designer invitation: project {self.project_id}, "
+            f"membership {self.membership_id}"
+        )
+
+
+class ProjectDesignerParticipation(models.Model):
+
+    ROLE_CHOICES = [
+        ("lead", "Lead Designer"),
+        ("collaborator", "Collaborator"),
+    ]
+
+    STATUS_CHOICES = [
+        ("active", "Active"),
+        ("ended", "Ended"),
+    ]
+
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="designer_participations",
+    )
+
+    membership = models.ForeignKey(
+        "organizations.Membership",
+        on_delete=models.PROTECT,
+        related_name="project_designer_participations",
+    )
+
+    invitation = models.OneToOneField(
+        ProjectDesignerInvitation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="participation",
+    )
+
+    participation_role = models.CharField(
+        max_length=20,
+        choices=ROLE_CHOICES,
+        default="lead",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="active",
+    )
+
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_designer_participations",
+    )
+
+    started_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    ended_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-started_at", "-id"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "membership"],
+                condition=models.Q(status="active"),
+                name="uq_proj_des_part_active",
+            ),
+            models.UniqueConstraint(
+                fields=["project"],
+                condition=models.Q(
+                    status="active",
+                    participation_role="lead",
+                ),
+                name="uq_proj_des_lead_active",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["project", "status"],
+                name="idx_des_part_project_status",
+            ),
+            models.Index(
+                fields=["membership", "status"],
+                name="idx_des_part_member_status",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Designer {self.membership_id} - "
+            f"project {self.project_id} ({self.participation_role})"
+        )
+
+
+class ProjectDesignerCallRequest(models.Model):
+
+    STATUS_CHOICES = [
+        ("pending_review", "Pending consultant review"),
+        ("published", "Published"),
+        ("rejected", "Rejected"),
+        ("closed", "Closed"),
+    ]
+
+    REQUESTER_ROLE_CHOICES = [
+        ("customer", "Customer"),
+        ("workshop", "Workshop"),
+        ("consultant", "Consultant"),
+    ]
+
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="designer_call_requests",
+    )
+
+    requester_membership = models.ForeignKey(
+        "organizations.Membership",
+        on_delete=models.PROTECT,
+        related_name="designer_call_requests",
+    )
+
+    requester_role = models.CharField(
+        max_length=20,
+        choices=REQUESTER_ROLE_CHOICES,
+    )
+
+    description = models.TextField(blank=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="pending_review",
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_designer_call_requests",
+    )
+
+    reviewed_membership = models.ForeignKey(
+        "organizations.Membership",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_designer_call_requests",
+    )
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project"],
+                condition=models.Q(
+                    status__in=["pending_review", "published"]
+                ),
+                name="uq_open_designer_call_request",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["project", "status"],
+                name="idx_des_call_project_status",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Designer call request: project {self.project_id} "
+            f"({self.status})"
+        )
