@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 
 from django.utils import timezone
 from datetime import timedelta
+from unittest.mock import patch
 
 from tenders.models import (
     Tender,
@@ -3341,6 +3342,22 @@ class ProjectDesignerInvitationServiceTests(TestCase):
                 project=self.project,
                 event_type="project.designer_invitation_viewed",
             ).exists()
+        )
+
+    @patch("chat.services.refresh_project_chat_access")
+    def test_acceptance_refreshes_project_chat_access_after_commit(self, refresh_chat):
+        invitation = self.create_invitation()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            result = accept_designer_invitation(
+                invitation,
+                self.designer_membership,
+            )
+
+        self.assertEqual(result["status"], "accepted")
+        refresh_chat.assert_called_once_with(
+            self.project.pk,
+            added_by=self.designer_membership,
         )
 
     def test_acceptance_creates_lead_and_closes_competing_invitations(self):

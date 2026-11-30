@@ -1173,6 +1173,18 @@ def accept_designer_invitation(invitation, membership):
             },
         )
 
+    # Refresh chat access only after the invitation transaction commits.
+    # Local import avoids a module-level dependency cycle.
+    from chat.services import refresh_project_chat_access
+
+    transaction.on_commit(
+        lambda project_id=project.pk, added_by=membership:
+            refresh_project_chat_access(
+                project_id,
+                added_by=added_by,
+            )
+    )
+
     return {
         "status": "accepted",
         "invitation": invitation,

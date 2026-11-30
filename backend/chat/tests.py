@@ -16,7 +16,12 @@ from organizations.models import (
     Organization,
     OrganizationRole,
 )
-from projects.models import Project, ProjectAssignment
+from projects.models import (
+    Project,
+    ProjectAssignment,
+    ProjectDesignerInvitation,
+    ProjectDesignerParticipation,
+)
 from projects.services import reassign_project_consultant
 from tenders.models import Tender, TenderParticipant
 
@@ -51,6 +56,10 @@ class ChatServiceTests(TransactionTestCase):
             name="member",
             organization_type="workshop",
         )
+        self.designer_role = OrganizationRole.objects.create(
+            name="designer",
+            organization_type="designer",
+        )
 
         self.customer_user = self.create_user("customer")
         self.consultant_user = self.create_user("consultant")
@@ -58,6 +67,7 @@ class ChatServiceTests(TransactionTestCase):
         self.workshop_user = self.create_user("workshop")
         self.pending_workshop_user = self.create_user("pendingworkshop")
         self.operations_user = self.create_user("operations")
+        self.designer_user = self.create_user("designer")
 
         self.customer_org = self.create_organization(
             "Customer",
@@ -84,6 +94,11 @@ class ChatServiceTests(TransactionTestCase):
             "workshop",
             self.pending_workshop_user,
         )
+        self.designer_org = self.create_organization(
+            "Chat Designer",
+            "designer",
+            self.designer_user,
+        )
 
         self.customer_membership = self.create_membership(
             self.customer_user,
@@ -109,6 +124,11 @@ class ChatServiceTests(TransactionTestCase):
             self.pending_workshop_user,
             self.pending_workshop_org,
             self.workshop_role,
+        )
+        self.designer_membership = self.create_membership(
+            self.designer_user,
+            self.designer_org,
+            self.designer_role,
         )
 
         self.project = Project.objects.create(
@@ -196,6 +216,108 @@ class ChatServiceTests(TransactionTestCase):
 
         self.assertIn(self.workshop_membership.id, eligible_ids)
         self.assertNotIn(self.pending_workshop_membership.id, eligible_ids)
+
+    def test_pending_designer_invitation_does_not_grant_chat_access(self):
+        ProjectDesignerInvitation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            invited_by=self.customer_user,
+            inviter_role="customer",
+            request_description="Design collaboration",
+            status="pending",
+        )
+
+        eligible_ids = set(
+            get_eligible_memberships(self.project).values_list(
+                "id",
+                flat=True,
+            )
+        )
+        self.assertNotIn(self.designer_membership.id, eligible_ids)
+
+    def test_active_designer_participation_grants_chat_access(self):
+        ProjectDesignerParticipation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            participation_role="lead",
+            status="active",
+            assigned_by=self.customer_user,
+        )
+
+        eligible_ids = set(
+            get_eligible_memberships(self.project).values_list(
+                "id",
+                flat=True,
+            )
+        )
+        self.assertIn(self.designer_membership.id, eligible_ids)
+
+    def test_ended_designer_participation_does_not_grant_chat_access(self):
+        ProjectDesignerParticipation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            participation_role="lead",
+            status="ended",
+            assigned_by=self.customer_user,
+        )
+
+        eligible_ids = set(
+            get_eligible_memberships(self.project).values_list(
+                "id",
+                flat=True,
+            )
+        )
+        self.assertNotIn(self.designer_membership.id, eligible_ids)
+
+    def test_sync_adds_and_removes_designer_participant(self):
+        participation = ProjectDesignerParticipation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            participation_role="lead",
+            status="active",
+            assigned_by=self.customer_user,
+        )
+
+        sync_conversation_participants(
+            self.conversation,
+            added_by=self.customer_user,
+        )
+
+        participant = ConversationParticipant.objects.get(
+            conversation=self.conversation,
+            membership=self.designer_membership,
+        )
+        self.assertEqual(participant.status, "active")
+
+        # Send a real message while the designer is eligible.
+        message = send_message(
+            self.conversation,
+            self.designer_membership,
+            "Designer message before participation ends",
+        )
+        message_id = message.pk
+        sender_id = message.sender_id
+
+        participation.status = "ended"
+        participation.save(update_fields=["status", "updated_at"])
+
+        sync_conversation_participants(
+            self.conversation,
+            added_by=self.customer_user,
+        )
+
+        participant.refresh_from_db()
+        self.assertEqual(participant.status, "removed")
+        self.assertIsNotNone(participant.left_at)
+
+        # Removing chat access must preserve historical messages.
+        preserved_message = Message.objects.get(pk=message_id)
+        self.assertEqual(preserved_message.conversation_id, self.conversation.pk)
+        self.assertEqual(preserved_message.sender_id, sender_id)
+        self.assertEqual(
+            decrypt_chat_message(preserved_message),
+            "Designer message before participation ends",
+        )
 
     def test_sync_creates_only_eligible_active_participants(self):
         self.add_workshop_tender_participation(

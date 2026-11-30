@@ -23,6 +23,7 @@ def get_eligible_memberships(project):
     - The currently assigned active consultant.
     - Active workshop members whose organization accepted a tender
       belonging to this project.
+    - Active designer participants assigned to this project.
     """
     return (
         Membership.objects
@@ -41,6 +42,12 @@ def get_eligible_memberships(project):
                 organization__organization_type="workshop",
                 organization__tender_participations__tender__project=project,
                 organization__tender_participations__response_status="accepted",
+            )
+            | Q(
+                project_designer_participations__project=project,
+                project_designer_participations__status="active",
+                organization__organization_type="designer",
+                role_fk__name="designer",
             )
         )
         .distinct()
