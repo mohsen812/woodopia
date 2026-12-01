@@ -1,0 +1,53 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}بخش‌های صفحه اصلی{% endblock %}
+{% block header_subtitle %}مدیریت ساختاریافته سکشن‌ها، آیتم‌ها و نسخه‌های منتشرشده صفحه اصلی FEENET{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>مدیریت سکشن‌ها</h2>
+            <p>هر سکشن پیش‌نویس و تاریخچه انتشار مستقل دارد.</p>
+        </div>
+        <a class="studio-action primary" href="{% url 'feenet_content:section_create' %}">ساخت سکشن جدید</a>
+    </div>
+
+    <div class="page-revision-list">
+        {% for section in sections %}
+        <article class="page-revision-card panel">
+            <div class="page-revision-info">
+                <h3>{{ section.title|default:section.section_key }}</h3>
+                <p>
+                    <span>{{ section.section_key }}</span>
+                    <span>نوع: {{ section.get_section_type_display }}</span>
+                    <span>ترتیب: {{ section.sort_order }}</span>
+                </p>
+                <p>
+                    {% if section.is_published %}
+                        <span class="stats-status-published">دارای نسخه منتشرشده</span>
+                    {% else %}
+                        <span class="stats-status-draft">بدون نسخه منتشرشده</span>
+                    {% endif %}
+                    {% if section.is_enabled %}
+                        <span>فعال</span>
+                    {% else %}
+                        <span>غیرفعال</span>
+                    {% endif %}
+                    <span>{{ section.revisions.count }} نسخه</span>
+                </p>
+            </div>
+            <div class="section-card-actions">
+                <a class="studio-action secondary" href="{% url 'feenet_content:section_edit' section.pk %}">ویرایش</a>
+                <a class="studio-action ghost" href="{% url 'feenet_content:section_revisions' section.pk %}">تاریخچه</a>
+            </div>
+        </article>
+        {% empty %}
+        <div class="panel">
+            <p>هنوز سکشنی ایجاد نشده است.</p>
+            <a class="studio-action primary" href="{% url 'feenet_content:section_create' %}">ساخت اولین سکشن</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

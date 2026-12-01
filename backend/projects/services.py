@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Q
 from django.db.models import F, OuterRef, Subquery, DateTimeField
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
@@ -802,7 +803,12 @@ def _get_valid_designer_membership(membership):
     if membership.organization.organization_type != "designer":
         raise ValueError("Membership does not belong to a designer organization.")
 
-    if not membership.role_fk or membership.role_fk.name != "designer":
+    has_designer_role = (
+        membership.role_fk.name == "designer"
+        if membership.role_fk
+        else membership.role == "designer"
+    )
+    if not has_designer_role:
         raise ValueError("Membership does not have the designer role.")
 
     if not membership.user.is_active:
@@ -1178,7 +1184,7 @@ def accept_designer_invitation(invitation, membership):
     from chat.services import refresh_project_chat_access
 
     transaction.on_commit(
-        lambda project_id=project.pk, added_by=membership:
+        lambda project_id=project.pk, added_by=membership.user:
             refresh_project_chat_access(
                 project_id,
                 added_by=added_by,
@@ -1285,13 +1291,29 @@ def _publish_project_designer_call(
         raise ValueError("The project already has an active lead designer.")
 
     now = timezone.now()
-    eligible_memberships = Membership.objects.filter(
-        status="active",
-        organization__organization_type="designer",
-        organization__status="active",
-        role_fk__name="designer",
-        user__is_active=True,
-    ).select_related("user", "organization", "role_fk")
+
+    active_participation_memberships = (
+        ProjectDesignerParticipation.objects
+        .filter(project=project, status="active")
+        .values("membership_id")
+    )
+
+    eligible_memberships = (
+        Membership.objects
+        .filter(
+            status="active",
+            organization__organization_type="designer",
+            organization__status="active",
+            user__is_active=True,
+        )
+        .filter(
+            Q(role_fk__name="designer")
+            | Q(role_fk__isnull=True, role="designer")
+        )
+        .exclude(pk__in=active_participation_memberships)
+        .select_related("user", "organization", "role_fk")
+        .distinct()
+    )
 
     created_count = 0
 

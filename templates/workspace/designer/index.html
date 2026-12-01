@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
     <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
     <link rel="stylesheet" href="{% static 'workspace/designer/css/designer.css' %}">
+<link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
 </head>
 <body class="designer-page">
 
@@ -169,11 +170,7 @@
                             </div>
                             <button class="designer-text-button" type="button" data-designer-go="projects">مشاهده همه ←</button>
                         </div>
-                        <div class="designer-empty-state">
-                            <span class="designer-empty-icon mint-empty">⌑</span>
-                            <strong>هنوز پروژه‌ای به شما ارجاع نشده است</strong>
-                            <p>پس از دعوت و پذیرش همکاری، پروژه‌های مشتری در این بخش نمایش داده می‌شوند.</p>
-                        </div>
+                        <div class="designer-project-list" data-designer-project-list="dashboard"><p class="designer-inline-loading">در حال دریافت پروژه‌ها...</p></div>
                     </article>
 
                     <article class="designer-panel designer-activity-panel">
@@ -227,11 +224,7 @@
                     <p>پروژه‌هایی که برای همکاری در آن‌ها دعوت شده‌اید.</p>
                 </div>
                 <article class="designer-panel">
-                    <div class="designer-empty-state">
-                        <span class="designer-empty-icon mint-empty">⌑</span>
-                        <strong>پروژه‌ای برای نمایش وجود ندارد</strong>
-                        <p>پس از اتصال گردش‌کار دعوت و پذیرش طراح، فرصت‌های همکاری اینجا نمایش داده می‌شوند.</p>
-                    </div>
+                    <div class="designer-project-list" data-designer-project-list="projects"><p class="designer-inline-loading">در حال دریافت پروژه‌ها...</p></div>
                 </article>
             </section>
 
@@ -272,6 +265,7 @@
     </main>
 </div>
 
+<script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
 <script src="{% static 'workspace/designer/js/designer.js' %}"></script>
 </body>
 </html>

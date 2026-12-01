@@ -1665,6 +1665,65 @@ class ProjectDesignerAttachmentAPITests(TestCase):
             self.designer_membership,
         )
 
+    def test_legacy_designer_membership_can_access_files_after_acceptance(self):
+        self.designer_membership.role_fk = None
+        self.designer_membership.role = "designer"
+        self.designer_membership.save(update_fields=["role_fk", "role"])
+
+        customer_file = self.create_attachment(
+            "Legacy Customer File", "customer", self.customer_user
+        )
+
+        self.client.force_authenticate(user=self.designer_user)
+
+        list_response = self.client.get(
+            "/api/projects/{}/attachments/".format(self.project.pk)
+        )
+        self.assertEqual(list_response.status_code, 200)
+        self.assertIn(
+            customer_file.pk,
+            {item["id"] for item in list_response.data},
+        )
+
+        pending_upload = SimpleUploadedFile(
+            "legacy-pending.pdf",
+            b"pending legacy upload",
+            content_type="application/pdf",
+        )
+        pending_response = self.client.post(
+            "/api/projects/{}/attachments/".format(self.project.pk),
+            {"file": pending_upload, "title": "Legacy Pending Upload"},
+            format="multipart",
+        )
+        self.assertEqual(pending_response.status_code, 403)
+
+        self.accept_invitation()
+
+        accepted_upload = SimpleUploadedFile(
+            "legacy-design.pdf",
+            b"accepted legacy designer upload",
+            content_type="application/pdf",
+        )
+        accepted_response = self.client.post(
+            "/api/projects/{}/attachments/".format(self.project.pk),
+            {"file": accepted_upload, "title": "Legacy Designer Output"},
+            format="multipart",
+        )
+        self.assertEqual(accepted_response.status_code, 201)
+
+        own_file = self.create_attachment(
+            "Legacy Own Design", "designer", self.designer_user, "design"
+        )
+        delete_response = self.client.delete(
+            "/api/projects/{}/attachments/{}/designer-delete/".format(
+                self.project.pk, own_file.pk
+            )
+        )
+        self.assertEqual(delete_response.status_code, 204)
+        self.assertFalse(
+            ProjectAttachment.objects.filter(pk=own_file.pk).exists()
+        )
+
     def test_invited_designer_sees_only_permitted_project_files(self):
         customer_file = self.create_attachment(
             "Customer Technical File", "customer", self.customer_user
@@ -3357,7 +3416,7 @@ class ProjectDesignerInvitationServiceTests(TestCase):
         self.assertEqual(result["status"], "accepted")
         refresh_chat.assert_called_once_with(
             self.project.pk,
-            added_by=self.designer_membership,
+            added_by=self.designer_user,
         )
 
     def test_acceptance_creates_lead_and_closes_competing_invitations(self):

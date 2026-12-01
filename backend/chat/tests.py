@@ -252,6 +252,29 @@ class ChatServiceTests(TransactionTestCase):
         )
         self.assertIn(self.designer_membership.id, eligible_ids)
 
+    def test_active_legacy_designer_participation_grants_chat_access(self):
+        self.designer_membership.role_fk = None
+        self.designer_membership.role = "designer"
+        self.designer_membership.save(
+            update_fields=["role_fk", "role"]
+        )
+
+        ProjectDesignerParticipation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            participation_role="lead",
+            status="active",
+            assigned_by=self.customer_user,
+        )
+
+        eligible_ids = set(
+            get_eligible_memberships(self.project).values_list(
+                "id",
+                flat=True,
+            )
+        )
+        self.assertIn(self.designer_membership.id, eligible_ids)
+
     def test_ended_designer_participation_does_not_grant_chat_access(self):
         ProjectDesignerParticipation.objects.create(
             project=self.project,
@@ -901,6 +924,46 @@ class ChatServiceTests(TransactionTestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(
             Conversation.objects.filter(project=self.project).exists()
+        )
+
+    def test_project_conversation_api_allows_active_legacy_designer(self):
+        self.conversation.delete()
+
+        self.designer_membership.role_fk = None
+        self.designer_membership.role = "designer"
+        self.designer_membership.save(
+            update_fields=["role_fk", "role"]
+        )
+
+        ProjectDesignerParticipation.objects.create(
+            project=self.project,
+            membership=self.designer_membership,
+            participation_role="lead",
+            status="active",
+            assigned_by=self.customer_user,
+        )
+
+        client = self._api_client_for_membership(
+            self.designer_membership
+        )
+
+        response = client.get(
+            "/api/chat/projects/{}/".format(self.project.pk)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        conversation = Conversation.objects.get(project=self.project)
+
+        self.assertEqual(payload["conversation_id"], conversation.pk)
+        self.assertEqual(payload["membership_id"], self.designer_membership.pk)
+        self.assertEqual(payload["project_id"], self.project.pk)
+        self.assertEqual(
+            payload["websocket_url"],
+            "/ws/chat/{}/?membership_id={}".format(
+                conversation.pk,
+                self.designer_membership.pk,
+            ),
         )
 
     def test_project_conversation_api_returns_conversation_for_eligible_membership(self):

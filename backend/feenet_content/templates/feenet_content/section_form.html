@@ -1,0 +1,276 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}{{ page_title }}{% endblock %}
+{% block header_subtitle %}ویرایش محتوای ساختاریافته و آیتم‌های سکشن صفحه اصلی{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>{% if is_new %}اطلاعات سکشن جدید{% else %}تنظیمات سکشن{% endif %}</h2>
+            <p>ذخیره تغییرات، نسخه عمومی منتشرشده را تغییر نمی‌دهد.</p>
+        </div>
+        <a class="studio-action ghost" href="{% url 'feenet_content:sections_list' %}">بازگشت به سکشن‌ها</a>
+    </div>
+
+    {% if not is_new %}
+    <div class="stats-publication-status panel">
+        <div>
+            <span class="stats-status-label">وضعیت انتشار</span>
+            {% if section.is_published %}
+                <strong class="stats-status-published">نسخه منتشرشده وجود دارد</strong>
+            {% else %}
+                <strong class="stats-status-draft">هنوز نسخه‌ای منتشر نشده است</strong>
+            {% endif %}
+        </div>
+        <span class="stats-status-indicator {% if section.is_published %}is-published{% endif %}"></span>
+    </div>
+    {% endif %}
+
+    <form class="page-editor panel" method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="page-editor-section">
+            <h3>مشخصات و تنظیمات</h3>
+            <div class="section-fields-grid">
+                {% for field in form %}
+                <div class="page-form-field {% if field.name == 'heading' or field.name == 'lead' or field.name == 'body' %}full{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="page-editor-section">
+            <h3>آیتم‌های تکرارشونده</h3>
+            <p>برای مراحل فرایند، کارت پروژه‌ها، کارگاه‌ها، مجله و طراحان از این قسمت استفاده کن.</p>
+
+            {{ item_formset.management_form }}
+            {% if item_formset.non_form_errors %}
+                <div class="form-errors">{{ item_formset.non_form_errors }}</div>
+            {% endif %}
+
+            <div class="section-items-toolbar">
+                <span class="section-form-help">ترتیب آیتم‌ها در همین فرم، ترتیب نمایش آن‌ها پس از ذخیره خواهد بود.</span>
+                <button type="button" class="studio-action secondary" id="add-section-item">
+                    <span>＋</span> افزودن آیتم
+                </button>
+            </div>
+
+            <div class="section-items-list" id="section-items-list">
+                {% for item_form in item_formset %}
+                <article class="section-item-editor" data-form-index="{{ forloop.counter0 }}">
+                    <div class="section-item-heading">
+                        <h4>آیتم {{ forloop.counter }}</h4>
+                        <div class="section-item-controls">
+                            <button type="button" class="section-item-move-up" title="انتقال به بالا" aria-label="انتقال آیتم به بالا">↑</button>
+                            <button type="button" class="section-item-move-down" title="انتقال به پایین" aria-label="انتقال آیتم به پایین">↓</button>
+                            <button type="button" class="section-item-delete" title="حذف آیتم">حذف</button>
+                            <span class="section-item-delete-field">{{ item_form.DELETE }}</span>
+                        </div>
+                    </div>
+                    {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <div class="section-fields-grid">
+                        {% for field in item_form.visible_fields %}
+                            {% if field.name != "DELETE" %}
+                            <div class="page-form-field {% if field.name == 'description' %}full{% endif %}">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            <template id="section-item-empty-template">
+                <article class="section-item-editor" data-form-index="__prefix__">
+                    <div class="section-item-heading">
+                        <h4>آیتم جدید</h4>
+                        <div class="section-item-controls">
+                            <button type="button" class="section-item-move-up" title="انتقال به بالا" aria-label="انتقال آیتم به بالا">↑</button>
+                            <button type="button" class="section-item-move-down" title="انتقال به پایین" aria-label="انتقال آیتم به پایین">↓</button>
+                            <button type="button" class="section-item-delete" title="حذف آیتم">حذف</button>
+                            <span class="section-item-delete-field">{{ item_formset.empty_form.DELETE }}</span>
+                        </div>
+                    </div>
+                    {% for hidden in item_formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <div class="section-fields-grid">
+                        {% for field in item_formset.empty_form.visible_fields %}
+                            {% if field.name != "DELETE" %}
+                            <div class="page-form-field {% if field.name == 'description' %}full{% endif %}">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </article>
+            </template>
+            <p class="section-form-help" id="section-items-limit">حداکثر ۱۰۰ آیتم قابل ثبت است.</p>
+        </div>
+
+        <div class="page-editor-actions">
+            <button class="studio-action primary" type="submit">ذخیره پیش‌نویس</button>
+            <a class="studio-action ghost" href="{% url 'feenet_content:sections_list' %}">انصراف</a>
+        </div>
+    </form>
+
+    {% if not is_new %}
+    <div class="page-editor-actions section-secondary-actions">
+        <form method="post" action="{% url 'feenet_content:section_publish' section.pk %}">
+            {% csrf_token %}
+            <button class="studio-action primary" type="submit">انتشار این سکشن</button>
+        </form>
+        <a class="studio-action secondary" href="{% url 'feenet_content:section_revisions' section.pk %}">مشاهده تاریخچه نسخه‌ها</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+
+{% block extra_scripts %}
+<script>
+(function () {
+    "use strict";
+
+    const list = document.getElementById("section-items-list");
+    const addButton = document.getElementById("add-section-item");
+    const template = document.getElementById("section-item-empty-template");
+    const totalInput = document.getElementById("id_items-TOTAL_FORMS");
+    const limitMessage = document.getElementById("section-items-limit");
+    const form = list ? list.closest("form") : null;
+
+    if (!list || !addButton || !template || !totalInput || !form) return;
+
+    const maxForms = 100;
+
+    function rows() {
+        return Array.from(list.querySelectorAll(".section-item-editor"));
+    }
+
+    function isDeleted(row) {
+        const checkbox = row.querySelector('input[name$="-DELETE"]');
+        return checkbox ? checkbox.checked : false;
+    }
+
+    function updateRows() {
+        const allRows = rows();
+        const activeRows = allRows.filter(row => !isDeleted(row));
+
+        allRows.forEach((row, index) => {
+            row.querySelector("h4").textContent =
+                isDeleted(row) ? "آیتم حذف‌شده" : "آیتم " + (activeRows.indexOf(row) + 1);
+
+            row.classList.toggle("is-deleted", isDeleted(row));
+
+            const up = row.querySelector(".section-item-move-up");
+            const down = row.querySelector(".section-item-move-down");
+            const activeIndex = activeRows.indexOf(row);
+
+            if (up) up.disabled = isDeleted(row) || activeIndex <= 0;
+            if (down) down.disabled = isDeleted(row) || activeIndex === activeRows.length - 1;
+        });
+
+        addButton.disabled = allRows.length >= maxForms;
+        if (limitMessage) {
+            limitMessage.textContent = allRows.length >= maxForms
+                ? "ظرفیت ۱۰۰ آیتم تکمیل شده است."
+                : "حداکثر ۱۰۰ آیتم قابل ثبت است.";
+        }
+    }
+
+    function normalizeBeforeSubmit() {
+        const allRows = rows();
+        const ordered = allRows.filter(row => !isDeleted(row))
+            .concat(allRows.filter(row => isDeleted(row)));
+
+        ordered.forEach((row, newIndex) => {
+            const oldIndex = row.dataset.formIndex;
+
+            row.querySelectorAll("[name], [id], [for]").forEach(element => {
+                ["name", "id", "for"].forEach(attribute => {
+                    if (!element.hasAttribute(attribute)) return;
+                    const value = element.getAttribute(attribute);
+                    element.setAttribute(
+                        attribute,
+                        value.replace(new RegExp("items-" + oldIndex + "-", "g"),
+                                      "items-" + newIndex + "-")
+                    );
+                });
+            });
+
+            row.dataset.formIndex = String(newIndex);
+            list.appendChild(row);
+        });
+
+        totalInput.value = String(ordered.length);
+        updateRows();
+    }
+
+    addButton.addEventListener("click", function () {
+        const currentRows = rows();
+        if (currentRows.length >= maxForms) return;
+
+        const index = currentRows.length;
+        const html = template.innerHTML.replace(/__prefix__/g, String(index));
+        const holder = document.createElement("div");
+        holder.innerHTML = html.trim();
+
+        const newRow = holder.firstElementChild;
+        if (!newRow) return;
+
+        newRow.dataset.formIndex = String(index);
+        list.appendChild(newRow);
+        totalInput.value = String(index + 1);
+        updateRows();
+    });
+
+    list.addEventListener("click", function (event) {
+        const button = event.target.closest("button");
+        if (!button) return;
+
+        const row = button.closest(".section-item-editor");
+        if (!row) return;
+
+        if (button.classList.contains("section-item-delete")) {
+            const checkbox = row.querySelector('input[name$="-DELETE"]');
+            if (checkbox) checkbox.checked = true;
+            updateRows();
+            return;
+        }
+
+        if (button.classList.contains("section-item-move-up")) {
+            let previous = row.previousElementSibling;
+            while (previous && isDeleted(previous)) {
+                previous = previous.previousElementSibling;
+            }
+            if (previous) list.insertBefore(row, previous);
+            updateRows();
+            return;
+        }
+
+        if (button.classList.contains("section-item-move-down")) {
+            let next = row.nextElementSibling;
+            while (next && isDeleted(next)) {
+                next = next.nextElementSibling;
+            }
+            if (next) list.insertBefore(next, row);
+            updateRows();
+        }
+    });
+
+    form.addEventListener("submit", normalizeBeforeSubmit);
+    updateRows();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}تاریخچه سکشن{% endblock %}
+{% block header_subtitle %}مشاهده نسخه‌ها و بازیابی هر نسخه به‌صورت پیش‌نویس مستقل{% endblock %}
+
+{% block content %}
+<section class="studio-section">
+    <div class="studio-section-heading">
+        <div>
+            <h2>{{ section.title|default:section.section_key }}</h2>
+            <p>تاریخچه نسخه‌های ذخیره‌شده این سکشن</p>
+        </div>
+        <div class="section-card-actions">
+            <a class="studio-action secondary" href="{% url 'feenet_content:section_edit' section.pk %}">ویرایش سکشن</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:sections_list' %}">بازگشت</a>
+        </div>
+    </div>
+
+    <div class="page-revision-list">
+        {% for revision in revisions %}
+        <article class="page-revision-card panel">
+            <div class="page-revision-number">#{{ revision.revision_number }}</div>
+            <div class="page-revision-info">
+                <h3>{{ revision.title|default:section.section_key }}</h3>
+                <p>
+                    <span>{{ revision.created_at|date:"Y/m/d - H:i" }}</span>
+                    <span>{{ revision.get_section_type_display }}</span>
+                    {% if revision.created_by %}<span>{{ revision.created_by }}</span>{% endif %}
+                </p>
+                <p>
+                    {% if revision.is_published %}
+                        <span class="stats-status-published">نسخه منتشرشده</span>
+                    {% else %}
+                        <span class="stats-status-draft">پیش‌نویس</span>
+                    {% endif %}
+                </p>
+            </div>
+            <form method="post" action="{% url 'feenet_content:section_restore_revision' section.pk revision.pk %}">
+                {% csrf_token %}
+                <button class="studio-action secondary" type="submit">بازیابی به پیش‌نویس</button>
+            </form>
+        </article>
+        {% empty %}
+        <div class="panel">
+            <p>هنوز نسخه‌ای برای این سکشن ثبت نشده است.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -43,11 +43,16 @@ def get_eligible_memberships(project):
                 organization__tender_participations__tender__project=project,
                 organization__tender_participations__response_status="accepted",
             )
-            | Q(
-                project_designer_participations__project=project,
-                project_designer_participations__status="active",
-                organization__organization_type="designer",
-                role_fk__name="designer",
+            | (
+                Q(
+                    project_designer_participations__project=project,
+                    project_designer_participations__status="active",
+                    organization__organization_type="designer",
+                )
+                & (
+                    Q(role_fk__name="designer")
+                    | Q(role_fk__isnull=True, role="designer")
+                )
             )
         )
         .distinct()

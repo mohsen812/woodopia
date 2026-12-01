@@ -131,8 +131,13 @@ def get_unique_project_actor_membership(project, user, owner_role):
                 membership__status="active",
                 membership__organization__status="active",
                 membership__organization__organization_type="designer",
-                membership__role_fk__name="designer",
                 membership__user__is_active=True,
+            ).filter(
+                Q(membership__role_fk__name="designer")
+                | Q(
+                    membership__role_fk__isnull=True,
+                    membership__role="designer",
+                )
             ).values_list("membership_id", flat=True)
         )
         memberships = Membership.objects.filter(
@@ -160,8 +165,10 @@ def get_project_designer_access_state(project, user):
         status="active",
         organization__status="active",
         organization__organization_type="designer",
-        role_fk__name="designer",
         user__is_active=True,
+    ).filter(
+        Q(role_fk__name="designer")
+        | Q(role_fk__isnull=True, role="designer")
     )
 
     active_participation = ProjectDesignerParticipation.objects.filter(
@@ -212,7 +219,6 @@ def get_project_file_access_queryset(user):
         "membership__status": "active",
         "membership__organization__organization_type": "designer",
         "membership__organization__status": "active",
-        "membership__role_fk__name": "designer",
         "membership__user__is_active": True,
         "project__status__in": [
             "draft",
@@ -228,6 +234,13 @@ def get_project_file_access_queryset(user):
             status__in=["pending", "viewed"],
         )
         .filter(
+            Q(membership__role_fk__name="designer")
+            | Q(
+                membership__role_fk__isnull=True,
+                membership__role="designer",
+            )
+        )
+        .filter(
             Q(response_deadline__isnull=True)
             | Q(response_deadline__gt=now)
         )
@@ -238,6 +251,13 @@ def get_project_file_access_queryset(user):
         ProjectDesignerParticipation.objects.filter(
             **designer_membership_filter,
             status="active",
+        )
+        .filter(
+            Q(membership__role_fk__name="designer")
+            | Q(
+                membership__role_fk__isnull=True,
+                membership__role="designer",
+            )
         )
         .values_list("project_id", flat=True)
     )
@@ -1953,31 +1973,36 @@ class ProjectFileCenterView(generics.ListAPIView):
                 item["source"] = "project"
                 data[role].append(item)
 
-        specification_attachments = (
-            SpecificationAttachment.objects
-            .filter(specification__tender__project=project)
-            .select_related("uploaded_by", "specification")
-            .order_by("-created_at")
+        is_designer, _ = get_project_designer_access_state(
+            project,
+            self.request.user,
         )
+        if not is_designer:
+            specification_attachments = (
+                SpecificationAttachment.objects
+                .filter(specification__tender__project=project)
+                .select_related("uploaded_by", "specification")
+                .order_by("-created_at")
+            )
 
-        for attachment in specification_attachments:
-            data["consultant"].append({
-                "id": attachment.id,
-                "file": attachment.file.url if attachment.file else "",
-                "file_type": "document",
-                "title": attachment.title or "",
-                "description": "",
-                "version": 1,
-                "created_at": attachment.created_at,
-                "uploaded_by": attachment.uploaded_by_id,
-                "owner_role": "consultant",
-                "source": "standardization",
-                "specification_title": (
-                    attachment.specification.title
-                    if attachment.specification
-                    else ""
-                ),
-            })
+            for attachment in specification_attachments:
+                data["consultant"].append({
+                    "id": attachment.id,
+                    "file": attachment.file.url if attachment.file else "",
+                    "file_type": "document",
+                    "title": attachment.title or "",
+                    "description": "",
+                    "version": 1,
+                    "created_at": attachment.created_at,
+                    "uploaded_by": attachment.uploaded_by_id,
+                    "owner_role": "consultant",
+                    "source": "standardization",
+                    "specification_title": (
+                        attachment.specification.title
+                        if attachment.specification
+                        else ""
+                    ),
+                })
 
         return Response(data)
 
@@ -2853,12 +2878,10 @@ class DesignerInvitationAccessMixin:
         return membership
 
 
-class DesignerInvitationListView(
-    DesignerInvitationAccessMixin,
-    generics.GenericAPIView,
-):
+class DesignerInvitationListView(DesignerInvitationAccessMixin, generics.GenericAPIView):
     def get(self, request):
         membership = self.get_designer_membership(request)
+
         invitations = (
             ProjectDesignerInvitation.objects
             .filter(
@@ -2869,9 +2892,13 @@ class DesignerInvitationListView(
             .order_by("-created_at")
         )
 
-        return Response({
-            "results": [{
+        results = []
+
+        for item in invitations:
+            results.append({
                 "id": item.pk,
+                "invitation_id": item.pk,
+                "participation_id": None,
                 "project_id": item.project_id,
                 "project_title": item.project.title,
                 "project_description": item.project.description,
@@ -2880,11 +2907,48 @@ class DesignerInvitationListView(
                 "required_delivery_days": item.project.required_delivery_days,
                 "request_description": item.request_description,
                 "status": item.status,
+                "participation_role": None,
+                "participation_status": None,
                 "created_at": item.created_at,
                 "response_deadline": item.response_deadline,
-            } for item in invitations]
-        })
+            })
 
+        active_participations = (
+            ProjectDesignerParticipation.objects
+            .filter(
+                membership=membership,
+                status="active",
+            )
+            .select_related("project", "invitation")
+            .order_by("-started_at")
+        )
+
+        for participation in active_participations:
+            project = participation.project
+
+            results.append({
+                "id": participation.invitation_id or participation.pk,
+                "invitation_id": participation.invitation_id,
+                "participation_id": participation.pk,
+                "project_id": project.pk,
+                "project_title": project.title,
+                "project_description": project.description,
+                "project_location": project.location,
+                "project_status": project.status,
+                "required_delivery_days": project.required_delivery_days,
+                "request_description": (
+                    participation.invitation.request_description
+                    if participation.invitation_id
+                    else ""
+                ),
+                "status": "accepted",
+                "participation_role": participation.participation_role,
+                "participation_status": participation.status,
+                "created_at": participation.started_at,
+                "response_deadline": None,
+            })
+
+        return Response({"results": results})
 
 class DesignerInvitationActionView(
     DesignerInvitationAccessMixin,
