@@ -2838,22 +2838,102 @@ img {
 }
 
 
-/* Independent maker signature below the footer. */
+/* FEE Iran signature below the footer. */
 .footer-signature {
-    padding: 16px 24px 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 17px 24px 20px;
     border-top: 1px solid rgba(255,255,255,.07);
     background: #101212;
-    color: rgba(255,255,255,.43);
+    color: rgba(255,255,255,.78);
     text-align: center;
-    font-size: 10px;
+    font-size: 11px;
+    font-weight: 600;
     line-height: 1.9;
     letter-spacing: .01em;
 }
 
+.footer-signature-icons {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    direction: ltr;
+}
+
+.signature-heart {
+    width: 21px;
+    height: 21px;
+    fill: #ff304f;
+    filter: drop-shadow(0 0 5px rgba(255,48,79,.45));
+    transform-origin: center;
+    animation: signature-heartbeat 1.25s ease-in-out infinite;
+}
+
+.signature-iran {
+    width: 22px;
+    height: 25px;
+    overflow: hidden;
+    fill: none;
+    stroke: none;
+    filter: drop-shadow(0 0 5px rgba(53,223,194,.4));
+    transform-origin: center;
+    animation: signature-mapbeat 1.25s ease-in-out infinite;
+}
+
+.signature-iran .signature-water {
+    fill: #42bff2;
+    stroke: #8be2ff;
+    stroke-width: 1;
+    stroke-linejoin: round;
+}
+
+.signature-iran .signature-land {
+    fill: rgba(45,220,190,.2);
+    stroke: #35dfc2;
+    stroke-width: 2.8;
+    stroke-linejoin: round;
+}
+
+@keyframes signature-heartbeat {
+    0%, 100% { transform: scale(1); }
+    14% { transform: scale(1.2); }
+    28% { transform: scale(1); }
+    42% { transform: scale(1.14); }
+    56% { transform: scale(1); }
+}
+
+@keyframes signature-mapbeat {
+    0%, 100% { transform: scale(1); }
+    25% { transform: scale(1.1); }
+    50% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signature-heart,
+    .signature-iran {
+        animation: none;
+    }
+}
+
 @media (max-width: 600px) {
     .footer-signature {
-        padding: 14px 20px 17px;
-        font-size: 9px;
+        gap: 7px;
+        padding: 14px 16px 17px;
+        font-size: 10px;
+    }
+
+    .signature-heart {
+        width: 19px;
+        height: 19px;
+    }
+
+    .signature-iran {
+        width: 20px;
+        height: 23px;
     }
 }
 
