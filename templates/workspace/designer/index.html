@@ -170,7 +170,14 @@
                             </div>
                             <button class="designer-text-button" type="button" data-designer-go="projects">مشاهده همه ←</button>
                         </div>
-                        <div class="designer-project-list" data-designer-project-list="dashboard"><p class="designer-inline-loading">در حال دریافت پروژه‌ها...</p></div>
+                        <section class="designer-project-bucket">
+                            <div class="designer-project-bucket__heading"><span>01</span><div><h3>صف پروژه‌ها</h3><p>دعوت‌های منتظر پاسخ شما</p></div></div>
+                            <div class="designer-project-list" data-designer-project-list="queue-dashboard"><p class="designer-inline-loading">در حال دریافت دعوت‌ها...</p></div>
+                        </section>
+                        <section class="designer-project-bucket">
+                            <div class="designer-project-bucket__heading"><span>02</span><div><h3>پروژه‌های من</h3><p>همکاری‌هایی که پذیرفته‌اید</p></div></div>
+                            <div class="designer-project-list" data-designer-project-list="mine-dashboard"><p class="designer-inline-loading">در حال دریافت پروژه‌ها...</p></div>
+                        </section>
                     </article>
 
                     <article class="designer-panel designer-activity-panel">
@@ -223,8 +230,15 @@
                     <h1>پروژه‌های مشتری</h1>
                     <p>پروژه‌هایی که برای همکاری در آن‌ها دعوت شده‌اید.</p>
                 </div>
-                <article class="designer-panel">
-                    <div class="designer-project-list" data-designer-project-list="projects"><p class="designer-inline-loading">در حال دریافت پروژه‌ها...</p></div>
+                <article class="designer-panel designer-projects-workspace">
+                    <section class="designer-project-bucket">
+                        <div class="designer-project-bucket__heading"><span>01</span><div><h2>صف پروژه‌ها</h2><p>دعوت‌های منتظر بررسی و پاسخ</p></div></div>
+                        <div class="designer-project-list" data-designer-project-list="queue-projects"><p class="designer-inline-loading">در حال دریافت دعوت‌ها...</p></div>
+                    </section>
+                    <section class="designer-project-bucket">
+                        <div class="designer-project-bucket__heading"><span>02</span><div><h2>پروژه‌های من</h2><p>پروژه‌هایی با همکاری فعال شما</p></div></div>
+                        <div class="designer-project-list" data-designer-project-list="mine-projects"><p class="designer-inline-loading">در حال دریافت پروژه‌ها...</p></div>
+                    </section>
                 </article>
             </section>
 
@@ -264,6 +278,42 @@
         </div>
     </main>
 </div>
+
+<section class="designer-project-modal" id="designer-project-modal"
+         data-designer-project-modal data-project-card=""
+         aria-hidden="true">
+    <div class="designer-project-modal__backdrop" data-close-designer-project-modal></div>
+    <div class="designer-project-modal__window" role="dialog"
+         aria-modal="true" aria-labelledby="designer-project-modal-title">
+        <header class="designer-project-modal__header">
+            <div>
+                <span class="designer-project-modal__eyebrow">FEENET DESIGN WORKSPACE</span>
+                <h2 id="designer-project-modal-title" data-designer-project-title>جزئیات پروژه</h2>
+                <p data-designer-project-subtitle></p>
+            </div>
+            <button type="button" class="designer-project-modal__close"
+                    data-close-designer-project-modal aria-label="بستن پنجره">×</button>
+        </header>
+        <nav class="designer-project-tabs" aria-label="بخش‌های پروژه">
+            <button type="button" class="is-active" data-project-tab="summary">خلاصه</button>
+            <button type="button" data-project-tab="files">فایل‌ها</button>
+            <button type="button" data-project-tab="chat">گفتگو</button>
+            <button type="button" data-project-tab="members">اعضای پروژه</button>
+        </nav>
+        <div class="designer-project-modal__body" data-designer-project-detail></div>
+    </div>
+</section>
+
+<dialog class="designer-file-preview-modal" data-file-preview aria-labelledby="designer-file-preview-title">
+    <header class="designer-file-preview-modal__header">
+        <div class="designer-file-preview-modal__file"><span>▧</span><strong id="designer-file-preview-title" data-file-preview-title>پیش‌نمایش فایل</strong></div>
+        <div class="designer-file-preview-modal__tools">
+            <a href="#" data-file-preview-download download>↓ دریافت فایل</a>
+            <button type="button" data-close-file-preview aria-label="بستن پنجره">×</button>
+        </div>
+    </header>
+    <div class="designer-file-preview-modal__body" data-file-preview-body></div>
+</dialog>
 
 <script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
 <script src="{% static 'workspace/designer/js/designer.js' %}"></script>

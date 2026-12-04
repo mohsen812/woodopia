@@ -8316,3 +8316,405 @@ body.project-file-center-preview-open {
         width: 100%;
     }
 }
+
+
+
+/* =========================================================
+   FEENET CUSTOMER PROJECT DETAIL — NEON GLASS FINAL
+   Scoped visual layer. Keeps existing modal structure intact.
+   ========================================================= */
+
+#project-detail-view {
+    --pd-bg: #0b1220;
+    --pd-panel: rgba(22, 32, 49, .88);
+    --pd-panel-soft: rgba(255, 255, 255, .035);
+    --pd-border: rgba(163, 190, 216, .13);
+    --pd-text: #edf6ff;
+    --pd-muted: #9aacc0;
+    --pd-cyan: #55f5e5;
+    --pd-blue: #63b8ff;
+    --pd-green: #8cf7bd;
+    --pd-violet: #b69aff;
+    color: var(--pd-text);
+}
+
+/* Main detail card */
+#project-detail-view > .project-detail-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid rgba(111, 237, 225, .19) !important;
+    border-radius: 24px !important;
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(49, 222, 211, .105), transparent 34%),
+        radial-gradient(ellipse at 100% 12%, rgba(80, 145, 255, .09), transparent 32%),
+        linear-gradient(145deg, rgba(29, 43, 62, .985), rgba(10, 17, 30, .99)) !important;
+    box-shadow:
+        0 24px 65px rgba(0, 0, 0, .42),
+        0 0 0 1px rgba(87, 237, 224, .035),
+        inset 0 1px 0 rgba(255, 255, 255, .075) !important;
+    color: var(--pd-text);
+}
+
+#project-detail-view > .project-detail-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 12% auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(85, 245, 229, .72), rgba(99, 184, 255, .45), transparent);
+    opacity: .8;
+    pointer-events: none;
+}
+
+/* Header */
+#project-detail-view .project-detail-header {
+    position: relative;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(160, 205, 225, .12) !important;
+    background:
+        linear-gradient(110deg, rgba(75, 235, 220, .055), transparent 48%),
+        rgba(255, 255, 255, .012) !important;
+    box-shadow: none !important;
+}
+
+#project-detail-view .project-detail-header h1,
+#project-detail-view .project-detail-header h2,
+#project-detail-view .project-detail-header h3,
+#project-detail-view .project-detail-header strong {
+    color: #f1f8ff !important;
+    text-shadow: 0 0 22px rgba(85, 245, 229, .10);
+}
+
+#project-detail-view .project-detail-header p,
+#project-detail-view .project-detail-header small,
+#project-detail-view .project-detail-header .eyebrow {
+    color: #9eb2c7 !important;
+}
+
+/* Main headings and readable text */
+#project-detail-view .project-detail-card h1,
+#project-detail-view .project-detail-card h2,
+#project-detail-view .project-detail-card h3,
+#project-detail-view .project-detail-card h4 {
+    color: #edf6ff;
+}
+
+#project-detail-view .project-detail-card p,
+#project-detail-view .project-detail-card label,
+#project-detail-view .project-detail-card .text-muted {
+    color: #b5c4d4;
+}
+
+/* Status / badges */
+#project-detail-view .project-status,
+#project-detail-view [class*="status-badge"],
+#project-detail-view [class*="status-pill"] {
+    border: 1px solid rgba(85, 245, 229, .22);
+    border-radius: 999px;
+    background: rgba(43, 220, 203, .085);
+    color: #8ff8e9;
+    box-shadow: inset 0 0 14px rgba(85, 245, 229, .035);
+}
+
+/* Progress area */
+#project-detail-view [class*="progress"] {
+    color: #dceaf5;
+}
+
+#project-detail-view .project-progress-step.current .project-progress-node,
+#project-detail-view [class*="progress-step"].current [class*="node"] {
+    animation: none !important;
+    border-color: rgba(85, 245, 229, .9) !important;
+    background: linear-gradient(145deg, #75ffec, #35cfc4) !important;
+    box-shadow:
+        0 0 0 4px rgba(85, 245, 229, .10),
+        0 0 18px rgba(85, 245, 229, .36) !important;
+}
+
+#project-detail-view .project-progress-step.current,
+#project-detail-view [class*="progress-step"].current {
+    color: #9af9ec !important;
+}
+
+/* Internal panels and information groups */
+#project-detail-view .project-detail-card [class*="description"],
+#project-detail-view .project-detail-card [class*="meta"],
+#project-detail-view .project-detail-card [class*="summary"],
+#project-detail-view .project-detail-card [class*="section"],
+#project-detail-view .project-detail-card [class*="info-card"] {
+    border-color: rgba(160, 195, 220, .105);
+}
+
+#project-detail-view .project-detail-card [class*="description"],
+#project-detail-view .project-detail-card [class*="meta"],
+#project-detail-view .project-detail-card [class*="summary"],
+#project-detail-view .project-detail-card [class*="info-card"] {
+    background: linear-gradient(145deg, rgba(255,255,255,.042), rgba(255,255,255,.018));
+    border-radius: 15px;
+}
+
+/* Data labels and values */
+#project-detail-view .project-detail-card [class*="label"],
+#project-detail-view .project-detail-card dt {
+    color: #91a8bd;
+}
+
+#project-detail-view .project-detail-card [class*="value"],
+#project-detail-view .project-detail-card dd {
+    color: #e7f2fb;
+}
+
+/* Tabs — unified neon treatment */
+#project-detail-view .project-detail-tabs,
+#project-detail-view [role="tablist"] {
+    border-bottom: 1px solid rgba(150, 190, 215, .13);
+    background: rgba(4, 11, 22, .22);
+}
+
+#project-detail-view .project-detail-tabs button,
+#project-detail-view [role="tab"] {
+    color: #9eb2c6 !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    transition:
+        color .18s ease,
+        background .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease;
+}
+
+#project-detail-view .project-detail-tabs button:hover,
+#project-detail-view [role="tab"]:hover {
+    color: #dffffa !important;
+    background: rgba(85, 245, 229, .055) !important;
+}
+
+#project-detail-view .project-detail-tabs button.active,
+#project-detail-view .project-detail-tabs button[aria-selected="true"],
+#project-detail-view [role="tab"].active,
+#project-detail-view [role="tab"][aria-selected="true"] {
+    color: #8ff8e9 !important;
+    border-color: rgba(85, 245, 229, .30) !important;
+    background: linear-gradient(180deg, rgba(85,245,229,.105), rgba(85,245,229,.025)) !important;
+    box-shadow: inset 0 -2px 0 #55f5e5, 0 5px 18px rgba(40, 220, 205, .055);
+    text-shadow: 0 0 14px rgba(85, 245, 229, .22);
+}
+
+/* Buttons */
+#project-detail-view .project-detail-card button,
+#project-detail-view .project-detail-card .btn {
+    transition:
+        transform .18s ease,
+        border-color .18s ease,
+        background .18s ease,
+        box-shadow .18s ease;
+}
+
+#project-detail-view .project-detail-card button:hover,
+#project-detail-view .project-detail-card .btn:hover {
+    border-color: rgba(85, 245, 229, .35);
+}
+
+#project-detail-view .project-detail-card button:focus-visible,
+#project-detail-view .project-detail-card a:focus-visible,
+#project-detail-view .project-detail-card input:focus-visible,
+#project-detail-view .project-detail-card textarea:focus-visible,
+#project-detail-view .project-detail-card select:focus-visible {
+    outline: 2px solid rgba(85, 245, 229, .72);
+    outline-offset: 3px;
+}
+
+#project-detail-view .project-detail-card button[class*="primary"],
+#project-detail-view .project-detail-card .btn-primary,
+#project-detail-view .project-detail-card [class*="submit"] {
+    border: 1px solid rgba(85, 245, 229, .38);
+    background: linear-gradient(110deg, rgba(29, 191, 177, .95), rgba(43, 142, 177, .96));
+    color: #f2fffd;
+    box-shadow: 0 7px 22px rgba(27, 194, 180, .17), inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+#project-detail-view .project-detail-card button[class*="primary"]:hover,
+#project-detail-view .project-detail-card .btn-primary:hover,
+#project-detail-view .project-detail-card [class*="submit"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 27px rgba(27, 194, 180, .25), 0 0 18px rgba(85,245,229,.10);
+}
+
+/* Inputs */
+#project-detail-view .project-detail-card input,
+#project-detail-view .project-detail-card textarea,
+#project-detail-view .project-detail-card select {
+    border: 1px solid rgba(150, 190, 215, .17);
+    border-radius: 11px;
+    background: rgba(5, 13, 25, .48);
+    color: #edf7ff;
+    box-shadow: inset 0 1px 5px rgba(0,0,0,.16);
+}
+
+#project-detail-view .project-detail-card input::placeholder,
+#project-detail-view .project-detail-card textarea::placeholder {
+    color: #71869b;
+}
+
+/* Links and small accent icons */
+#project-detail-view .project-detail-card a {
+    color: #78e9df;
+}
+
+#project-detail-view .project-detail-card a:hover {
+    color: #b4fff4;
+    text-shadow: 0 0 13px rgba(85, 245, 229, .24);
+}
+
+#project-detail-view .project-detail-card svg {
+    max-width: 100%;
+}
+
+/* Dividers */
+#project-detail-view .project-detail-card hr,
+#project-detail-view .project-detail-card [class*="divider"] {
+    border-color: rgba(150, 190, 215, .12);
+}
+
+/* Avoid continuous motion that can look like repeated rendering */
+#project-detail-view .project-progress-step.current .project-progress-node,
+#project-detail-view [class*="progress-step"].current [class*="node"] {
+    animation: none !important;
+}
+
+/* Responsive refinement */
+@media (max-width: 768px) {
+    #project-detail-view > .project-detail-card {
+        border-radius: 18px !important;
+    }
+
+    #project-detail-view .project-detail-header {
+        padding-inline: 16px;
+    }
+
+    #project-detail-view .project-detail-tabs,
+    #project-detail-view [role="tablist"] {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(85,245,229,.35) transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #project-detail-view *,
+    #project-detail-view *::before,
+    #project-detail-view *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* End FEENET neon glass layer */
+
+
+/* =========================================================
+   FEENET UX2026 — CUSTOMER PROJECT DETAIL MOTION
+   Restrained motion, clear feedback, reduced-motion support
+   ========================================================= */
+
+/* Entrance: short, subtle and non-looping */
+#project-detail-view > .page-heading {
+    animation: feenet-detail-enter .34s cubic-bezier(.2,.7,.25,1) both;
+}
+
+#project-detail-view > .project-detail-card {
+    animation: feenet-detail-enter .44s cubic-bezier(.2,.7,.25,1) .04s both;
+}
+
+/* Restore the existing progress pulse at a calmer intensity */
+#project-detail-view .project-progress-step.current .project-progress-node,
+#project-detail-view [class*="progress-step"].current [class*="node"] {
+    animation: feemaas-detail-progress-pulse 2.8s ease-in-out infinite !important;
+}
+
+/* Soft interaction feedback for information panels */
+#project-detail-view .project-progress-section,
+#project-detail-view .project-progress-next-action,
+#project-detail-view .project-detail-card [class*="info-card"],
+#project-detail-view .project-detail-card [class*="meta"],
+#project-detail-view .project-detail-card [class*="description"] {
+    transition:
+        border-color .2s ease,
+        background-color .2s ease,
+        box-shadow .2s ease,
+        transform .2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #project-detail-view .project-progress-section:hover,
+    #project-detail-view .project-progress-next-action:hover,
+    #project-detail-view .project-detail-card [class*="info-card"]:hover,
+    #project-detail-view .project-detail-card [class*="meta"]:hover {
+        border-color: rgba(85, 245, 229, .2);
+        box-shadow:
+            0 8px 22px rgba(0, 0, 0, .14),
+            inset 0 1px 0 rgba(255, 255, 255, .035);
+        transform: translateY(-1px);
+    }
+
+    #project-detail-view .project-detail-card button:not(:disabled):hover,
+    #project-detail-view .project-detail-card .btn:not(:disabled):hover {
+        transform: translateY(-1px);
+    }
+}
+
+/* Crisp, consistent tab feedback */
+#project-detail-view .project-detail-tabs button,
+#project-detail-view [role="tab"] {
+    transition:
+        color .2s ease,
+        background .2s ease,
+        border-color .2s ease,
+        box-shadow .2s ease,
+        transform .2s ease;
+}
+
+#project-detail-view .project-detail-tabs button:active,
+#project-detail-view [role="tab"]:active {
+    transform: scale(.98);
+}
+
+/* Keyboard users receive the same clear interaction feedback */
+#project-detail-view .project-detail-card :focus-visible {
+    outline-offset: 3px;
+}
+
+@keyframes feenet-detail-enter {
+    from {
+        opacity: 0;
+        transform: translateY(9px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Respect system accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+    #project-detail-view > .page-heading,
+    #project-detail-view > .project-detail-card {
+        animation: none !important;
+    }
+
+    #project-detail-view .project-progress-step.current .project-progress-node,
+    #project-detail-view [class*="progress-step"].current [class*="node"] {
+        animation: none !important;
+    }
+
+    #project-detail-view *,
+    #project-detail-view *::before,
+    #project-detail-view *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* End FEENET UX2026 motion layer */
