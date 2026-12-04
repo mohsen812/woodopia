@@ -1123,16 +1123,6 @@ body {
    HEALTH STATES
 --------------------------------------------------------- */
 
-.project-signal-delayed .project-status-light {
-
-    background: #ffb84d;
-
-    box-shadow:
-        0 0 6px rgba(255, 184, 77, .95),
-        0 0 15px rgba(255, 184, 77, .55);
-}
-
-
 .project-signal-blocked .project-status-light {
 
     background: #ff5c7a;
@@ -1184,21 +1174,6 @@ body {
         background .25s ease,
         border-color .25s ease,
         box-shadow .25s ease;
-}
-
-
-.project-signal-delayed .project-health-label {
-
-    color: #ffc46b;
-
-    background:
-        rgba(255, 184, 77, .07);
-
-    border-color:
-        rgba(255, 184, 77, .18);
-
-    box-shadow:
-        0 0 10px rgba(255, 184, 77, .06);
 }
 
 
@@ -2510,11 +2485,6 @@ cursor:pointer;
     color: #c9d6e4;
     font-size: 11px;
     font-weight: 700;
-}
-
-#project-modal .project-signal-delayed .project-status-light {
-    background: #f5c56b;
-    box-shadow: 0 0 9px rgba(245, 197, 107, .55);
 }
 
 #project-modal .project-signal-blocked .project-status-light {

@@ -41,13 +41,6 @@ function getProjectHealthMeta(project) {
 
     switch (health) {
 
-        case "delayed":
-            return {
-                key: "delayed",
-                label: "دارای تأخیر",
-                icon: "!",
-            };
-
         case "blocked":
             return {
                 key: "blocked",

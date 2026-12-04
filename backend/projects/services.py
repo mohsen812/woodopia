@@ -761,8 +761,6 @@ def get_project_progress(project, user=None):
 
     if any(stage["state"] == "blocked" for stage in stages):
         health = "blocked"
-    elif any(stage["state"] == "attention" for stage in stages):
-        health = "delayed"
     return {
         "current_stage": current_stage,
         "stages": stages,
