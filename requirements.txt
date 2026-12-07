@@ -20,3 +20,6 @@ uvicorn==0.30.6
 daphne==4.1.2
 autobahn==23.1.2; python_version < "3.11"
 autobahn==26.7.1; python_version >= "3.11"
+bleach==6.1.0
+tinycss2==1.4.0
+html5lib==1.1

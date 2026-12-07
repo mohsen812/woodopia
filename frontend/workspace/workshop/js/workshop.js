@@ -170,7 +170,8 @@
                 contracts: "قراردادها",
                 payments: "پرداخت‌ها",
                 files: "فایل‌ها",
-                settings: "تنظیمات"
+                settings: "تنظیمات",
+                "member-page": "صفحه اختصاصی من"
 
             };
 

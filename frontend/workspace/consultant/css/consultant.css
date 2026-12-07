@@ -6247,3 +6247,9 @@ body.consultant-file-preview-open {
     }
 }
 
+
+
+/* FEENET: keep consultant dashboard tabs mutually exclusive */
+.consultant-main [hidden] {
+    display: none !important;
+}

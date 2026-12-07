@@ -22,6 +22,7 @@ href="{% static 'workspace/consultant/css/consultant.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-timeline.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
+<link rel="stylesheet" href="{% static 'workspace/core/css/member-page.css' %}">
 
 </head>
 
@@ -55,6 +56,9 @@ Consultant Workspace
     <a class="menu-item active" href="#consultant-dashboard" data-consultant-nav="dashboard">🏠 داشبورد</a>
     <a class="menu-item" href="#consultant-my-projects-section" data-consultant-nav="projects">📂 پروژه‌ها</a>
     <button type="button" class="menu-item" data-consultant-nav="tenders">🔨 مناقصه‌ها</button>
+    {% if can_manage_member_page %}
+    <button type="button" class="menu-item" data-consultant-nav="member-page">◎ صفحه اختصاصی من</button>
+    {% endif %}
     <button type="button" class="menu-item" data-consultant-notice="reports">📊 گزارش‌ها</button>
     <button type="button" class="menu-item" data-consultant-notice="messages">💬 گفتگوها</button>
     <button type="button" class="menu-item" data-consultant-notice="settings">⚙ تنظیمات</button>
@@ -133,7 +137,7 @@ Workspace مشاور
 
 
 
-<section class="stats-grid">
+<section class="stats-grid" id="consultant-stats-section">
 
 
 <div class="stat-card">
@@ -185,7 +189,7 @@ Workspace مشاور
 
 
 
-<section class="workspace-grid">
+<section class="workspace-grid" id="consultant-workspace-section">
 
 
 
@@ -284,6 +288,17 @@ class="project-list"
 
 
 
+
+
+{% if can_manage_member_page %}
+<section class="workspace-card" id="consultant-member-page-section" hidden>
+    <header>
+        <h2>صفحه اختصاصی من</h2>
+        <span>MY PROFESSIONAL PAGE</span>
+    </header>
+<div data-member-page-manager></div>
+</section>
+{% endif %}
 
 </main>
 
@@ -479,6 +494,7 @@ class="consultant-project-content">
 <script src="{% static 'workspace/core/js/time.js' %}"></script>
 <script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
 <script src="{% static 'workspace/core/js/project-timeline.js' %}"></script>
+<script src="{% static 'workspace/core/js/member-page.js' %}"></script>
 <script src="{% static 'workspace/consultant/js/consultant.js' %}"></script>
 
 

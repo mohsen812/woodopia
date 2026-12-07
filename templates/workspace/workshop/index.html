@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-timeline.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
+<link rel="stylesheet" href="{% static 'workspace/core/css/member-page.css' %}">
 
 </head>
 
@@ -112,6 +113,16 @@
 
             </button>
 
+
+            {% if can_manage_member_page %}
+            <button
+                type="button"
+                class="workshop-nav-item"
+                data-workshop-section="member-page">
+                <span class="nav-icon">◎</span>
+                <span>صفحه اختصاصی من</span>
+            </button>
+            {% endif %}
 
             <button
                 type="button"
@@ -544,6 +555,20 @@
              SETTINGS
         ================================================== -->
 
+        {% if can_manage_member_page %}
+        <section
+            class="workshop-section"
+            data-workshop-content="member-page">
+            <div class="section-heading">
+                <div>
+                    <h2>صفحه اختصاصی من</h2>
+                    <p>ساخت و مدیریت صفحه عمومی و معرفی حرفه‌ای کارگاه در FEENET</p>
+                </div>
+            </div>
+<div data-member-page-manager></div>
+        </section>
+        {% endif %}
+
         <section
             class="workshop-section"
             data-workshop-content="settings">
@@ -876,6 +901,7 @@
 <script src="{% static 'workspace/core/js/time.js' %}"></script>
 <script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
 <script src="{% static 'workspace/core/js/project-timeline.js' %}"></script>
+<script src="{% static 'workspace/core/js/member-page.js' %}"></script>
 <script src="{% static 'workspace/workshop/js/workshop.js' %}"></script>
 
 

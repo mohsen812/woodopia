@@ -7914,6 +7914,9 @@ function bindConsultantSidebarNavigation() {
     const projectsSection = document.getElementById("consultant-my-projects-section");
     const tenderSection = document.getElementById("consultant-tender-section");
     const tenderList = document.getElementById("consultant-tender-list");
+    const statsSection = document.getElementById("consultant-stats-section");
+    const workspaceSection = document.getElementById("consultant-workspace-section");
+    const memberPageSection = document.getElementById("consultant-member-page-section");
 
     if (!menu) return;
 
@@ -7940,12 +7943,18 @@ function bindConsultantSidebarNavigation() {
                 notice.textContent = "";
             }
 
-            if (navKey === "projects") {
+            if (navKey === "dashboard" || navKey === "projects") {
+                if (statsSection) statsSection.hidden = false;
+                if (workspaceSection) workspaceSection.hidden = false;
+                if (memberPageSection) memberPageSection.hidden = true;
                 if (projectsSection) projectsSection.hidden = false;
                 if (tenderSection) tenderSection.hidden = true;
             }
 
             if (navKey === "tenders") {
+                if (statsSection) statsSection.hidden = false;
+                if (workspaceSection) workspaceSection.hidden = false;
+                if (memberPageSection) memberPageSection.hidden = true;
                 if (projectsSection) projectsSection.hidden = true;
                 if (tenderSection) tenderSection.hidden = false;
 
@@ -7954,6 +7963,12 @@ function bindConsultantSidebarNavigation() {
                 } else {
                     renderConsultantTenderProjects(null);
                 }
+            }
+
+            if (navKey === "member-page") {
+                if (statsSection) statsSection.hidden = true;
+                if (workspaceSection) workspaceSection.hidden = true;
+                if (memberPageSection) memberPageSection.hidden = false;
             }
 
             return;
@@ -7971,8 +7986,16 @@ function bindConsultantSidebarNavigation() {
 
         noticeItem.classList.add("active");
 
+        if (statsSection) statsSection.hidden = false;
+        if (workspaceSection) workspaceSection.hidden = false;
+        if (memberPageSection) memberPageSection.hidden = true;
+
         if (tenderSection) {
             tenderSection.hidden = true;
+        }
+
+        if (projectsSection) {
+            projectsSection.hidden = false;
         }
 
         if (notice) {

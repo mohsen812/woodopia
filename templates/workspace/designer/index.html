@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-switcher.css' %}">
     <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
+<link rel="stylesheet" href="{% static 'workspace/core/css/member-page.css' %}">
     <link rel="stylesheet" href="{% static 'workspace/designer/css/designer.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
 </head>
@@ -39,6 +40,14 @@
                 <span>پروژه‌های مشتری</span>
                 <span class="designer-nav-count">۰</span>
             </button>
+
+            {% if can_manage_member_page %}
+            <span class="designer-nav-caption designer-nav-caption-spaced">حضور حرفه‌ای</span>
+            <button class="designer-nav-item" type="button" data-designer-view="member-page">
+                <span class="designer-nav-icon">◎</span>
+                <span>صفحه اختصاصی من</span>
+            </button>
+            {% endif %}
 
             <span class="designer-nav-caption designer-nav-caption-spaced">استودیو طراحی</span>
             <button class="designer-nav-item" type="button" data-designer-view="studio">
@@ -224,6 +233,17 @@
                 </section>
             </section>
 
+            {% if can_manage_member_page %}
+            <section class="designer-view" data-designer-panel="member-page" hidden>
+                <div class="designer-page-heading">
+                    <span class="designer-section-kicker">MY PROFESSIONAL PAGE</span>
+                    <h1>صفحه اختصاصی من</h1>
+                    <p>ساخت و مدیریت صفحه عمومی و معرفی حرفه‌ای شما در FEENET</p>
+                </div>
+<div data-member-page-manager></div>
+            </section>
+            {% endif %}
+
             <section class="designer-view" data-designer-panel="projects" hidden>
                 <div class="designer-page-heading">
                     <span class="designer-section-kicker">CLIENT COLLABORATION</span>
@@ -316,6 +336,7 @@
 </dialog>
 
 <script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
+<script src="{% static 'workspace/core/js/member-page.js' %}"></script>
 <script src="{% static 'workspace/designer/js/designer.js' %}"></script>
 </body>
 </html>

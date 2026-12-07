@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'home',
     'operations',
     'feenet_content',
+    'member_pages.apps.MemberPagesConfig',
 ]
 
 MIDDLEWARE = [

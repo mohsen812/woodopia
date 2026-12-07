@@ -10,7 +10,8 @@
         dashboard: "پیشخوان طراح",
         projects: "پروژه‌های مشتری",
         studio: "استودیوی طراحی من",
-        files: "آرشیو فایل‌ها"
+        files: "آرشیو فایل‌ها",
+        "member-page": "صفحه اختصاصی من"
     };
 
     let projectResults = [];

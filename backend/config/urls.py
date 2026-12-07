@@ -3,12 +3,14 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from feenet_content.views import public_page, public_media_asset
+from member_pages.views import public_member_page, public_member_media
 
 urlpatterns = [
     path("api/access/", include("access.urls")),
     path("operations/", include("operations.urls")),
     path("studio/", include("feenet_content.urls")),
     path("studio-media/<path:file_path>", public_media_asset, name="public_media_asset"),
+    path("member-media/<path:file_path>", public_member_media, name="public_member_media"),
 
     path(
         "",
@@ -46,6 +48,10 @@ path(
     include("workspace.urls")
     ),
     path(
+        "api/member-pages/",
+        include("member_pages.urls")
+    ),
+    path(
         "api/chat/",
         include("chat.urls")
     ),
@@ -63,7 +69,12 @@ urlpatterns += static(
 # Public CMS pages: keep this catch-all after all fixed application routes.
 urlpatterns += [
     re_path(
-        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|api/?$|static/?$|media/?$)(?P<slug>[-\w]+)/?$",
+        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|api/?$|static/?$|media/?$|studio-media/|member-media/)(?P<slug>[A-Za-z0-9][A-Za-z0-9-]{0,79})/?$",
+        public_member_page,
+        name="public_member_page",
+    ),
+    re_path(
+        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|api/?$|static/?$|media/?$|member-media/)(?P<slug>[-\w]+)/?$",
         public_page,
         name="public_page",
     ),

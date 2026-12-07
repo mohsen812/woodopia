@@ -62,6 +62,11 @@ def _render_active_workspace(request, membership):
 
     context = {}
 
+    from member_pages.services import can_manage_member_page
+    context["can_manage_member_page"] = can_manage_member_page(
+        membership
+    )
+
     # Shared workspace switcher context.
     workspaces = get_user_workspaces(request.user)
     workspace_counts = {}
