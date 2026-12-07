@@ -7,6 +7,8 @@ import os
 from django.urls import reverse
 from django.test import override_settings
 from django.core.cache import cache
+from django.core import mail
+from urllib.parse import urlsplit
 
 from organizations.models import Membership, Organization
 from .models import User
@@ -457,3 +459,80 @@ class EmailOrUsernameLoginTests(TestCase):
         self.assertTrue(
             self.client.session.get_expire_at_browser_close()
         )
+
+
+@override_settings(
+    AUTHENTICATION_BACKENDS=["users.backends.EmailOrUsernameBackend"],
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
+class PasswordResetFlowTests(TestCase):
+    password = "S3cure-Login-Password-482!"
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username="reset-user",
+            email="reset@example.com",
+            password=self.password,
+        )
+
+    def test_forgot_password_link_only_appears_after_failed_login(self):
+        response = self.client.get(reverse("login"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "رمز عبور را فراموش کرده‌اید؟")
+
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "reset-user",
+                "password": "Definitely-Wrong-Password!",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "رمز عبور را فراموش کرده‌اید؟")
+        self.assertContains(response, reverse("password_reset"))
+
+    def test_password_reset_email_and_password_change(self):
+        response = self.client.post(
+            reverse("password_reset"),
+            {"email": self.user.email},
+        )
+        self.assertRedirects(response, reverse("password_reset_done"))
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("FEE", mail.outbox[0].subject)
+
+        reset_url = next(
+            line.strip()
+            for line in mail.outbox[0].body.splitlines()
+            if "/accounts/reset/" in line
+        )
+        reset_path = urlsplit(reset_url).path
+
+        response = self.client.get(reset_path, follow=True)
+        self.assertEqual(response.status_code, 200)
+        confirm_path = response.request["PATH_INFO"]
+
+        new_password = "New-Secure-Password-753!"
+        response = self.client.post(
+            confirm_path,
+            {
+                "new_password1": new_password,
+                "new_password2": new_password,
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("password_reset_complete"),
+        )
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new_password))
+
+    def test_unknown_email_has_same_generic_completion_response(self):
+        response = self.client.post(
+            reverse("password_reset"),
+            {"email": "not-registered@example.com"},
+        )
+        self.assertRedirects(response, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 0)

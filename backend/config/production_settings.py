@@ -51,3 +51,19 @@ CACHES = {
 AUTHENTICATION_BACKENDS = [
     "users.backends.EmailOrUsernameBackend",
 ]
+
+# Production email — Runflare SMTP
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.environ.get("FEENET_EMAIL_HOST", "smtp-ir-01.runflare.com")
+EMAIL_PORT = int(os.environ.get("FEENET_EMAIL_PORT", "465"))
+EMAIL_HOST_USER = os.environ.get("FEENET_EMAIL_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("FEENET_EMAIL_PASSWORD", "")
+EMAIL_USE_SSL = os.environ.get("FEENET_EMAIL_USE_SSL", "true").lower() == "true"
+EMAIL_USE_TLS = os.environ.get("FEENET_EMAIL_USE_TLS", "false").lower() == "true"
+DEFAULT_FROM_EMAIL = os.environ.get("FEENET_DEFAULT_FROM_EMAIL", "accounts@feenet.online")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+if EMAIL_USE_SSL and EMAIL_USE_TLS:
+    raise ValueError("FEENET email configuration cannot enable SSL and TLS simultaneously")
+
+EMAIL_TIMEOUT = 15
