@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap">
 <title>{% block title %}مرکز عملیات | FEEMAAS{% endblock %}</title>
 <style>
 
@@ -28,11 +29,11 @@ body {
       radial-gradient(ellipse at 0% 70%,rgba(38,211,195,.07),transparent 35%),
       var(--bg);
     color:var(--text);
-    font-family:Tahoma,Arial,sans-serif;
+    font-family:Vazirmatn,Tahoma,Arial,sans-serif;
     font-size:13px;
 }
 a {color:inherit;text-decoration:none}
-button,input {font:inherit}
+button,input,select,textarea {font:inherit}
 .workshop-reason {
     display:block;width:100%;box-sizing:border-box;margin-top:10px;
     padding:10px 12px;border:1px solid var(--line);border-radius:9px;
@@ -399,9 +400,6 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
     background:var(--green);box-shadow:0 0 12px var(--green);
     margin-left:7px;animation:pulse 2s infinite;
 }
-.is-reveal {opacity:0;transform:translateY(13px);transition:opacity .55s ease,transform .55s ease}
-.is-reveal.is-visible {opacity:1;transform:translateY(0)}
-.metric.is-visible {transition-delay:var(--reveal-delay,0ms)}
 @media(max-width:1100px) {
     .command-strip {grid-template-columns:repeat(3,minmax(0,1fr))}
     .command-main {grid-column:1/-1}
@@ -420,7 +418,6 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
 }
 @media(prefers-reduced-motion:reduce) {
     *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
-    .is-reveal {opacity:1;transform:none}
 }
 
 
@@ -678,6 +675,21 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
         <div><strong>FEEMAAS</strong><small>OPERATIONS CENTER · 01</small></div>
     </div>
     <div>
+        {% if operations_section == "dashboard" or operations_section == "notifications" %}
+            {% include "workspace/_account_identity.html" %}
+        {% endif %}
+        {% if operations_section == "dashboard" %}
+        <div class="nav-title">بخش‌های داشبورد</div>
+        <nav>
+            <a href="#overview"><span class="nav-icon">◈</span> نمای کلی</a>
+            <a href="#performance"><span class="nav-icon">◉</span> عملکرد سامانه</a>
+            <a href="#consultant-assignments"><span class="nav-icon">⇄</span> انتساب مشاوران <span class="tag">{{ consultant_assignment_projects|length }}</span></a>
+            <a href="#access-queue"><span class="nav-icon">⌁</span> درخواست‌های دسترسی <span class="tag">{{ pending_access_count }}</span></a>
+            <a href="#organization-queue"><span class="nav-icon">▦</span> درخواست‌های سازمانی <span class="tag">{{ pending_application_count }}</span></a>
+            <a href="#workshop-management"><span class="nav-icon">⚒</span> مدیریت کارگاه‌ها <span class="tag">{{ workshops|length }}</span></a>
+            <a href="#recent-activity"><span class="nav-icon">↻</span> آخرین بررسی‌ها</a>
+        </nav>
+        {% endif %}
         <div class="nav-title">مرکز کنترل</div>
         <nav>
             <a class="{% if operations_section == 'dashboard' %}active{% endif %}" href="{% url 'operations:dashboard' %}"><span class="nav-icon">◈</span> نمای کلی</a>
@@ -686,6 +698,7 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
             <a class="{% if operations_section == 'organization_requests' %}active{% endif %}" href="{% url 'operations:organization_requests' %}"><span class="nav-icon">▦</span> درخواست‌های سازمانی <span class="tag">{{ nav_pending_application_count|default:0 }}</span></a>
             <a class="{% if operations_section == 'workshops' %}active{% endif %}" href="{% url 'operations:workshops' %}"><span class="nav-icon">⚒</span> مدیریت کارگاه‌ها <span class="tag">{{ nav_workshop_count|default:0 }}</span></a>
             <a class="{% if operations_section == 'activity' %}active{% endif %}" href="{% url 'operations:activity' %}"><span class="nav-icon">↻</span> تاریخچه فعالیت</a>
+            <a class="{% if operations_section == 'notifications' %}active{% endif %}" href="{% url 'operations:notifications' %}"><span class="nav-icon">♧</span> اطلاع‌رسانی</a>
             <a href="{% url 'operations:account' %}"><span class="nav-icon">⚙</span> حساب من</a>
         </nav>
     </div>
@@ -698,23 +711,26 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
     </div>
 </aside>
 <main>
-    <header class="topbar">
+    <header class="topbar" id="overview">
         <div>
-            <div class="eyebrow">FEEMAAS / OPERATIONS CENTER</div>
+            <div class="eyebrow">{% block header_eyebrow %}FEEMAAS / OPERATIONS CENTER{% endblock %}</div>
             <div class="page-intro">
                 <h1>{% block page_heading %}مرکز عملیات سامانه{% endblock %}</h1>
                 <div class="subtitle">{% block page_subtitle %}مدیریت و پایش بخش‌های عملیاتی سامانه{% endblock %}</div>
             </div>
         </div>
         <div class="top-actions">
-            <span class="pill"><i class="dot blink"></i> دسترسی عملیات</span>
-            <span class="pill" id="command-clock">--:--:--</span>
-            <a class="btn" href="{% url 'operations:dashboard' %}">نمای کلی</a>
+            {% block header_actions %}
+                <span class="pill"><i class="dot blink"></i> دسترسی عملیات</span>
+                <span class="pill" id="command-clock">--:--:--</span>
+                <a class="btn" href="{% url 'operations:dashboard' %}">نمای کلی</a>
+            {% endblock %}
         </div>
     </header>
     {% block content %}{% endblock %}
 </main>
 </div>
+{% if operations_section != "dashboard" and operations_section != "notifications" %}
 <script>
 (function () {
     "use strict";
@@ -727,23 +743,9 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
     }
     updateClock();
     window.setInterval(updateClock, 1000);
-    const nodes = document.querySelectorAll(".panel");
-    nodes.forEach(function (node) { node.classList.add("is-reveal"); });
-    if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("is-visible");
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {threshold: 0.08});
-        nodes.forEach(function (node) { observer.observe(node); });
-    } else {
-        nodes.forEach(function (node) { node.classList.add("is-visible"); });
-    }
 })();
 </script>
+{% endif %}
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

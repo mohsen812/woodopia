@@ -1,0 +1,195 @@
+<div class="page-content ops-notifications">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="notice-alert {{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <section class="panel">
+    <div class="section-title">
+      <h2>ارسال اطلاع‌رسانی جدید</h2>
+      <span class="tag">ارسال درون‌برنامه‌ای</span>
+    </div>
+
+    <form method="get" class="user-search">
+      <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="جست‌وجوی کاربر با نام، ایمیل یا نام کاربری">
+      <button class="btn" type="submit">جست‌وجوی کاربران</button>
+      {% if search_query %}<a class="btn" href="{% url 'operations:notifications' %}">پاک‌کردن جست‌وجو</a>{% endif %}
+    </form>
+
+    <form method="post" id="notification-send-form">
+      {% csrf_token %}
+      <input type="hidden" name="q" value="{{ search_query }}">
+
+      <div class="form-grid">
+        <div class="field wide">
+          <label for="notification-title">عنوان اطلاع‌رسانی</label>
+          <input class="input" id="notification-title" name="title" maxlength="160" required placeholder="عنوان کوتاه و روشن">
+        </div>
+
+        <div class="field wide">
+          <label for="notification-message">متن پیام</label>
+          <textarea class="input" id="notification-message" name="message" required placeholder="متن اطلاع‌رسانی را بنویسید..."></textarea>
+        </div>
+
+        <div class="field wide">
+          <label for="notification-audience">گروه گیرندگان</label>
+          <select class="input" id="notification-audience" name="audience" required>
+            <option value="all">همه کاربران فعال</option>
+            <option value="customer">کاربران مشتری</option>
+            <option value="workshop">کاربران کارگاه</option>
+            <option value="designer">کاربران طراح</option>
+            <option value="consultant">کاربران مشاور</option>
+            <option value="selected">انتخاب کاربران مشخص</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="selected-users-area" hidden>
+        <div class="muted">
+          ابتدا کاربران را با کادر جست‌وجوی بالا پیدا کنید، سپس افراد موردنظر را انتخاب کنید.
+          {% if search_query %} حداکثر ۵۰ نتیجه نخست نمایش داده می‌شود.{% endif %}
+        </div>
+
+        {% if search_query %}
+          {% if matching_users %}
+            <div class="user-results">
+              {% for item in matching_users %}
+                <label class="user-option">
+                  <input type="checkbox" name="user_ids" value="{{ item.pk }}">
+                  <span>
+                    <strong>{% if item.get_full_name %}{{ item.get_full_name }}{% else %}{{ item.username }}{% endif %}</strong>
+                    <small>{{ item.email }}</small>
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty">کاربر فعالی با این عبارت پیدا نشد.</div>
+          {% endif %}
+        {% else %}
+          <div class="empty">برای انتخاب کاربران مشخص، ابتدا جست‌وجو کنید.</div>
+        {% endif %}
+      </div>
+
+      <div class="send-actions">
+        <button class="btn btn-primary" type="submit">ارسال اطلاع‌رسانی</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="section-title">
+      <h2>سوابق ارسال</h2>
+      <span class="tag">۳۰ ارسال اخیر</span>
+    </div>
+
+    {% if notifications %}
+      <div class="notice-list">
+        {% for item in notifications %}
+          <article class="notice-item">
+            <div class="notice-top">
+              <div>
+                <div class="notice-title">{{ item.title }}</div>
+                <div class="notice-meta">
+                  ارسال‌کننده: {% if item.sender %}{{ item.sender.get_full_name|default:item.sender.email }}{% else %}حساب حذف‌شده{% endif %}
+                  · {{ item.created_at|date:"Y/m/d H:i" }}
+                </div>
+              </div>
+              <a class="report-link" href="?report_id={{ item.pk }}">گزارش گیرندگان ←</a>
+            </div>
+            <div class="notice-message">{{ item.message }}</div>
+            <div class="stats">
+              <span class="stat">کل گیرندگان: {{ item.recipient_count }}</span>
+              <span class="stat read">خوانده‌شده: {{ item.read_count }}</span>
+              <span class="stat unread">خوانده‌نشده: {{ item.unread_count }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">هنوز اطلاع‌رسانی‌ای ارسال نشده است.</div>
+    {% endif %}
+  </section>
+
+  {% if report_notification %}
+  <section class="panel" id="notification-report">
+    <div class="section-title">
+      <h2>گزارش مشاهده: {{ report_notification.title }}</h2>
+      <a class="report-link" href="{% url 'operations:notifications' %}">بستن گزارش</a>
+    </div>
+    <div class="stats">
+      <span class="stat">کل: {{ report_notification.recipient_count }}</span>
+      <span class="stat read">خوانده‌شده: {{ report_notification.read_count }}</span>
+      <span class="stat unread">خوانده‌نشده: {{ report_notification.unread_count }}</span>
+    </div>
+
+    <nav class="report-filters">
+      <a class="{% if report_status == 'all' %}active{% endif %}" href="?report_id={{ report_notification.pk }}&recipient_status=all">همه کاربران</a>
+      <a class="{% if report_status == 'read' %}active{% endif %}" href="?report_id={{ report_notification.pk }}&recipient_status=read">خوانده‌شده‌ها</a>
+      <a class="{% if report_status == 'unread' %}active{% endif %}" href="?report_id={{ report_notification.pk }}&recipient_status=unread">خوانده‌نشده‌ها</a>
+    </nav>
+
+    {% if report_page.object_list %}
+      {% for recipient in report_page %}
+        <div class="recipient-row">
+          <div>
+            <div class="recipient-name">{% if recipient.user.get_full_name %}{{ recipient.user.get_full_name }}{% else %}{{ recipient.user.username }}{% endif %}</div>
+            <div class="recipient-email">{{ recipient.user.email }}</div>
+          </div>
+          {% if recipient.read_at %}
+            <div class="recipient-state read">خوانده‌شده<br>{{ recipient.read_at|date:"Y/m/d H:i" }}</div>
+          {% else %}
+            <div class="recipient-state unread">هنوز خوانده نشده</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">کاربری در این وضعیت وجود ندارد.</div>
+    {% endif %}
+
+    {% if report_page.paginator.num_pages > 1 %}
+      <nav class="pagination">
+        {% if report_page.has_previous %}
+          <a href="?report_id={{ report_notification.pk }}&recipient_status={{ report_status }}&page={{ report_page.previous_page_number }}">صفحه قبل</a>
+        {% endif %}
+        <span class="tag">صفحه {{ report_page.number }} از {{ report_page.paginator.num_pages }}</span>
+        {% if report_page.has_next %}
+          <a href="?report_id={{ report_notification.pk }}&recipient_status={{ report_status }}&page={{ report_page.next_page_number }}">صفحه بعد</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </section>
+  {% elif request.GET.report_id %}
+    <div class="notice-alert error">گزارش درخواستی پیدا نشد.</div>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  const audience = document.getElementById("notification-audience");
+  const selectedArea = document.getElementById("selected-users-area");
+  const sendForm = document.getElementById("notification-send-form");
+
+  function updateAudience() {
+    const isSelected = audience.value === "selected";
+    selectedArea.hidden = !isSelected;
+    selectedArea.querySelectorAll('input[name="user_ids"]').forEach(function (input) {
+      input.disabled = !isSelected;
+      input.required = false;
+    });
+  }
+
+  audience.addEventListener("change", updateAudience);
+  sendForm.addEventListener("submit", function (event) {
+    if (audience.value === "selected") {
+      const checked = selectedArea.querySelectorAll('input[name="user_ids"]:checked');
+      if (!checked.length) {
+        event.preventDefault();
+        alert("برای ارسال، دست‌کم یک کاربر را انتخاب کنید.");
+      }
+    }
+  });
+  updateAudience();
+})();
+</script>

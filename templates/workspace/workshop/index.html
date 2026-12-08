@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 <link rel="stylesheet" href="{% static 'workspace/core/css/member-page.css' %}">
 
+    <link rel="stylesheet" href="{% static 'workspace/core/css/notifications.css' %}">
+
 </head>
 
 <body>
@@ -193,6 +195,8 @@
                         {% include "workspace/_workspace_switcher.html" %}
 
 <div class="workshop-topbar-actions">
+
+                {% include "workspace/_notification_bell.html" %}
 
                 <div class="topbar-status">
                     <span class="status-dot"></span>
@@ -910,6 +914,7 @@
 <script src="{% static 'workspace/workshop/js/workshop-tender.js' %}"></script>
 <script src="{% static 'workspace/workshop/js/workshop-availability.js' %}"></script>
 
+<script src="{% static 'workspace/core/js/notifications.js' %}" defer></script>
 </body>
 
 </html>

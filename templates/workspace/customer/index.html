@@ -33,6 +33,8 @@
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-timeline.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 
+    <link rel="stylesheet" href="{% static 'workspace/core/css/notifications.css' %}">
+
 </head>
 
 
@@ -251,9 +253,7 @@
 
 <div class="topbar-actions">
 
-                <button class="icon-button">
-                    🔔
-                </button>
+                {% include "workspace/_notification_bell.html" %}
 
 
                 <button
@@ -968,6 +968,7 @@
 <script src="{% static 'workspace/customer/js/customer-project.js' %}"></script>
 
 <script src="{% static 'workspace/customer/js/customer-dashboard.js' %}"></script>
+<script src="{% static 'workspace/core/js/notifications.js' %}" defer></script>
 </body>
 
 </html>

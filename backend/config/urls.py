@@ -56,6 +56,10 @@ path(
         include("chat.urls")
     ),
     path(
+        "api/notifications/",
+        include("notifications.urls")
+    ),
+    path(
     "workspace/",
     include("workspace.urls")
     ),

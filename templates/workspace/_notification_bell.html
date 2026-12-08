@@ -1,0 +1,52 @@
+<div class="feenet-notifications" data-notifications-root>
+    <form hidden aria-hidden="true">
+        {% csrf_token %}
+    </form>
+
+    <button
+        type="button"
+        class="feenet-notifications__trigger"
+        data-notifications-toggle
+        aria-label="اعلان‌ها"
+        aria-expanded="false"
+        aria-controls="feenet-notifications-panel"
+    >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+            <path d="M10 21h4"></path>
+        </svg>
+        <span class="feenet-notifications__count" data-notifications-count hidden>0</span>
+    </button>
+
+    <section
+        class="feenet-notifications__panel"
+        id="feenet-notifications-panel"
+        data-notifications-panel
+        aria-label="فهرست اعلان‌ها"
+        hidden
+    >
+        <header class="feenet-notifications__header">
+            <div>
+                <strong>اعلان‌ها</strong>
+                <span data-notifications-summary>آخرین پیام‌های دریافتی</span>
+            </div>
+            <button type="button" data-notifications-read-all disabled>
+                خواندن همه
+            </button>
+        </header>
+
+        <div
+            class="feenet-notifications__list"
+            data-notifications-list
+            aria-live="polite"
+            aria-busy="false"
+        >
+            <p class="feenet-notifications__state">در حال دریافت اعلان‌ها...</p>
+        </div>
+
+        <footer class="feenet-notifications__footer">
+            <span>اعلان‌های حساب کاربری FEENET</span>
+            <button type="button" data-notifications-retry>تازه‌سازی</button>
+        </footer>
+    </section>
+</div>

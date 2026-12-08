@@ -1,0 +1,47 @@
+<style>
+.ops-notifications{display:grid;gap:18px}
+.ops-notifications .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ops-notifications .section-title h2{font-size:14px;margin:0}
+.ops-notifications .muted{color:var(--muted);font-size:11px;line-height:1.9}
+.ops-notifications .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.ops-notifications label{display:block;font-size:11px;color:#c5d2e3;margin-bottom:7px}
+.ops-notifications input,.ops-notifications select,.ops-notifications textarea{width:100%;box-sizing:border-box}
+.ops-notifications textarea{min-height:130px;resize:vertical;line-height:1.9}
+.ops-notifications .field{min-width:0}
+.ops-notifications .wide{grid-column:1/-1}
+.ops-notifications .user-search{display:flex;gap:8px;align-items:center;margin:12px 0}
+.ops-notifications .user-search input{flex:1;min-width:0}
+.ops-notifications .user-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.ops-notifications .user-option{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#ffffff05}
+.ops-notifications .user-option input{width:auto;margin-top:4px;accent-color:var(--cyan)}
+.ops-notifications .user-option strong{display:block;font-size:11px;overflow-wrap:anywhere}
+.ops-notifications .user-option small{display:block;color:var(--muted);font-size:10px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.ops-notifications .send-actions{display:flex;justify-content:flex-end;margin-top:16px}
+.ops-notifications .notice-list{display:grid;gap:10px}
+.ops-notifications .notice-item{padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(12,23,39,.55)}
+.ops-notifications .notice-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ops-notifications .notice-title{font-size:12px;font-weight:700;line-height:1.8}
+.ops-notifications .notice-message{font-size:11px;color:#bdc9d9;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:7px}
+.ops-notifications .notice-meta{font-size:10px;color:var(--muted);line-height:2;margin-top:8px}
+.ops-notifications .stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ops-notifications .stat{font-size:10px;padding:5px 9px;border-radius:20px;background:#ffffff0a;color:#cbd7e8}
+.ops-notifications .stat.read{color:var(--green)}
+.ops-notifications .stat.unread{color:var(--amber)}
+.ops-notifications .report-link{color:var(--cyan);font-size:11px;text-decoration:none;white-space:nowrap}
+.ops-notifications .report-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ops-notifications .report-filters a{padding:7px 11px;border:1px solid var(--line);border-radius:8px;color:#cbd7e8;text-decoration:none;font-size:10px}
+.ops-notifications .report-filters a.active{border-color:var(--cyan);color:var(--cyan);background:#42e8e012}
+.ops-notifications .recipient-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);align-items:center}
+.ops-notifications .recipient-row:last-child{border-bottom:0}
+.ops-notifications .recipient-name{font-size:11px;font-weight:700;overflow-wrap:anywhere}
+.ops-notifications .recipient-email{font-size:10px;color:var(--muted);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.ops-notifications .recipient-state{font-size:10px;text-align:left;white-space:nowrap}
+.ops-notifications .recipient-state.read{color:var(--green)}
+.ops-notifications .recipient-state.unread{color:var(--amber)}
+.ops-notifications .notice-alert{padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:11px;line-height:1.9;margin-bottom:12px}
+.ops-notifications .notice-alert.success{color:var(--green)}
+.ops-notifications .notice-alert.error{color:var(--red)}
+.ops-notifications .pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:18px 0}
+.ops-notifications .pagination a{color:var(--cyan);text-decoration:none;font-size:11px}
+@media(max-width:700px){.ops-notifications .form-grid,.ops-notifications .user-results{grid-template-columns:1fr}.ops-notifications .notice-top{flex-direction:column}.ops-notifications .wide{grid-column:auto}.ops-notifications .user-search{align-items:stretch;flex-direction:column}.ops-notifications .user-search>*{width:100%}}
+</style>

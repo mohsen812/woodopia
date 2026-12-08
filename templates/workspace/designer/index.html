@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="{% static 'workspace/core/css/member-page.css' %}">
     <link rel="stylesheet" href="{% static 'workspace/designer/css/designer.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/project-chat.css' %}">
+    <link rel="stylesheet" href="{% static 'workspace/core/css/notifications.css' %}">
+
 </head>
 <body class="designer-page">
 
@@ -86,6 +88,7 @@
 
             <div class="designer-topbar-actions">
                 {% include "workspace/_workspace_switcher.html" %}
+                {% include "workspace/_notification_bell.html" %}
                 <a class="designer-account-shortcut" href="/users/account/">حساب من</a>
                 <a class="designer-logout" href="/accounts/logout/">خروج</a>
             </div>
@@ -338,5 +341,6 @@
 <script src="{% static 'workspace/core/js/project-chat.js' %}"></script>
 <script src="{% static 'workspace/core/js/member-page.js' %}"></script>
 <script src="{% static 'workspace/designer/js/designer.js' %}"></script>
+<script src="{% static 'workspace/core/js/notifications.js' %}" defer></script>
 </body>
 </html>

@@ -24,6 +24,8 @@ href="{% static 'workspace/consultant/css/consultant.css' %}">
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261112-avatar-1">
 <link rel="stylesheet" href="{% static 'workspace/core/css/member-page.css' %}">
 
+    <link rel="stylesheet" href="{% static 'workspace/core/css/notifications.css' %}">
+
 </head>
 
 
@@ -118,6 +120,8 @@ Workspace مشاور
             {% include "workspace/_workspace_switcher.html" %}
 
 <div class="user-box">
+
+{% include "workspace/_notification_bell.html" %}
 
 <a href="/users/account/" class="user-account-link" dir="ltr">@{{ request.user.username }}</a>
 
@@ -498,6 +502,7 @@ class="consultant-project-content">
 <script src="{% static 'workspace/consultant/js/consultant.js' %}"></script>
 
 
+<script src="{% static 'workspace/core/js/notifications.js' %}" defer></script>
 </body>
 
 </html>

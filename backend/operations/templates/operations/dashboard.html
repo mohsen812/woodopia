@@ -1,11 +1,10 @@
+{% extends "operations/base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+
+{% block title %}مرکز عملیات | FEEMAAS{% endblock %}
+
+{% block extra_head %}
 <link rel="stylesheet" href="{% static 'workspace/core/css/workspace-account.css' %}?v=20261113">
-<title>مرکز عملیات | FEEMAAS</title>
 <style>
 :root {
     color-scheme: dark;
@@ -29,7 +28,7 @@ body {
       radial-gradient(ellipse at 0% 70%,rgba(38,211,195,.07),transparent 35%),
       var(--bg);
     color:var(--text);
-    font-family:Tahoma,Arial,sans-serif;
+    font-family:Vazirmatn,Tahoma,Arial,sans-serif;
     font-size:13px;
 }
 a {color:inherit;text-decoration:none}
@@ -400,9 +399,6 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
     background:var(--green);box-shadow:0 0 12px var(--green);
     margin-left:7px;animation:pulse 2s infinite;
 }
-.is-reveal {opacity:0;transform:translateY(13px);transition:opacity .55s ease,transform .55s ease}
-.is-reveal.is-visible {opacity:1;transform:translateY(0)}
-.metric.is-visible {transition-delay:var(--reveal-delay,0ms)}
 @media(max-width:1100px) {
     .command-strip {grid-template-columns:repeat(3,minmax(0,1fr))}
     .command-main {grid-column:1/-1}
@@ -421,7 +417,6 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
 }
 @media(prefers-reduced-motion:reduce) {
     *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
-    .is-reveal {opacity:1;transform:none}
 }
 
 
@@ -600,60 +595,34 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
         grid-template-columns:minmax(0,1fr);
     }
 }
-
 </style>
-</head>
-<body>
-<div class="layout">
-<aside class="sidebar">
-    <div class="brand">
-        <div class="brand-mark">F</div>
-        <div><strong>FEEMAAS</strong><small>OPERATIONS CENTER · 01</small></div>
-    </div>
-    <div>
-        {% include "workspace/_account_identity.html" %}
-      <div class="nav-title">مرکز کنترل</div>
-        <nav>
-            <a class="active" href="#overview"><span class="nav-icon">◈</span> نمای کلی</a>
-            <a href="#performance"><span class="nav-icon">◉</span> عملکرد سامانه</a>
-            <a href="#consultant-assignments"><span class="nav-icon">⇄</span> انتساب مشاوران <span class="tag">{{ consultant_assignment_projects|length }}</span></a>
-            <a href="#access-queue"><span class="nav-icon">⌁</span> درخواست‌های دسترسی <span class="tag">{{ pending_access_count }}</span></a>
-            <a href="#organization-queue"><span class="nav-icon">▦</span> درخواست‌های سازمانی <span class="tag">{{ pending_application_count }}</span></a>
-            <a href="#workshop-management"><span class="nav-icon">⚒</span> مدیریت کارگاه‌ها <span class="tag">{{ workshops|length }}</span></a>
-            <a href="#recent-activity"><span class="nav-icon">↻</span> آخرین بررسی‌ها</a>
-            <a href="{% url 'operations:account' %}"><span class="nav-icon">⚙</span> حساب من</a>
-        </nav>
-    </div>
-    <div class="sidebar-bottom">
-        <div class="system-card">
-            <span class="status-text"><i class="dot blink"></i> پنل عملیات فعال</span>
-            <strong>FEEMAAS CONTROL</strong>
-            <small>نمایش داده‌ها بر اساس اطلاعات فعلی پایگاه داده. وضعیت اتصال پایگاه داده جداگانه پایش نشده است.</small>
-        </div>
-    </div>
-</aside>
+{% if operations_section == "notifications" %}
+{% include "operations/notifications_styles.html" %}
+{% endif %}
+{% endblock %}
 
-<main>
-    <header class="topbar" id="overview">
-        <div>
-            <div class="eyebrow">SYSTEM OVERVIEW / داشبورد مدیریتی</div>
-            <h1>مرکز عملیات سامانه</h1>
-            <div class="subtitle">پایش کاربران، سازمان‌ها، پروژه‌ها و صف درخواست‌های دسترسی</div>
-        </div>
-        <div class="top-actions">
-            <span class="pill"><i class="dot"></i> دسترسی مجاز</span>
-            <span class="pill">{{ now|date:"Y/m/d · H:i" }}</span>
-            <a class="btn btn-primary" href="{% url 'operations:dashboard' %}">↻ تازه‌سازی داده‌ها</a>
-        </div>
-    </header>
+{% block header_eyebrow %}{% if operations_section == "notifications" %}NOTIFICATIONS / مرکز اطلاع‌رسانی{% else %}SYSTEM OVERVIEW / داشبورد مدیریتی{% endif %}{% endblock %}
 
+{% block page_heading %}{% if operations_section == "notifications" %}مرکز اطلاع‌رسانی{% else %}مرکز عملیات سامانه{% endif %}{% endblock %}
+
+{% block page_subtitle %}{% if operations_section == "notifications" %}ارسال پیام به کاربران و پایش وضعیت مشاهده اطلاع‌رسانی‌ها{% else %}پایش کاربران، سازمان‌ها، پروژه‌ها و صف درخواست‌های دسترسی{% endif %}{% endblock %}
+
+{% block header_actions %}
+<span class="pill"><i class="dot"></i> دسترسی مجاز</span>
+<span class="pill">{{ now|date:"Y/m/d · H:i" }}</span>
+<a class="btn btn-primary" href="{% url 'operations:dashboard' %}">↻ تازه‌سازی داده‌ها</a>
+{% endblock %}
+
+{% block content %}
     {% if messages %}
         {% for message in messages %}
         <div class="flash {% if message.tags == 'warning' or message.tags == 'error' %}{{ message.tags }}{% endif %}">{{ message }}</div>
         {% endfor %}
     {% endif %}
 
-
+    {% if operations_section == "notifications" %}
+        {% include "operations/notifications_content.html" %}
+    {% else %}
     <section class="command-strip" aria-label="نوار فرماندهی">
         <div class="command-main">
             <div>
@@ -1240,9 +1209,10 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
         <span>FEEMAAS · Operations Center</span>
         <span>اعداد بر اساس داده‌های فعلی پایگاه داده؛ بدون دادهٔ نمونه</span>
     </footer>
-</main>
-</div>
+    {% endif %}
+{% endblock %}
 
+{% block extra_scripts %}
 <script>
 (function () {
     "use strict";
@@ -1427,32 +1397,6 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
 
     document.querySelectorAll(".metric-value,.live-value").forEach(animateCounter);
 
-    const revealItems = document.querySelectorAll(
-        ".panel,.command-unit,.command-main"
-    );
-    revealItems.forEach(function (node, index) {
-        node.classList.add("is-reveal");
-        if (node.classList.contains("metric")) {
-            node.style.setProperty("--reveal-delay", (index % 4) * 75 + "ms");
-        }
-    });
-
-    if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("is-visible");
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {threshold: 0.08});
-        revealItems.forEach(function (node) { observer.observe(node); });
-    } else {
-        revealItems.forEach(function (node) {
-            node.classList.add("is-visible");
-        });
-    }
-
     const navLinks = Array.from(document.querySelectorAll(".sidebar nav a[href^='#']"));
     const sections = navLinks.map(function (link) {
         return document.querySelector(link.getAttribute("href"));
@@ -1474,6 +1418,4 @@ tbody tr:hover {background:rgba(84,241,229,.045)}
     }
 })();
 </script>
-
-</body>
-</html>
+{% endblock %}

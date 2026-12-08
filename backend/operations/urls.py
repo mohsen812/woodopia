@@ -1,5 +1,7 @@
 from django.urls import path
 
+from notifications.operations_views import operations_notifications
+
 from .views import (
     api_online_users,
     change_workshop_status,
@@ -24,6 +26,7 @@ app_name = "operations"
 urlpatterns = [
     path("api/online-users/", api_online_users, name="api_online_users"),
     path("", operations_dashboard, name="dashboard"),
+    path("notifications/", operations_notifications, name="notifications"),
     path("access-requests/", operations_access_requests, name="access_requests"),
     path("organization-requests/", operations_organization_requests, name="organization_requests"),
     path("projects/", operations_projects, name="projects"),
