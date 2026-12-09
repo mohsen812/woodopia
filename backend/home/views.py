@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from home.models import StatusProbeResult, StatusIncident
 from django.db.models import Q
 from django.shortcuts import render
 from django.utils import timezone
@@ -170,3 +171,191 @@ def home_page(request):
     }
 
     return render(request, "home/index.html", context)
+
+
+def status_page(request):
+    service_definitions = [
+        ("database", "\u067e\u0627\u06cc\u06af\u0627\u0647 \u062f\u0627\u062f\u0647"),
+        ("authentication", "\u0627\u062d\u0631\u0627\u0632 \u0647\u0648\u06cc\u062a"),
+        ("customer_panel", "\u067e\u0646\u0644 \u0645\u0634\u062a\u0631\u06cc"),
+        ("designer_panel", "\u067e\u0646\u0644 \u0637\u0631\u0627\u062d"),
+        ("workshop_panel", "\u067e\u0646\u0644 \u06a9\u0627\u0631\u06af\u0627\u0647"),
+        ("consultant_panel", "\u067e\u0646\u0644 \u0645\u0634\u0627\u0648\u0631"),
+        ("projects", "\u0645\u062f\u06cc\u0631\u06cc\u062a \u067e\u0631\u0648\u0698\u0647\u200c\u0647\u0627"),
+        ("tenders", "\u0645\u0646\u0627\u0642\u0635\u0647\u200c\u0647\u0627"),
+        ("chat", "\u06af\u0641\u062a\u200c\u0648\u06af\u0648 \u0648 \u0686\u062a"),
+        ("notifications", "\u0627\u0639\u0644\u0627\u0646\u200c\u0647\u0627"),
+        ("file_storage", "\u0630\u062e\u06cc\u0631\u0647\u200c\u0633\u0627\u0632\u06cc \u0641\u0627\u06cc\u0644"),
+        ("channel_layer", "\u0644\u0627\u06cc\u0647 \u0627\u0631\u062a\u0628\u0627\u0637\u06cc \u062f\u0627\u062e\u0644\u06cc"),
+    ]
+
+    latest_results = {}
+    open_incidents = []
+    data_available = True
+
+    try:
+        for service_key, fallback_name in service_definitions:
+            result = (
+                StatusProbeResult.objects
+                .filter(service_key=service_key)
+                .order_by("-checked_at")
+                .first()
+            )
+            if result:
+                latest_results[service_key] = result
+
+        open_incidents = list(
+            StatusIncident.objects.filter(
+                resolved_at__isnull=True
+            ).order_by("-started_at")[:20]
+        )
+        database_history = list(
+            StatusProbeResult.objects.filter(
+                service_key="database"
+            ).order_by("-checked_at")[:24]
+        )
+        database_history.reverse()
+    except Exception:
+        data_available = False
+        database_history = []
+
+    status_labels = {
+        StatusProbeResult.STATUS_OPERATIONAL: "\u0639\u0645\u0644\u06cc\u0627\u062a\u06cc",
+        StatusProbeResult.STATUS_DEGRADED: "\u0627\u062e\u062a\u0644\u0627\u0644 \u0645\u0642\u0637\u0639\u06cc",
+        StatusProbeResult.STATUS_DOWN: "\u062e\u0627\u0645\u0648\u0634",
+        StatusProbeResult.STATUS_UNKNOWN: "\u0646\u0627\u0645\u0634\u062e\u0635",
+    }
+
+    status_classes = {
+        StatusProbeResult.STATUS_OPERATIONAL: "good",
+        StatusProbeResult.STATUS_DEGRADED: "degraded",
+        StatusProbeResult.STATUS_DOWN: "bad",
+        StatusProbeResult.STATUS_UNKNOWN: "waiting",
+    }
+
+    modules = []
+    for service_key, fallback_name in service_definitions:
+        result = latest_results.get(service_key)
+        status = result.status if result else StatusProbeResult.STATUS_UNKNOWN
+
+        modules.append({
+            "key": service_key,
+            "name": result.service_name if result else fallback_name,
+            "status": status,
+            "status_label": status_labels.get(status, status_labels[StatusProbeResult.STATUS_UNKNOWN]),
+            "status_class": status_classes.get(status, "waiting"),
+            "latency_ms": result.latency_ms if result else None,
+            "checked_at": timezone.localtime(result.checked_at) if result else None,
+            "message": result.message if result else "",
+        })
+
+    statuses = [module["status"] for module in modules]
+    if not data_available or not latest_results:
+        overall_status = StatusProbeResult.STATUS_UNKNOWN
+    elif StatusProbeResult.STATUS_DOWN in statuses:
+        overall_status = StatusProbeResult.STATUS_DOWN
+    elif StatusProbeResult.STATUS_DEGRADED in statuses:
+        overall_status = StatusProbeResult.STATUS_DEGRADED
+    elif all(status == StatusProbeResult.STATUS_OPERATIONAL for status in statuses):
+        overall_status = StatusProbeResult.STATUS_OPERATIONAL
+    else:
+        overall_status = StatusProbeResult.STATUS_UNKNOWN
+
+    overall_messages = {
+        StatusProbeResult.STATUS_OPERATIONAL: (
+            "\u0647\u0645\u0647 \u0633\u0631\u0648\u06cc\u0633\u200c\u0647\u0627\u06cc \u067e\u0627\u06cc\u0634\u200c\u0634\u062f\u0647 \u0622\u062e\u0631\u06cc\u0646 \u0628\u0627\u0631 \u0639\u0645\u0644\u06cc\u0627\u062a\u06cc \u0628\u0648\u062f\u0647\u200c\u0627\u0646\u062f."
+        ),
+        StatusProbeResult.STATUS_DEGRADED: (
+            "\u0628\u0631\u062e\u06cc \u0633\u0631\u0648\u06cc\u0633\u200c\u0647\u0627 \u0628\u0627 \u0627\u062e\u062a\u0644\u0627\u0644 \u0645\u0648\u0627\u062c\u0647 \u0647\u0633\u062a\u0646\u062f."
+        ),
+        StatusProbeResult.STATUS_DOWN: (
+            "\u062f\u0633\u062a\u200c\u06a9\u0645 \u06cc\u06a9 \u0633\u0631\u0648\u06cc\u0633 \u062f\u0631 \u0622\u062e\u0631\u06cc\u0646 \u067e\u0627\u06cc\u0634 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f\u0647 \u0627\u0633\u062a."
+        ),
+        StatusProbeResult.STATUS_UNKNOWN: (
+            "\u062f\u0627\u062f\u0647 \u06a9\u0627\u0641\u06cc \u0628\u0631\u0627\u06cc \u062a\u0623\u06cc\u06cc\u062f \u0633\u0644\u0627\u0645\u062a \u06a9\u0644 \u0633\u0631\u0648\u06cc\u0633\u200c\u0647\u0627 \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f."
+        ),
+    }
+
+    latest_checked_at = max(
+        (result.checked_at for result in latest_results.values()),
+        default=None,
+    )
+
+    if latest_checked_at:
+        latest_checked_at = timezone.localtime(latest_checked_at)
+
+    operational_count = sum(
+        1 for module in modules
+        if module["status"] == StatusProbeResult.STATUS_OPERATIONAL
+    )
+    problem_count = sum(
+        1 for module in modules
+        if module["status"] in (
+            StatusProbeResult.STATUS_DEGRADED,
+            StatusProbeResult.STATUS_DOWN,
+        )
+    )
+    unknown_count = len(modules) - operational_count - problem_count
+
+    database_result = latest_results.get("database")
+    database_ok = bool(
+        database_result
+        and database_result.status == StatusProbeResult.STATUS_OPERATIONAL
+    )
+
+    chart_service_definitions = [
+        ("database", "دیتابیس"),
+        ("projects", "پروژه‌ها"),
+        ("tenders", "مناقصه‌ها"),
+        ("chat", "چت"),
+        ("file_storage", "فایل‌ها"),
+        ("channel_layer", "ارتباط داخلی"),
+    ]
+
+    chart_bars = []
+    for service_key, label in chart_service_definitions:
+        result = latest_results.get(service_key)
+        chart_bars.append({
+            "key": service_key,
+            "label": label,
+            "latency": result.latency_ms if result else None,
+            "status": result.status if result else "unknown",
+        })
+
+    chart_history = [
+        {
+            "label": timezone.localtime(item.checked_at).strftime("%H:%M"),
+            "latency": item.latency_ms,
+        }
+        for item in database_history
+        if item.latency_ms is not None
+    ]
+
+    chart_data = {
+        "bars": chart_bars,
+        "history": chart_history,
+    }
+
+    return render(
+        request,
+        "home/status.html",
+        {
+            "modules": modules,
+            "data_available": data_available,
+            "overall_status": overall_status,
+            "overall_label": status_labels[overall_status],
+            "overall_message": overall_messages[overall_status],
+            "overall_class": status_classes[overall_status],
+            "overall_ok": overall_status == StatusProbeResult.STATUS_OPERATIONAL,
+            "database_ok": database_ok,
+            "database_result_found": database_result is not None,
+            "chart_data": chart_data,
+            "checked_at": latest_checked_at,
+            "operational_count": operational_count,
+            "problem_count": problem_count,
+            "unknown_count": unknown_count,
+            "open_incidents": open_incidents,
+            "open_incident_count": len(open_incidents),
+            "web_request_ok": True,
+        },
+    )

@@ -17,7 +17,7 @@ ALLOWED_MEMBER_PAGE_WORKSPACES = {
 RESERVED_SLUGS = {
     "admin", "accounts", "api", "media", "static",
     "users", "workspace", "projects", "operations",
-    "studio", "studio-media",
+    "studio", "studio-media", "status",
 }
 
 

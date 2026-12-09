@@ -1,0 +1,217 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<meta name="description" content="وضعیت لحظه‌ای سرویس‌ها و زیرساخت FEENET">
+<title>وضعیت سیستم | FEENET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'status/css/status.css' %}">
+</head>
+<body>
+<div class="glow glow-a"></div>
+<div class="glow glow-b"></div>
+
+<main class="shell">
+<header class="topbar">
+    <a class="brand" href="/">
+        <span class="brand-mark">F</span>
+        <span><b>FEENET</b><small>SYSTEM STATUS</small></span>
+    </a>
+    <nav>
+        <a href="/">صفحه اصلی</a>
+        <a href="/accounts/login/">ورود به حساب</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <div>
+        <span class="eyebrow"><i></i> مرکز پایش سامانه</span>
+        <h1>وضعیت <em>FEENET</em></h1>
+        <p>نمایی شفاف از وضعیت سرویس‌ها و زیرساخت نرم‌افزاری فینت.</p>
+    </div>
+    <div class="orb" aria-hidden="true">
+        <div class="ring ring-a"></div>
+        <div class="ring ring-b"></div>
+        <div class="orb-core">F</div>
+        <i class="orb-dot dot-a"></i>
+        <i class="orb-dot dot-b"></i>
+        <i class="orb-dot dot-c"></i>
+    </div>
+</section>
+
+<section class="live-chart-panel" aria-label="نمودار زنده زمان پاسخ سرویس‌ها">
+    <div class="chart-heading">
+        <div>
+            <span class="chart-eyebrow">LIVE PERFORMANCE MONITOR</span>
+            <h2>نمای زنده عملکرد FEENET</h2>
+            <p>زمان پاسخ ثبت‌شده در آخرین چرخه‌های پایش</p>
+        </div>
+        <span class="chart-live-indicator"><i></i> داده واقعی پایش</span>
+    </div>
+
+    <div class="chart-grid">
+        <article class="chart-card chart-bars-card">
+            <div class="chart-card-heading">
+                <b>زمان پاسخ سرویس‌ها</b>
+                <small>میلی‌ثانیه · آخرین نمونه</small>
+            </div>
+            <div class="chart-canvas-wrap bars-wrap">
+                <canvas id="latency-bars" role="img" aria-label="نمودار میله‌ای زمان پاسخ شش سرویس"></canvas>
+                <div class="chart-empty" id="bars-empty" hidden>هنوز داده‌ای برای رسم نمودار ثبت نشده است.</div>
+            </div>
+        </article>
+
+        <article class="chart-card chart-trend-card">
+            <div class="chart-card-heading">
+                <b>روند پاسخ دیتابیس</b>
+                <small>۲۴ نمونه اخیر · میلی‌ثانیه</small>
+            </div>
+            <div class="chart-canvas-wrap trend-wrap">
+                <canvas id="database-trend" role="img" aria-label="نمودار روند زمان پاسخ دیتابیس"></canvas>
+                <div class="chart-empty" id="trend-empty" hidden>برای نمایش روند، به نمونه‌های بیشتری نیاز است.</div>
+            </div>
+        </article>
+    </div>
+
+    <div class="chart-foot">
+        <span><i class="legend-dot operational"></i> عملیاتی</span>
+        <span><i class="legend-dot degraded"></i> اختلال مقطعی</span>
+        <span><i class="legend-dot down"></i> مختل</span>
+        <span><i class="legend-dot unknown"></i> نامشخص</span>
+        <small>نمودار فقط مقادیر واقعی ذخیره‌شده را نمایش می‌دهد.</small>
+    </div>
+</section>
+
+<section class="overall {% if overall_status == 'down' %}down{% elif overall_status == 'degraded' %}degraded{% elif overall_status == 'unknown' %}unknown{% endif %}">
+    <div class="overall-info">
+        <span class="big-led"></span>
+        <div>
+            {% if overall_status == 'operational' %}
+                <h2>سرویس‌های پایش‌شده عملیاتی هستند</h2>
+            {% elif overall_status == 'down' %}
+                <h2>اختلال در سرویس‌های FEENET</h2>
+            {% elif overall_status == 'degraded' %}
+                <h2>اختلال مقطعی در برخی سرویس‌ها</h2>
+            {% else %}
+                <h2>وضعیت کلی نامشخص است</h2>
+            {% endif %}
+            <p>{{ overall_message }}</p>
+        </div>
+    </div>
+    <div class="timebox">
+        <small>آخرین چرخه پایش ثبت‌شده</small>
+        <strong id="status-date">
+            {% if checked_at %}{{ checked_at|date:"Y/m/d" }}{% else %}داده‌ای ثبت نشده{% endif %}
+        </strong>
+        <strong id="status-clock">
+            {% if checked_at %}{{ checked_at|date:"H:i:s" }}{% else %}--:--:--{% endif %}
+        </strong>
+        <small id="countdown">زمان نمایش داده‌شده مربوط به آخرین نتیجه ذخیره‌شده است</small>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <div>
+            <small>CORE INFRASTRUCTURE</small>
+            <h2>زیرساخت اصلی</h2>
+        </div>
+        <span>وضعیت آخرین بررسی ثبت‌شده</span>
+    </div>
+
+    <div class="core-grid">
+        <article class="core-card">
+            <div class="card-head">
+                <span class="service-icon cyan">⌘</span>
+                <span class="pill good">● پاسخ‌گو</span>
+            </div>
+            <h3>وب‌سرور و برنامه</h3>
+            <p>این صفحه با موفقیت توسط برنامه FEENET پردازش شده است.</p>
+            <footer><i class="tiny-led green"></i> پاسخ درخواست فعلی دریافت شد</footer>
+        </article>
+
+        <article class="core-card">
+            <div class="card-head">
+                <span class="service-icon violet">▤</span>
+                {% if database_ok %}
+                    <span class="pill good">● عملیاتی</span>
+                {% elif database_result_found %}
+                    <span class="pill bad">● مختل</span>
+                {% else %}
+                    <span class="pill waiting">● نامشخص</span>
+                {% endif %}
+            </div>
+            <h3>پایگاه داده</h3>
+            <p>آخرین نتیجه ثبت‌شده از چرخه پایش دیتابیس.</p>
+            <footer>
+                {% if database_ok %}
+                    <i class="tiny-led green"></i> آخرین بررسی موفق
+                {% elif database_result_found %}
+                    <i class="tiny-led red"></i> آخرین بررسی ناموفق یا غیرعملیاتی
+                {% else %}
+                    <i class="tiny-led"></i> نتیجه‌ای ثبت نشده
+                {% endif %}
+            </footer>
+        </article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <div>
+            <small>FEENET SERVICES</small>
+            <h2>سرویس‌ها و قابلیت‌های سامانه</h2>
+        </div>
+        <span>
+            عملیاتی: {{ operational_count }} |
+            دارای اختلال: {{ problem_count }} |
+            نامشخص: {{ unknown_count }}
+        </span>
+    </div>
+
+    <div class="services">
+        {% for module in modules %}
+        <article class="service">
+            <i class="wait-led {{ module.status_class }}"></i>
+            <div>
+                <b>{{ module.name }}</b>
+                <small>
+                    {% if module.checked_at %}
+                        آخرین بررسی: {{ module.checked_at|date:"Y/m/d H:i:s" }}
+                        {% if module.latency_ms != None %}
+                            | زمان پاسخ: {{ module.latency_ms }} میلی‌ثانیه
+                        {% endif %}
+                    {% else %}
+                        هنوز نتیجه‌ای برای این سرویس ثبت نشده است.
+                    {% endif %}
+                </small>
+            </div>
+            <span class="pill {% if module.status == 'degraded' %}degraded-pill{% else %}{{ module.status_class }}{% endif %}">● {{ module.status_label }}</span>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<aside class="notice">
+    <span>i</span>
+    <div>
+        <b>درباره اطلاعات این صفحه</b>
+        <p>اطلاعات سرویس‌ها از آخرین نتایج ذخیره‌شده موتور پایش خوانده می‌شود و بازدید از این صفحه بررسی جدیدی اجرا نمی‌کند. زمان پاسخ و زمان آخرین بررسی برای هر سرویس نمایش داده شده است. این بررسی‌ها معادل آزمون کامل انتها‌به‌انتهای تمام قابلیت‌ها نیستند. این صفحه شامل آمار امنیتی نیست.</p>
+    </div>
+</aside>
+
+<footer class="bottom">
+    <span>© FEENET — سامانه یکپارچه شبکه تولید</span>
+    <button id="refresh-status" type="button">بررسی مجدد ↻</button>
+</footer>
+</main>
+
+{{ chart_data|json_script:"status-chart-data" }}
+<script src="{% static 'status/js/status.js' %}" defer></script>
+</body>
+</html>

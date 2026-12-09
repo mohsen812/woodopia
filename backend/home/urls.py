@@ -3,6 +3,7 @@ from . import views
 
 
 urlpatterns = [
+    path("status/", views.status_page, name="status"),
     path(
         "",
         views.home_page,

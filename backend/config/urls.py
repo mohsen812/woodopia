@@ -73,12 +73,12 @@ urlpatterns += static(
 # Public CMS pages: keep this catch-all after all fixed application routes.
 urlpatterns += [
     re_path(
-        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|api/?$|static/?$|media/?$|studio-media/|member-media/)(?P<slug>[A-Za-z0-9][A-Za-z0-9-]{0,79})/?$",
+        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|status/?$|api/?$|static/?$|media/?$|studio-media/|member-media/)(?P<slug>[A-Za-z0-9][A-Za-z0-9-]{0,79})/?$",
         public_member_page,
         name="public_member_page",
     ),
     re_path(
-        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|api/?$|static/?$|media/?$|member-media/)(?P<slug>[-\w]+)/?$",
+        r"^(?!studio/?$|admin/?$|users/?$|accounts/?$|operations/?$|workspace/?$|projects/?$|status/?$|api/?$|static/?$|media/?$|member-media/)(?P<slug>[-\w]+)/?$",
         public_page,
         name="public_page",
     ),
