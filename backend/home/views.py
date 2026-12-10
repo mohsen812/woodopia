@@ -1,7 +1,13 @@
 from datetime import timedelta
+import io
+import logging
 
 from home.models import StatusProbeResult, StatusIncident
+from django.core.management import call_command
+from django.db import connection
 from django.db.models import Q
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -175,6 +181,95 @@ def home_page(request):
     }
 
     return render(request, "home/index.html", context)
+
+
+
+logger = logging.getLogger(__name__)
+
+
+@require_POST
+def run_status_checks_now(request):
+    if connection.vendor != "postgresql":
+        return JsonResponse(
+            {"ok": False, "message": "اجرای بررسی تازه در این محیط پشتیبانی نمی‌شود."},
+            status=503,
+        )
+
+    lock_id = 824731946210
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [lock_id])
+        locked = cursor.fetchone()[0]
+
+    if not locked:
+        return JsonResponse(
+            {"ok": False, "message": "یک چرخه پایش دیگر در حال اجراست. کمی بعد دوباره تلاش کنید."},
+            status=409,
+        )
+
+    try:
+        latest = StatusProbeResult.objects.order_by("-checked_at").first()
+        if latest and latest.checked_at and (
+            timezone.now() - latest.checked_at
+        ).total_seconds() < 30:
+            return JsonResponse(
+                {"ok": False, "message": "به‌تازگی یک چرخه پایش اجرا شده است. کمی بعد دوباره تلاش کنید."},
+                status=429,
+            )
+
+        cycle_started_at = timezone.now()
+        output = io.StringIO()
+        call_command("run_status_checks", stdout=output, stderr=output)
+
+        cycle_statuses = list(
+            StatusProbeResult.objects.filter(
+                checked_at__gte=cycle_started_at
+            ).values_list("status", flat=True)
+        )
+
+        counts = {
+            "operational": cycle_statuses.count(StatusProbeResult.STATUS_OPERATIONAL),
+            "degraded": cycle_statuses.count(StatusProbeResult.STATUS_DEGRADED),
+            "down": cycle_statuses.count(StatusProbeResult.STATUS_DOWN),
+            "unknown": cycle_statuses.count(StatusProbeResult.STATUS_UNKNOWN),
+        }
+
+        recorded = len(cycle_statuses)
+        complete = recorded == 12
+
+        message = (
+            "چرخه پایش ثبت شد: {} از ۱۲ بررسی. سالم: {}، اختلال جزئی: {}، "
+            "ازکارافتاده: {}، نامشخص: {}."
+        ).format(
+            recorded,
+            counts["operational"],
+            counts["degraded"],
+            counts["down"],
+            counts["unknown"],
+        )
+
+        if not complete:
+            message += " چرخه ناقص است؛ همه نتایج ثبت نشده‌اند."
+
+        return JsonResponse({
+            "ok": True,
+            "complete": complete,
+            "recorded": recorded,
+            "expected": 12,
+            "counts": counts,
+            "message": message,
+        })
+
+    except Exception:
+        logger.exception("Manual status check failed")
+        return JsonResponse(
+            {"ok": False, "message": "اجرای چرخه پایش با خطا مواجه شد."},
+            status=500,
+        )
+
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s)", [lock_id])
 
 
 def status_page(request):

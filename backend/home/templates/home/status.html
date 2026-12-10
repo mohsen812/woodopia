@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
 <meta name="theme-color" content="#080d19">
 <meta name="description" content="وضعیت لحظه‌ای سرویس‌ها و زیرساخت FEENET">
 <title>وضعیت سیستم | FEENET</title>
@@ -201,13 +202,13 @@
     <span>i</span>
     <div>
         <b>درباره اطلاعات این صفحه</b>
-        <p>اطلاعات سرویس‌ها از آخرین نتایج ذخیره‌شده موتور پایش خوانده می‌شود و بازدید از این صفحه بررسی جدیدی اجرا نمی‌کند. زمان پاسخ و زمان آخرین بررسی برای هر سرویس نمایش داده شده است. این بررسی‌ها معادل آزمون کامل انتها‌به‌انتهای تمام قابلیت‌ها نیستند. این صفحه شامل آمار امنیتی نیست.</p>
+        <p>اطلاعات این صفحه از آخرین نتایج موتور پایش نمایش داده می‌شود. با انتخاب «بررسی مجدد» یک چرخه تازه از بررسی سرویس‌ها روی سرور اجرا می‌شود. زمان پاسخ و زمان آخرین بررسی برای هر سرویس نمایش داده شده است. این بررسی‌ها معادل آزمون کامل انتها‌به‌انتهای تمام قابلیت‌ها نیستند. این صفحه شامل آمار امنیتی نیست.</p>
     </div>
 </aside>
 
 <footer class="bottom">
     <span>© FEENET — سامانه یکپارچه شبکه تولید</span>
-    <button id="refresh-status" type="button">بررسی مجدد ↻</button>
+    <button id="refresh-status" type="button" data-run-url="{% url 'status-run-checks' %}">بررسی مجدد ↻</button>
 </footer>
 </main>
 

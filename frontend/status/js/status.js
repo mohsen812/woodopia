@@ -212,31 +212,63 @@
     renderCharts();
     window.addEventListener("resize", renderCharts);
 
-    function updateCountdown() {
-        if (!countdown) return;
-
-        var minutes = Math.floor(seconds / 60);
-        var remainingSeconds = seconds % 60;
-        countdown.textContent = "به‌روزرسانی خودکار تا "
-            + minutes + ":" + String(remainingSeconds).padStart(2, "0");
-    }
-
-    updateCountdown();
-
     if (button) {
         button.addEventListener("click", function () {
-            window.location.reload();
+            var runUrl = button.getAttribute("data-run-url");
+            var csrfNode = document.querySelector('meta[name="csrf-token"]');
+            var csrfToken = csrfNode ? csrfNode.getAttribute("content") : "";
+
+            if (!runUrl || !csrfToken) {
+                if (countdown) {
+                    countdown.textContent = "اطلاعات لازم برای ارسال درخواست موجود نیست؛ صفحه را تازه‌سازی کنید.";
+                }
+                return;
+            }
+
+            var originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = "در حال بررسی...";
+
+            if (countdown) {
+                countdown.textContent = "درخواست اجرای چرخه پایش به سرور ارسال شد...";
+            }
+
+            window.fetch(runUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "X-CSRFToken": csrfToken,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            })
+            .then(function (response) {
+                return response.json().catch(function () {
+                    return {};
+                }).then(function (data) {
+                    if (!response.ok || !data.ok) {
+                        throw new Error(data.message || "اجرای بررسی با خطا مواجه شد.");
+                    }
+                    return data;
+                });
+            })
+            .then(function (data) {
+                if (countdown) {
+                    countdown.textContent = data.message || "چرخه پایش اجرا شد؛ نتایج در حال بارگذاری هستند...";
+                    if (data.complete === false) {
+                        countdown.textContent += " لطفاً ناقص‌بودن نتایج را در جدول بررسی کنید.";
+                    }
+                }
+                window.setTimeout(function () {
+                    window.location.reload();
+                }, 2000);
+            })
+            .catch(function (error) {
+                if (countdown) {
+                    countdown.textContent = error.message || "ارتباط با سرور برقرار نشد.";
+                }
+                button.disabled = false;
+                button.textContent = originalText;
+            });
         });
     }
-
-    window.setInterval(function () {
-        seconds -= 1;
-
-        if (seconds <= 0) {
-            window.location.reload();
-            return;
-        }
-
-        updateCountdown();
-    }, 1000);
 }());
