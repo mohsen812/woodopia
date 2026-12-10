@@ -3,7 +3,7 @@
 
     var button = document.getElementById("refresh-status");
     var countdown = document.getElementById("countdown");
-    var seconds = 60;
+    var seconds = 900;
     var palette = {
         operational: "#42e6a4",
         degraded: "#f5bd62",
@@ -212,21 +212,31 @@
     renderCharts();
     window.addEventListener("resize", renderCharts);
 
+    function updateCountdown() {
+        if (!countdown) return;
+
+        var minutes = Math.floor(seconds / 60);
+        var remainingSeconds = seconds % 60;
+        countdown.textContent = "به‌روزرسانی خودکار تا "
+            + minutes + ":" + String(remainingSeconds).padStart(2, "0");
+    }
+
+    updateCountdown();
+
     if (button) {
         button.addEventListener("click", function () {
-            button.disabled = true;
-            button.textContent = "در حال به‌روزرسانی...";
             window.location.reload();
         });
     }
 
     window.setInterval(function () {
         seconds -= 1;
-        if (countdown) {
-            countdown.textContent = seconds > 0
-                ? "به‌روزرسانی صفحه تا " + seconds + " ثانیه دیگر"
-                : "در حال به‌روزرسانی...";
+
+        if (seconds <= 0) {
+            window.location.reload();
+            return;
         }
-        if (seconds <= 0) window.location.reload();
+
+        updateCountdown();
     }, 1000);
 }());
