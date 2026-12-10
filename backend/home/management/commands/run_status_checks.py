@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 import uuid
@@ -25,7 +26,50 @@ logger = logging.getLogger(__name__)
 class Command(BaseCommand):
     help = "Run one FEENET system status monitoring cycle."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--min-interval",
+            type=int,
+            default=0,
+            help="Minimum seconds between monitoring cycles.",
+        )
+
     def handle(self, *args, **options):
+        if connection.vendor != "postgresql":
+            self.stderr.write("Status monitoring requires PostgreSQL.")
+            return "STATUS_CHECK_UNSUPPORTED"
+
+        lock_id = 824731946210
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [lock_id])
+            locked = cursor.fetchone()[0]
+
+        if not locked:
+            self.stdout.write("A status monitoring cycle is already running.")
+            return "STATUS_CHECK_SKIPPED_LOCKED"
+
+        try:
+            min_interval = max(0, int(options.get("min_interval", 0) or 0))
+
+            if min_interval:
+                latest = StatusProbeResult.objects.order_by("-checked_at").first()
+                if latest and latest.checked_at:
+                    elapsed = (timezone.now() - latest.checked_at).total_seconds()
+                    if elapsed < min_interval:
+                        self.stdout.write("A recent status monitoring cycle already exists.")
+                        return "STATUS_CHECK_SKIPPED_COOLDOWN"
+
+            return self._run_probes(*args, **options)
+
+        finally:
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_unlock(%s)", [lock_id])
+            except Exception:
+                logger.exception("Could not release status monitoring advisory lock")
+
+    def _run_probes(self, *args, **options):
         probes = [
             ("database", "پایگاه داده", self.check_database),
             ("authentication", "احراز هویت", self.check_authentication),
@@ -291,7 +335,10 @@ class Command(BaseCommand):
                         "probe": "feenet",
                     },
                 )
-                event = await channel_layer.receive(channel_name)
+                event = await asyncio.wait_for(
+                    channel_layer.receive(channel_name),
+                    timeout=3,
+                )
 
                 if event.get("probe") != "feenet":
                     raise RuntimeError(
