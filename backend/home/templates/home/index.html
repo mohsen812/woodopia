@@ -34,7 +34,7 @@
         <div class="container header-inner">
 
             <a
-                href="/"
+                href="/home/"
                 class="brand"
                 aria-label="{{ header_brand_title }}"
             >
@@ -65,8 +65,8 @@
             >
                 {% for item in header_menu_items %}
                     <a
-                        href="{{ item.url }}"
-                        class="nav-link{% if item.url == '/' %} active{% endif %}"
+                        href="{% if item.title == 'خانه' and item.url == '/' %}/home/{% else %}{{ item.url }}{% endif %}"
+                        class="nav-link{% if item.title == 'خانه' and item.url == '/' %} active{% endif %}"
                         {% if item.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
                     >
                         {{ item.title }}
@@ -1154,7 +1154,7 @@
 
             <div class="footer-brand">
 
-                <a href="/" class="brand">
+                <a href="/home/" class="brand">
                     <span class="brand-mark">F</span>
                     <span class="brand-name">
                         FEE

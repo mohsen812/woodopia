@@ -18,6 +18,10 @@ from feenet_content.models import (
 )
 
 
+def intro_page(request):
+    return render(request, "home/intro.html")
+
+
 def home_page(request):
     online_cutoff = timezone.now() - timedelta(minutes=5)
 

@@ -1,0 +1,243 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080d16">
+    <meta name="description" content="به FEENET خوش آمدید">
+    <title>FEENET | Welcome</title>
+    <link rel="stylesheet" href="{% static 'home/css/intro.css' %}">
+    <script src="{% static 'home/js/intro.js' %}" defer></script>
+</head>
+<body>
+    <main class="intro" id="intro">
+        <div class="ambient ambient-one"></div>
+        <div class="ambient ambient-two"></div>
+        <div class="grid-lines"></div>
+
+        <svg class="data-network" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+                <linearGradient id="network-line" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#62e5dc" stop-opacity="0"/>
+                    <stop offset="48%" stop-color="#62e5dc" stop-opacity=".65"/>
+                    <stop offset="100%" stop-color="#a78bfa" stop-opacity=".08"/>
+                </linearGradient>
+                <radialGradient id="network-glow">
+                    <stop offset="0%" stop-color="#62e5dc" stop-opacity=".28"/>
+                    <stop offset="100%" stop-color="#62e5dc" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+
+            <g class="network-paths">
+                <path d="M0 170 H180 L260 250 H390 L470 170 H570"/>
+                <path d="M1440 190 H1280 L1190 280 H1080 L1000 200 H900"/>
+                <path d="M0 690 H150 L240 600 H350 L430 680 H520"/>
+                <path d="M1440 720 H1290 L1200 630 H1080 L990 710 H900"/>
+                <path d="M170 0 V115 L250 195 V300"/>
+                <path d="M1260 0 V120 L1180 200 V310"/>
+                <path d="M210 900 V790 L300 700"/>
+                <path d="M1230 900 V790 L1140 700"/>
+                <path d="M0 430 H150 L205 375 H300"/>
+                <path d="M1440 455 H1290 L1235 510 H1140"/>
+            </g>
+
+            <g class="network-circuit">
+                <path d="M65 300 H145 V345 H230"/>
+                <path d="M1375 320 H1295 V365 H1210"/>
+                <path d="M80 565 H165 V520 H255"/>
+                <path d="M1360 570 H1275 V525 H1185"/>
+                <path d="M560 0 V70 H620 V120"/>
+                <path d="M880 900 V830 H820 V780"/>
+            </g>
+
+            <g class="network-nodes">
+                <circle cx="180" cy="170" r="3"/>
+                <circle cx="390" cy="250" r="3"/>
+                <circle cx="570" cy="170" r="2"/>
+                <circle cx="1280" cy="190" r="3"/>
+                <circle cx="1080" cy="280" r="3"/>
+                <circle cx="900" cy="200" r="2"/>
+                <circle cx="150" cy="690" r="3"/>
+                <circle cx="350" cy="600" r="2"/>
+                <circle cx="1290" cy="720" r="3"/>
+                <circle cx="1080" cy="630" r="2"/>
+                <circle cx="250" cy="195" r="3"/>
+                <circle cx="1180" cy="200" r="3"/>
+                <circle cx="300" cy="700" r="2"/>
+                <circle cx="1140" cy="700" r="2"/>
+                <circle cx="145" cy="345" r="2"/>
+                <circle cx="1295" cy="365" r="2"/>
+            </g>
+
+            <g class="network-pulses">
+                <circle cx="390" cy="250" r="15"/>
+                <circle cx="1080" cy="280" r="18"/>
+                <circle cx="350" cy="600" r="13"/>
+                <circle cx="1080" cy="630" r="16"/>
+            </g>
+        </svg>
+
+        <svg class="geometry" viewBox="0 0 900 900" aria-hidden="true">
+            <defs>
+                <linearGradient id="orbitGradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#35e5d0" stop-opacity=".05"/>
+                    <stop offset="50%" stop-color="#72d9ed" stop-opacity=".8"/>
+                    <stop offset="100%" stop-color="#b58aff" stop-opacity=".08"/>
+                </linearGradient>
+                <linearGradient id="goldGradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f6d58a" stop-opacity=".05"/>
+                    <stop offset="50%" stop-color="#e8c477" stop-opacity=".65"/>
+                    <stop offset="100%" stop-color="#f6d58a" stop-opacity=".05"/>
+                </linearGradient>
+            </defs>
+            <circle class="orbit orbit-a" cx="450" cy="450" r="285"/>
+            <ellipse class="orbit orbit-b" cx="450" cy="450" rx="350" ry="155"/>
+            <ellipse class="orbit orbit-c" cx="450" cy="450" rx="155" ry="350"/>
+            <circle class="orbit orbit-d" cx="450" cy="450" r="215"/>
+
+            <g class="hex-network-backdrop" aria-hidden="true">
+                <!-- Upper-left geometric routes -->
+                <path d="M-30 150 H82 L122 110 H218 L258 150 H330 L410 74"/>
+                <path d="M82 150 V214 L122 254 H202 L242 214 H292"/>
+                <path d="M122 110 V54 L162 14 H252 L292 54"/>
+                <path d="M218 150 L258 190 V250 L298 290 H350"/>
+                <path d="M122 254 L162 294 H242 L282 334"/>
+                <!-- Upper-right geometric routes -->
+                <path d="M930 150 H818 L778 110 H682 L642 150 H570 L490 74"/>
+                <path d="M818 150 V214 L778 254 H698 L658 214 H608"/>
+                <path d="M778 110 V54 L738 14 H648 L608 54"/>
+                <path d="M682 150 L642 190 V250 L602 290 H550"/>
+                <path d="M778 254 L738 294 H658 L618 334"/>
+                <!-- Lower-left geometric routes -->
+                <path d="M-30 750 H82 L122 790 H218 L258 750 H330 L410 826"/>
+                <path d="M82 750 V686 L122 646 H202 L242 686 H292"/>
+                <path d="M122 790 V846 L162 886 H252 L292 846"/>
+                <path d="M218 750 L258 710 V650 L298 610 H350"/>
+                <path d="M122 646 L162 606 H242 L282 566"/>
+                <!-- Lower-right geometric routes -->
+                <path d="M930 750 H818 L778 790 H682 L642 750 H570 L490 826"/>
+                <path d="M818 750 V686 L778 646 H698 L658 686 H608"/>
+                <path d="M778 790 V846 L738 886 H648 L608 846"/>
+                <path d="M682 750 L642 710 V650 L602 610 H550"/>
+                <path d="M778 646 L738 606 H658 L618 566"/>
+            </g>
+            <g class="hex-network-links" aria-hidden="true">
+                <path d="M450 -24 V34 L410 74 L450 110"/>
+                <path d="M410 74 H330 L292 36"/>
+                <path d="M924 150 H850 L790 210 L730 280"/>
+                <path d="M924 750 H850 L790 690 L730 620"/>
+                <path d="M450 924 V866 L410 826 L450 790"/>
+                <path d="M410 826 H330 L292 864"/>
+                <path d="M-24 750 H50 L110 690 L170 620"/>
+                <path d="M-24 150 H50 L110 210 L170 280"/>
+            </g>
+
+            <path class="gold-geometry" d="M450 110 L730 280 L730 620 L450 790 L170 620 L170 280 Z"/>
+            <path class="gold-geometry secondary" d="M450 235 L620 340 L620 550 L450 655 L280 550 L280 340 Z"/>
+            <path class="fine-line" d="M170 280 L730 620 M730 280 L170 620 M450 110 L450 790"/>
+            <g class="hex-network-packets" aria-hidden="true">
+                <circle r="2.5">
+                    <animateMotion begin="0s" dur="110s" repeatCount="indefinite"
+                        path="M450 -24 V34 L410 74 L450 110 L730 280 L730 620 L450 790 L170 620 L170 280 L450 110"/>
+                </circle>
+                <circle r="2.5">
+                    <animateMotion begin="30s" dur="115s" repeatCount="indefinite"
+                        path="M924 150 H850 L790 210 L730 280 L730 620 L450 790 L170 620 L170 280 L450 110 L730 280"/>
+                </circle>
+                <circle r="2.5">
+                    <animateMotion begin="60s" dur="120s" repeatCount="indefinite"
+                        path="M924 750 H850 L790 690 L730 620 L450 790 L170 620 L170 280 L450 110 L730 280 L730 620"/>
+                </circle>
+                <circle r="2.5">
+                    <animateMotion begin="90s" dur="125s" repeatCount="indefinite"
+                        path="M450 924 V866 L410 826 L450 790 L170 620 L170 280 L450 110 L730 280 L730 620 L450 790"/>
+                </circle>
+                <circle r="2.5">
+                    <animateMotion begin="120s" dur="130s" repeatCount="indefinite"
+                        path="M-24 750 H50 L110 690 L170 620 L170 280 L450 110 L730 280 L730 620 L450 790 L170 620"/>
+                </circle>
+                <circle r="2.5">
+                    <animateMotion begin="150s" dur="135s" repeatCount="indefinite"
+                        path="M-24 150 H50 L110 210 L170 280 L450 110 L730 280 L730 620 L450 790 L170 620 L170 280"/>
+                </circle>
+            </g>
+
+            <g class="hex-network-nodes" aria-hidden="true">
+                <g class="hex-node hex-node-1">
+                    <circle class="hex-node-halo" cx="450" cy="110" r="10"/>
+                    <circle class="hex-node-core" cx="450" cy="110" r="3.2"/>
+                </g>
+                <g class="hex-node hex-node-2">
+                    <circle class="hex-node-halo" cx="730" cy="280" r="10"/>
+                    <circle class="hex-node-core" cx="730" cy="280" r="3.2"/>
+                </g>
+                <g class="hex-node hex-node-3">
+                    <circle class="hex-node-halo" cx="730" cy="620" r="10"/>
+                    <circle class="hex-node-core" cx="730" cy="620" r="3.2"/>
+                </g>
+                <g class="hex-node hex-node-4">
+                    <circle class="hex-node-halo" cx="450" cy="790" r="10"/>
+                    <circle class="hex-node-core" cx="450" cy="790" r="3.2"/>
+                </g>
+                <g class="hex-node hex-node-5">
+                    <circle class="hex-node-halo" cx="170" cy="620" r="10"/>
+                    <circle class="hex-node-core" cx="170" cy="620" r="3.2"/>
+                </g>
+                <g class="hex-node hex-node-6">
+                    <circle class="hex-node-halo" cx="170" cy="280" r="10"/>
+                    <circle class="hex-node-core" cx="170" cy="280" r="3.2"/>
+                </g>
+            </g>
+        </svg>
+
+        <section class="welcome" aria-label="خوش آمدید">
+            <div class="brand-lockup">
+            <div class="symbol-wrap">
+                <div class="symbol-halo"></div>
+                <div class="symbol-orbit symbol-orbit-one" aria-hidden="true"><i></i></div>
+                <div class="symbol-orbit symbol-orbit-two" aria-hidden="true"><i></i></div>
+                <div class="symbol-orbit symbol-orbit-three" aria-hidden="true"><i></i></div>
+                <img
+                    class="feenet-mark"
+                    src="{% static 'home/images/intro/feenet-phi-mark.png' %}"
+                    alt="FEENET"
+                    width="760"
+                    height="655"
+                    fetchpriority="high"
+                >
+            </div>
+
+                <div class="brand-caption">FEENET</div>
+                <div class="brand-tagline">ORCHESTRATING INNOVATION</div>
+            </div>
+
+            <div class="welcome-copy">
+                <p
+                    id="welcome-text"
+                    class="welcome-text"
+                    dir="rtl"
+                    aria-label="خوش آمدید،لطفا برای ورود به  φ روی دکمه ی زیر کلیک کنید"
+                >خوش آمدید،لطفا برای ورود به  φ روی دکمه ی زیر کلیک کنید</p>
+
+                <p
+                    id="welcome-tagline"
+                    class="welcome-tagline"
+                    dir="rtl"
+                >ما اینجا در FEE با افتخار میزبان هنرمندان،طراحان،سازندگان و متخصصان ایرانی هستیم</p>
+            </div>
+
+            <a class="enter-button" id="enter-button" href="/home/" aria-label="ورود به صفحه اصلی">
+                <span>ورود</span>
+                <i aria-hidden="true"></i>
+            </a>
+        </section>
+
+        <div class="bottom-mark" aria-hidden="true">
+            <span></span>
+            <small>IDEAS · DESIGN · MAKING</small>
+            <span></span>
+        </div>
+    </main>
+</body>
+</html>
