@@ -21,6 +21,7 @@ from feenet_content.models import (
     ContentRevision,
     MediaAsset,
     SiteHeaderSettings,
+    SiteFooterSettings,
 )
 
 
@@ -145,7 +146,36 @@ def home_page(request):
             except (ValueError, OSError):
                 header_logo_url = ""
 
+    # Public footer reads only the published snapshot.
+    footer_settings = SiteFooterSettings.objects.filter(
+        key="main_footer",
+        published_revision__isnull=False,
+    ).first()
+
+    footer_content = {}
+    footer_is_published = False
+    footer_columns = []
+
+    if footer_settings and isinstance(footer_settings.published_content, dict):
+        footer_content = footer_settings.published_content
+        footer_is_published = True
+        raw_columns = footer_content.get("columns", [])
+        if isinstance(raw_columns, list):
+            footer_columns = sorted(
+                [
+                    item for item in raw_columns
+                    if isinstance(item, dict)
+                    and item.get("is_active", True)
+                    and item.get("key")
+                    and item.get("title")
+                ],
+                key=lambda item: item.get("sort_order", 0),
+            )
+
     context = {
+        "footer_is_published": footer_is_published,
+        "footer_content": footer_content,
+        "footer_columns": footer_columns,
         "header_brand_title": header_content.get("brand_title") or "FEE",
         "header_logo_url": header_logo_url,
         "header_beta_enabled": bool(header_content.get("beta_enabled")),

@@ -622,3 +622,127 @@ HeaderMenuItemFormSet = forms.formset_factory(
     max_num=30,
     validate_max=True,
 )
+
+
+# ---------------------------------------------------------------------
+# Site Footer CMS
+# ---------------------------------------------------------------------
+
+class SiteFooterForm(forms.Form):
+    brand_title = forms.CharField(
+        label="عنوان برند",
+        max_length=100,
+        initial="FEE",
+    )
+    brand_description = forms.CharField(
+        label="توضیحات برند",
+        max_length=500,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    copyright_text = forms.CharField(
+        label="متن کپی‌رایت",
+        max_length=150,
+        required=False,
+    )
+    bottom_text = forms.CharField(
+        label="متن پایانی فوتر",
+        max_length=200,
+        required=False,
+    )
+
+
+class FooterColumnForm(forms.Form):
+    key = forms.CharField(
+        max_length=40,
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+    title = forms.CharField(
+        label="عنوان ستون",
+        max_length=100,
+    )
+    sort_order = forms.IntegerField(
+        label="ترتیب نمایش",
+        min_value=0,
+        max_value=100000,
+        required=False,
+        initial=0,
+    )
+    is_active = forms.BooleanField(
+        label="نمایش ستون",
+        required=False,
+        initial=True,
+    )
+
+    def clean_key(self):
+        value = (self.cleaned_data.get("key") or "").strip().lower()
+        if value and not value.replace("-", "").replace("_", "").isalnum():
+            raise forms.ValidationError("شناسه ستون معتبر نیست.")
+        return value
+
+
+class FooterLinkForm(forms.Form):
+    column_key = forms.ChoiceField(
+        label="ستون مقصد",
+        choices=[("", "انتخاب ستون")],
+    )
+
+    def __init__(self, *args, **kwargs):
+        column_choices = kwargs.pop("column_choices", [])
+        super().__init__(*args, **kwargs)
+        self.fields["column_key"].choices = [
+            ("", "انتخاب ستون")
+        ] + list(column_choices)
+    title = forms.CharField(
+        label="عنوان لینک",
+        max_length=150,
+    )
+    url = forms.CharField(
+        label="آدرس لینک",
+        max_length=500,
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
+    )
+    sort_order = forms.IntegerField(
+        label="ترتیب نمایش",
+        min_value=0,
+        max_value=100000,
+        required=False,
+        initial=0,
+    )
+    is_active = forms.BooleanField(
+        label="لینک فعال باشد",
+        required=False,
+        initial=True,
+    )
+    open_in_new_tab = forms.BooleanField(
+        label="بازشدن در زبانه جدید",
+        required=False,
+    )
+
+    def clean_column_key(self):
+        value = (self.cleaned_data.get("column_key") or "").strip().lower()
+        if not value or not value.replace("-", "").replace("_", "").isalnum():
+            raise forms.ValidationError("ستون مقصد لینک معتبر نیست.")
+        return value
+
+    def clean_url(self):
+        value = (self.cleaned_data.get("url") or "").strip()
+        return SiteHeaderForm.validate_local_or_http_url(value)
+
+
+FooterColumnFormSet = forms.formset_factory(
+    FooterColumnForm,
+    extra=1,
+    can_delete=True,
+    max_num=6,
+    validate_max=True,
+)
+
+FooterLinkFormSet = forms.formset_factory(
+    FooterLinkForm,
+    extra=1,
+    can_delete=True,
+    max_num=24,
+    validate_max=True,
+)

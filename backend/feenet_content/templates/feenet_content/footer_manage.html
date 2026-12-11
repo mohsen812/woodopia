@@ -1,0 +1,221 @@
+{% extends "feenet_content/base.html" %}
+
+{% block header_title %}مدیریت پابرگ سایت{% endblock %}
+{% block header_subtitle %}مدیریت اطلاعات برند، ستون‌ها و لینک‌های پابرگ با پیش‌نویس و انتشار مستقل{% endblock %}
+
+{% block content %}
+<section class="studio-section hero-editor-page header-editor-page">
+    <div class="studio-section-heading">
+        <div>
+            <h2>مدیریت پابرگ وب‌سایت FEENET</h2>
+            <p>تغییرات ابتدا در پیش‌نویس ذخیره می‌شوند. سایت عمومی فقط از آخرین نسخه منتشرشده استفاده می‌کند.</p>
+        </div>
+        <div class="page-heading-actions">
+            <a class="studio-action secondary" href="{% url 'feenet_content:footer_revisions' %}">تاریخچه نسخه‌ها</a>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">بازگشت به Studio</a>
+        </div>
+    </div>
+
+    <div class="hero-editor-status panel">
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">وضعیت پابرگ عمومی</span>
+            {% if has_published_footer %}
+            <strong class="hero-status-live">منتشرشده</strong>
+            {% else %}
+            <strong class="hero-status-draft">هنوز منتشر نشده</strong>
+            {% endif %}
+        </div>
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">آخرین نسخه ثبت‌شده</span>
+            <strong>{% if latest_revision %}V{{ latest_revision.revision_number }}{% else %}—{% endif %}</strong>
+        </div>
+        <div class="hero-editor-status-item">
+            <span class="hero-editor-status-label">نسخه فعال عمومی</span>
+            <strong>{% if published_revision %}V{{ published_revision.revision_number }}{% else %}—{% endif %}</strong>
+        </div>
+    </div>
+
+    <form class="page-editor panel hero-editor-form header-editor-form" method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="page-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="page-editor-section">
+            <h3>هویت و اطلاعات برند</h3>
+
+            <div class="page-form-field">
+                <label for="{{ form.brand_title.id_for_label }}">{{ form.brand_title.label }}</label>
+                {{ form.brand_title }}
+                {% if form.brand_title.errors %}<div class="page-field-error">{{ form.brand_title.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.brand_description.id_for_label }}">{{ form.brand_description.label }}</label>
+                {{ form.brand_description }}
+                {% if form.brand_description.errors %}<div class="page-field-error">{{ form.brand_description.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.copyright_text.id_for_label }}">{{ form.copyright_text.label }}</label>
+                {{ form.copyright_text }}
+                {% if form.copyright_text.errors %}<div class="page-field-error">{{ form.copyright_text.errors }}</div>{% endif %}
+            </div>
+
+            <div class="page-form-field">
+                <label for="{{ form.bottom_text.id_for_label }}">{{ form.bottom_text.label }}</label>
+                {{ form.bottom_text }}
+                {% if form.bottom_text.errors %}<div class="page-field-error">{{ form.bottom_text.errors }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="page-editor-section header-menu-section">
+            <h3>ستون‌های پابرگ</h3>
+            <p class="header-menu-help">عنوان و ترتیب ستون‌ها را تنظیم کنید. برای حذف یک ستون، گزینه حذف همان ردیف را فعال کنید. شناسه داخلی ستون هنگام ذخیره مدیریت می‌شود.</p>
+
+            {% if column_formset.non_form_errors %}
+            <div class="page-form-errors">{{ column_formset.non_form_errors }}</div>
+            {% endif %}
+
+            {{ column_formset.management_form }}
+
+            {% for column_form in column_formset %}
+            <article class="header-menu-item panel">
+                <div class="header-menu-item-heading">
+                    <strong>ستون {{ forloop.counter }}</strong>
+                </div>
+
+                {% for hidden in column_form.hidden_fields %}
+                    {{ hidden }}
+                {% endfor %}
+
+                {% if column_form.non_field_errors %}
+                <div class="page-form-errors">{{ column_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="header-menu-fields">
+                    <div class="page-form-field">
+                        <label for="{{ column_form.title.id_for_label }}">{{ column_form.title.label }}</label>
+                        {{ column_form.title }}
+                        {% if column_form.title.errors %}<div class="page-field-error">{{ column_form.title.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label for="{{ column_form.sort_order.id_for_label }}">{{ column_form.sort_order.label }}</label>
+                        {{ column_form.sort_order }}
+                        {% if column_form.sort_order.errors %}<div class="page-field-error">{{ column_form.sort_order.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label class="header-checkbox-label" for="{{ column_form.is_active.id_for_label }}">
+                            {{ column_form.is_active }} {{ column_form.is_active.label }}
+                        </label>
+                        {% if column_form.is_active.errors %}<div class="page-field-error">{{ column_form.is_active.errors }}</div>{% endif %}
+                    </div>
+
+                    {% if column_form.DELETE %}
+                    <div class="page-form-field header-delete-field">
+                        <label class="header-checkbox-label" for="{{ column_form.DELETE.id_for_label }}">
+                            {{ column_form.DELETE }} حذف این ستون
+                        </label>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-section header-menu-section">
+            <h3>لینک‌های پابرگ</h3>
+            <p class="header-menu-help">برای هر لینک، ستون مقصد را انتخاب کنید. آدرس می‌تواند مسیر داخلی سایت یا نشانی HTTP/HTTPS باشد. ردیف خالی انتهای فهرست برای افزودن لینک جدید است.</p>
+
+            {% if link_formset.non_form_errors %}
+            <div class="page-form-errors">{{ link_formset.non_form_errors }}</div>
+            {% endif %}
+
+            {{ link_formset.management_form }}
+
+            {% for link_form in link_formset %}
+            <article class="header-menu-item panel">
+                <div class="header-menu-item-heading">
+                    <strong>لینک {{ forloop.counter }}</strong>
+                </div>
+
+                {% for hidden in link_form.hidden_fields %}
+                    {{ hidden }}
+                {% endfor %}
+
+                {% if link_form.non_field_errors %}
+                <div class="page-form-errors">{{ link_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="header-menu-fields">
+                    <div class="page-form-field">
+                        <label for="{{ link_form.column_key.id_for_label }}">{{ link_form.column_key.label }}</label>
+                        {{ link_form.column_key }}
+                        {% if link_form.column_key.errors %}<div class="page-field-error">{{ link_form.column_key.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label for="{{ link_form.title.id_for_label }}">{{ link_form.title.label }}</label>
+                        {{ link_form.title }}
+                        {% if link_form.title.errors %}<div class="page-field-error">{{ link_form.title.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field full">
+                        <label for="{{ link_form.url.id_for_label }}">{{ link_form.url.label }}</label>
+                        {{ link_form.url }}
+                        {% if link_form.url.errors %}<div class="page-field-error">{{ link_form.url.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label for="{{ link_form.sort_order.id_for_label }}">{{ link_form.sort_order.label }}</label>
+                        {{ link_form.sort_order }}
+                        {% if link_form.sort_order.errors %}<div class="page-field-error">{{ link_form.sort_order.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label class="header-checkbox-label" for="{{ link_form.is_active.id_for_label }}">
+                            {{ link_form.is_active }} {{ link_form.is_active.label }}
+                        </label>
+                        {% if link_form.is_active.errors %}<div class="page-field-error">{{ link_form.is_active.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="page-form-field">
+                        <label class="header-checkbox-label" for="{{ link_form.open_in_new_tab.id_for_label }}">
+                            {{ link_form.open_in_new_tab }} {{ link_form.open_in_new_tab.label }}
+                        </label>
+                        {% if link_form.open_in_new_tab.errors %}<div class="page-field-error">{{ link_form.open_in_new_tab.errors }}</div>{% endif %}
+                    </div>
+
+                    {% if link_form.DELETE %}
+                    <div class="page-form-field full header-delete-field">
+                        <label class="header-checkbox-label" for="{{ link_form.DELETE.id_for_label }}">
+                            {{ link_form.DELETE }} حذف این لینک
+                        </label>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="page-editor-actions hero-editor-actions">
+            <button class="studio-action primary" type="submit">ذخیره پیش‌نویس پابرگ</button>
+            <a class="studio-action ghost" href="{% url 'feenet_content:dashboard' %}">انصراف</a>
+        </div>
+    </form>
+
+    <section class="hero-publish-panel panel">
+        <div>
+            <h3>انتشار پابرگ</h3>
+            <p>با انتشار، یک نسخه مستقل از اطلاعات برند، ستون‌ها و لینک‌ها ثبت می‌شود. تغییرات پیش‌نویس تا پیش از انتشار روی سایت عمومی اعمال نمی‌شوند.</p>
+        </div>
+        <form method="post" action="{% url 'feenet_content:footer_publish' %}" onsubmit="return confirm('نسخه فعلی پیش‌نویس پابرگ منتشر شود؟');">
+            {% csrf_token %}
+            <button class="studio-action primary" type="submit">انتشار پابرگ</button>
+        </form>
+    </section>
+</section>
+{% endblock %}

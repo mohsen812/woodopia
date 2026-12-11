@@ -72,4 +72,13 @@ urlpatterns = [
     path("header/revisions/", views.header_revisions, name="header_revisions"),
     path("header/revisions/<int:revision_id>/restore/", views.header_restore_revision, name="header_restore_revision"),
 
+    # Dedicated Footer CMS
+    path("footer/", views.footer_manage, name="footer_manage"),
+    path("footer/publish/", views.footer_publish, name="footer_publish"),
+    path("footer/revisions/", views.footer_revisions, name="footer_revisions"),
+    path(
+        "footer/revisions/<int:revision_id>/restore/",
+        views.footer_restore_revision,
+        name="footer_restore_revision",
+    ),
 ]

@@ -20,6 +20,9 @@ from .forms import (
     HomepageHeroForm,
     SiteHeaderForm,
     HeaderMenuItemFormSet,
+    SiteFooterForm,
+    FooterColumnFormSet,
+    FooterLinkFormSet,
     MediaAssetMetadataForm,
     MediaAssetUploadForm,
 )
@@ -31,6 +34,8 @@ from .models import (
     NavigationMenu,
     SiteHeaderSettings,
     HeaderRevision,
+    SiteFooterSettings,
+    FooterRevision,
     PageRevision,
 )
 
@@ -247,6 +252,45 @@ def studio_dashboard(request):
                 )
             else:
                 card["detail"] = "تنظیم لوگو، برند و منوی اصلی"
+
+        elif definition["key"] == "footer":
+            footer_settings = SiteFooterSettings.objects.filter(
+                key=FOOTER_SETTINGS_KEY
+            ).first()
+
+            card.update({
+                "href": reverse("feenet_content:footer_manage"),
+                "action_label": "مدیریت پابرگ سایت",
+            })
+
+            if footer_settings:
+                if footer_settings.published_revision_id:
+                    if footer_settings.draft_content != footer_settings.published_content:
+                        card["status"] = "پیش‌نویس جدید"
+                        card["status_class"] = "draft"
+                    else:
+                        card["status"] = "منتشرشده"
+                        card["status_class"] = "published"
+
+                    card["revision_label"] = "نسخه منتشرشده: v{}".format(
+                        footer_settings.published_revision.revision_number
+                    )
+                else:
+                    card["status"] = "پیش‌نویس"
+                    card["status_class"] = "draft"
+                    card["revision_label"] = "هنوز منتشر نشده"
+
+                columns = footer_settings.draft_content.get("columns", [])
+                links = footer_settings.draft_content.get("links", [])
+                card["detail"] = "{} ستون و {} لینک در پیش‌نویس".format(
+                    len(columns) if isinstance(columns, list) else 0,
+                    len(links) if isinstance(links, list) else 0,
+                )
+            else:
+                card["status"] = "پیش‌نویس"
+                card["status_class"] = "draft"
+                card["revision_label"] = "هنوز منتشر نشده"
+                card["detail"] = "مدیریت ستون‌ها، لینک‌ها و اطلاعات برند"
 
         elif definition["kind"] == "menu":
             menus = NavigationMenu.objects.filter(
@@ -2004,3 +2048,485 @@ def section_restore_revision(request, section_id, revision_id):
         "feenet_content:section_revisions",
         section_id=section.pk,
     )
+
+
+# ============================================================
+# Dedicated site footer editor
+# ============================================================
+
+FOOTER_SETTINGS_KEY = "main_footer"
+
+
+def _footer_default_content():
+    return {
+        "brand_title": "FEE",
+        "brand_description": "جایی برای تبدیل ایده به محصول واقعی.",
+        "copyright_text": "© 2026 FEE",
+        "bottom_text": "Built for makers.",
+        "columns": [
+            {
+                "key": "fee",
+                "title": "FEE",
+                "sort_order": 0,
+                "is_active": True,
+            },
+            {
+                "key": "cooperation",
+                "title": "همکاری",
+                "sort_order": 1,
+                "is_active": True,
+            },
+            {
+                "key": "resources",
+                "title": "منابع",
+                "sort_order": 2,
+                "is_active": True,
+            },
+            {
+                "key": "account",
+                "title": "حساب",
+                "sort_order": 3,
+                "is_active": True,
+            },
+        ],
+        "links": [
+            {"column_key": "fee", "title": "درباره ما", "url": "#about",
+             "sort_order": 0, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "fee", "title": "اینجا کجاست؟", "url": "#",
+             "sort_order": 1, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "fee", "title": "تماس با ما", "url": "#contact",
+             "sort_order": 2, "is_active": True, "open_in_new_tab": False},
+
+            {"column_key": "cooperation", "title": "کارگاه‌ها", "url": "#workshops",
+             "sort_order": 0, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "cooperation", "title": "طراحان", "url": "#designers",
+             "sort_order": 1, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "cooperation", "title": "مشاوران", "url": "#consultants",
+             "sort_order": 2, "is_active": True, "open_in_new_tab": False},
+
+            {"column_key": "resources", "title": "مجله", "url": "#",
+             "sort_order": 0, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "resources", "title": "ابزارها", "url": "#tools",
+             "sort_order": 1, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "resources", "title": "راهنما", "url": "#",
+             "sort_order": 2, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "resources", "title": "وضعیت سرویس", "url": "/status/",
+             "sort_order": 3, "is_active": True, "open_in_new_tab": False},
+
+            {"column_key": "account", "title": "ورود", "url": "/workspace/",
+             "sort_order": 0, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "account", "title": "Workspace", "url": "/workspace/",
+             "sort_order": 1, "is_active": True, "open_in_new_tab": False},
+            {"column_key": "account", "title": "ثبت‌نام", "url": "/accounts/register/",
+             "sort_order": 2, "is_active": True, "open_in_new_tab": False},
+        ],
+    }
+
+
+def _footer_content_dict(content):
+    result = _footer_default_content()
+    if isinstance(content, dict):
+        result.update(content)
+    if not isinstance(result.get("columns"), list):
+        result["columns"] = []
+    if not isinstance(result.get("links"), list):
+        result["links"] = []
+    return result
+
+
+def _get_footer_settings():
+    settings_obj, created = SiteFooterSettings.objects.get_or_create(
+        key=FOOTER_SETTINGS_KEY,
+        defaults={"draft_content": _footer_default_content()},
+    )
+
+    if (
+        not created
+        and not settings_obj.draft_content
+        and not settings_obj.published_content
+    ):
+        settings_obj.draft_content = _footer_default_content()
+        settings_obj.save(update_fields=["draft_content", "updated_at"])
+
+    return settings_obj
+
+
+def _footer_form_initial(content):
+    content = _footer_content_dict(content)
+    return {
+        "brand_title": content.get("brand_title", "FEE"),
+        "brand_description": content.get("brand_description", ""),
+        "copyright_text": content.get("copyright_text", ""),
+        "bottom_text": content.get("bottom_text", ""),
+    }
+
+
+def _footer_column_formset_initial(content):
+    content = _footer_content_dict(content)
+    return [
+        {
+            "key": item.get("key", ""),
+            "title": item.get("title", ""),
+            "sort_order": item.get("sort_order", index),
+            "is_active": item.get("is_active", True),
+        }
+        for index, item in enumerate(content["columns"])
+        if isinstance(item, dict)
+    ]
+
+
+def _footer_link_formset_initial(content):
+    content = _footer_content_dict(content)
+    return [
+        {
+            "column_key": item.get("column_key", ""),
+            "title": item.get("title", ""),
+            "url": item.get("url", ""),
+            "sort_order": item.get("sort_order", index),
+            "is_active": item.get("is_active", True),
+            "open_in_new_tab": item.get("open_in_new_tab", False),
+        }
+        for index, item in enumerate(content["links"])
+        if isinstance(item, dict)
+    ]
+
+
+def _footer_structure_error(content):
+    if not isinstance(content, dict):
+        return "ساختار تنظیمات فوتر معتبر نیست."
+
+    columns = content.get("columns")
+    links = content.get("links")
+
+    if not isinstance(columns, list) or not 1 <= len(columns) <= 6:
+        return "فوتر باید حداقل یک و حداکثر شش ستون داشته باشد."
+
+    if not isinstance(links, list) or len(links) > 24:
+        return "تعداد لینک‌های فوتر نمی‌تواند بیشتر از ۲۴ مورد باشد."
+
+    column_keys = set()
+
+    for column in columns:
+        if not isinstance(column, dict):
+            return "ساختار یکی از ستون‌های فوتر معتبر نیست."
+
+        key = str(column.get("key") or "").strip()
+        title = str(column.get("title") or "").strip()
+
+        if (
+            not key
+            or not key.isascii()
+            or not key.replace("-", "").replace("_", "").isalnum()
+            or key in column_keys
+        ):
+            return "شناسه ستون‌ها باید معتبر و غیرتکراری باشد."
+
+        if not title or len(title) > 100:
+            return "عنوان یکی از ستون‌های فوتر معتبر نیست."
+
+        column_keys.add(key)
+
+    for link in links:
+        if not isinstance(link, dict):
+            return "ساختار یکی از لینک‌های فوتر معتبر نیست."
+
+        column_key = str(link.get("column_key") or "").strip()
+        title = str(link.get("title") or "").strip()
+        url = str(link.get("url") or "").strip()
+
+        if column_key not in column_keys:
+            return "یکی از لینک‌ها به ستون معتبری متصل نیست."
+
+        if not title or len(title) > 150:
+            return "عنوان یکی از لینک‌های فوتر معتبر نیست."
+
+        if not url:
+            return "نشانی یکی از لینک‌های فوتر خالی است."
+
+        try:
+            SiteHeaderForm.validate_local_or_http_url(url)
+        except Exception:
+            return "نشانی یکی از لینک‌های فوتر معتبر نیست."
+
+    if not str(content.get("brand_title") or "").strip():
+        return "عنوان برند فوتر الزامی است."
+
+    return ""
+
+
+def _footer_content_from_forms(form, column_formset, link_formset):
+    cleaned = form.cleaned_data
+    columns = []
+    links = []
+    used_keys = set()
+
+    for index, item in enumerate(column_formset.cleaned_data):
+        if not item or item.get("DELETE"):
+            continue
+
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+
+        key = (item.get("key") or "").strip().lower()
+        if not key:
+            candidate_number = index + 1
+            key = "column-{}".format(candidate_number)
+            while key in used_keys:
+                candidate_number += 1
+                key = "column-{}".format(candidate_number)
+
+        if key in used_keys:
+            return None, "شناسه ستون‌ها نباید تکراری باشد."
+
+        used_keys.add(key)
+        columns.append({
+            "key": key,
+            "title": title,
+            "sort_order": (
+                item.get("sort_order")
+                if item.get("sort_order") is not None
+                else index
+            ),
+            "is_active": bool(item.get("is_active")),
+        })
+
+    for index, item in enumerate(link_formset.cleaned_data):
+        if not item or item.get("DELETE"):
+            continue
+
+        title = (item.get("title") or "").strip()
+        url = (item.get("url") or "").strip()
+        column_key = (item.get("column_key") or "").strip().lower()
+
+        if not title and not url and not column_key:
+            continue
+
+        links.append({
+            "column_key": column_key,
+            "title": title,
+            "url": url,
+            "sort_order": (
+                item.get("sort_order")
+                if item.get("sort_order") is not None
+                else index
+            ),
+            "is_active": bool(item.get("is_active")),
+            "open_in_new_tab": bool(item.get("open_in_new_tab")),
+        })
+
+    columns.sort(key=lambda item: item["sort_order"])
+    links.sort(key=lambda item: (item["column_key"], item["sort_order"]))
+
+    content = {
+        "brand_title": cleaned["brand_title"].strip(),
+        "brand_description": cleaned.get("brand_description", "").strip(),
+        "copyright_text": cleaned.get("copyright_text", "").strip(),
+        "bottom_text": cleaned.get("bottom_text", "").strip(),
+        "columns": columns,
+        "links": links,
+    }
+
+    error = _footer_structure_error(content)
+    if error:
+        return None, error
+
+    return content, ""
+
+
+def _footer_snapshot_error(content):
+    if not isinstance(content, dict):
+        return "ساختار تنظیمات فوتر معتبر نیست."
+
+    form = SiteFooterForm(data=_footer_form_initial(content))
+    if not form.is_valid():
+        return "اطلاعات برند فوتر معتبر نیست."
+
+    return _footer_structure_error(content)
+
+
+@studio_required
+def footer_manage(request):
+    settings_obj = _get_footer_settings()
+    current_content = _footer_content_dict(settings_obj.draft_content)
+    column_choices = [
+        (str(item.get("key") or ""), str(item.get("title") or ""))
+        for item in current_content.get("columns", [])
+        if item.get("key") and item.get("title")
+    ]
+
+    if request.method == "POST":
+        form = SiteFooterForm(request.POST)
+        column_formset = FooterColumnFormSet(
+            request.POST, prefix="columns"
+        )
+        link_formset = FooterLinkFormSet(
+            request.POST,
+            prefix="links",
+            form_kwargs={"column_choices": column_choices},
+        )
+
+        form_valid = form.is_valid()
+        columns_valid = column_formset.is_valid()
+        links_valid = link_formset.is_valid()
+
+        if form_valid and columns_valid and links_valid:
+            content, error = _footer_content_from_forms(
+                form, column_formset, link_formset
+            )
+
+            if error:
+                messages.error(request, error)
+            else:
+                with transaction.atomic():
+                    locked_settings = SiteFooterSettings.objects.select_for_update().get(
+                        pk=settings_obj.pk
+                    )
+                    locked_settings.draft_content = content
+                    locked_settings.updated_by = request.user
+                    locked_settings.save(update_fields=[
+                        "draft_content", "updated_by", "updated_at"
+                    ])
+
+                messages.success(request, "پیش‌نویس فوتر ذخیره شد.")
+                return redirect("feenet_content:footer_manage")
+    else:
+        form = SiteFooterForm(
+            initial=_footer_form_initial(current_content)
+        )
+        column_formset = FooterColumnFormSet(
+            initial=_footer_column_formset_initial(current_content),
+            prefix="columns",
+        )
+        link_formset = FooterLinkFormSet(
+            initial=_footer_link_formset_initial(current_content),
+            prefix="links",
+            form_kwargs={"column_choices": column_choices},
+        )
+
+    settings_obj.refresh_from_db()
+    latest_revision = settings_obj.revisions.select_related(
+        "created_by"
+    ).first()
+
+    return render(
+        request,
+        "feenet_content/footer_manage.html",
+        studio_page_context({
+            "active_section": "footer",
+            "form": form,
+            "column_formset": column_formset,
+            "link_formset": link_formset,
+            "footer_settings": settings_obj,
+            "latest_revision": latest_revision,
+            "published_revision": settings_obj.published_revision,
+            "has_published_footer": bool(settings_obj.published_revision_id),
+        })
+    )
+
+
+@studio_required
+@require_POST
+def footer_publish(request):
+    settings_obj = _get_footer_settings()
+
+    with transaction.atomic():
+        locked_settings = SiteFooterSettings.objects.select_for_update().get(
+            pk=settings_obj.pk
+        )
+        snapshot = copy.deepcopy(
+            _footer_content_dict(locked_settings.draft_content)
+        )
+
+        error = _footer_snapshot_error(snapshot)
+        if error:
+            messages.error(request, error)
+            return redirect("feenet_content:footer_manage")
+
+        revision_number = (
+            locked_settings.revisions.aggregate(
+                value=Max("revision_number")
+            )["value"] or 0
+        ) + 1
+
+        published_at = timezone.now()
+        revision = FooterRevision.objects.create(
+            settings=locked_settings,
+            revision_number=revision_number,
+            snapshot=snapshot,
+            created_by=request.user,
+            published_at=published_at,
+        )
+
+        locked_settings.published_content = snapshot
+        locked_settings.published_revision = revision
+        locked_settings.published_at = published_at
+        locked_settings.updated_by = request.user
+        locked_settings.save(update_fields=[
+            "published_content",
+            "published_revision",
+            "published_at",
+            "updated_by",
+            "updated_at",
+        ])
+
+    messages.success(request, "نسخه فوتر با موفقیت منتشر شد.")
+    return redirect("feenet_content:footer_manage")
+
+
+@studio_required
+def footer_revisions(request):
+    settings_obj = _get_footer_settings()
+    revisions = settings_obj.revisions.select_related(
+        "created_by"
+    ).all()
+
+    return render(
+        request,
+        "feenet_content/footer_revisions.html",
+        studio_page_context({
+            "active_section": "footer",
+            "footer_settings": settings_obj,
+            "revisions": revisions,
+            "footer_manage_url": reverse("feenet_content:footer_manage"),
+        })
+    )
+
+
+@studio_required
+@require_POST
+def footer_restore_revision(request, revision_id):
+    settings_obj = _get_footer_settings()
+    revision = get_object_or_404(
+        FooterRevision,
+        pk=revision_id,
+        settings=settings_obj,
+    )
+
+    snapshot = copy.deepcopy(revision.snapshot)
+    error = _footer_snapshot_error(snapshot)
+
+    if error:
+        messages.error(
+            request,
+            "این نسخه قابل بازگردانی نیست: {}".format(error)
+        )
+        return redirect("feenet_content:footer_revisions")
+
+    with transaction.atomic():
+        locked_settings = SiteFooterSettings.objects.select_for_update().get(
+            pk=settings_obj.pk
+        )
+        locked_settings.draft_content = snapshot
+        locked_settings.updated_by = request.user
+        locked_settings.save(update_fields=[
+            "draft_content",
+            "updated_by",
+            "updated_at",
+        ])
+
+    messages.success(
+        request,
+        "نسخه انتخاب‌شده به پیش‌نویس بازگردانی شد؛ برای اعمال عمومی باید آن را منتشر کنید."
+    )
+    return redirect("feenet_content:footer_manage")

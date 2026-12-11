@@ -538,7 +538,7 @@ class HomepageStatsWorkflowTests(TestCase):
         return self.client.post(reverse("feenet_content:stats_publish"))
 
     def get_public_stats(self):
-        response = self.client.get("/")
+        response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         return response.context
 
@@ -707,7 +707,7 @@ class HomepageHeroWorkflowTests(TestCase):
         )
 
     def get_public_hero(self):
-        response = self.client.get("/")
+        response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         return response.context
 

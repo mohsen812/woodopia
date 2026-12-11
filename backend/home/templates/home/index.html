@@ -1145,7 +1145,34 @@
          FOOTER
     ====================================================== -->
 
-    <footer
+    {% if footer_is_published %}
+    <footer class="site-footer" id="contact">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="/home/" class="brand">
+                    <span class="brand-mark">F</span>
+                    <span class="brand-name">{{ footer_content.brand_title|default:"FEE" }}</span>
+                </a>
+                <p>{{ footer_content.brand_description|default:"" }}</p>
+            </div>
+            {% for column in footer_columns %}
+                <div class="footer-column">
+                    <h3>{{ column.title }}</h3>
+                    {% for link in footer_content.links %}
+                        {% if link.column_key == column.key and link.is_active %}
+                            <a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.title }}</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="container footer-bottom">
+            <span>{{ footer_content.copyright_text|default:"" }}</span>
+            <span>{{ footer_content.bottom_text|default:"" }}</span>
+        </div>
+    </footer>
+{% else %}
+<footer
         class="site-footer"
         id="contact"
     >
@@ -1268,6 +1295,7 @@
         </div>
 
     </footer>
+{% endif %}
 
     <div class="footer-signature" dir="rtl">
         <span class="footer-signature-text">با افتخار ساخته شده برای تمام عاشقان ایران</span>
