@@ -114,16 +114,10 @@
 
         playEntrySound();
 
-        try {
-            sessionStorage.setItem("feenetIntroTransition", "1");
-        } catch (_) {
-            // The transition still works if session storage is unavailable.
-        }
-
         intro.classList.add("is-exiting");
 
         window.setTimeout(() => {
             window.location.assign(enterButton.href);
-        }, reducedMotion ? 80 : 760);
+        }, reducedMotion ? 80 : 430);
     });
 })();
