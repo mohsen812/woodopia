@@ -4097,10 +4097,10 @@ body {
     border-radius:50%;
 
     border:
-    2px solid #00ffd5;
+    2px solid #FFB84C;
 
     box-shadow:
-    0 0 14px rgba(0,255,213,.45);
+    0 0 14px rgba(255,184,76,.55);
 
 }
 
@@ -4123,11 +4123,11 @@ body {
 
 
     border:
-    2px solid #60a5fa;
+    2px solid #F266AB;
 
 
     box-shadow:
-    0 0 14px rgba(96,165,250,.45);
+    0 0 14px rgba(242,102,171,.55);
 
 
 }
@@ -4156,11 +4156,11 @@ body {
 
 
     border:
-    2px solid #fbbf24;
+    2px solid #A459D1;
 
 
     box-shadow:
-    0 0 14px rgba(251,191,24,.4);
+    0 0 14px rgba(164,89,209,.58);
 
 
     font-size:13px;
@@ -4192,8 +4192,8 @@ body {
     background:
     linear-gradient(
         135deg,
-        #e9d5ff,
-        #a855f7
+        #2CD3E1,
+        #2CD3E1
     );
 
 
@@ -4202,7 +4202,7 @@ body {
 
     filter:
     drop-shadow(
-        0 0 14px rgba(192,132,252,.9)
+        0 0 14px rgba(44,211,225,.9)
     );
 
 

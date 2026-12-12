@@ -1706,3 +1706,18 @@ body {
         animation: none !important;
     }
 }
+
+
+/* FEENET — Mobile intro button spacing fix 20261212 */
+@media (max-width: 600px) {
+    .enter-button {
+        top: auto;
+        bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px));
+    }
+}
+
+@media (max-width: 600px) and (max-height: 700px) {
+    .welcome-copy {
+        top: calc(50% + 96px);
+    }
+}

@@ -7902,3 +7902,80 @@ body.collaboration-modal-open {
     min-height: 38px;
     border-radius: 12px;
 }
+
+/* FEENET — CUSTOMER DASHBOARD PROJECT CARD ACCENTS */
+
+/* Items — Neon lime */
+.project-card .project-card-info-grid > .project-info-box:nth-child(1) {
+    --summary-accent: #b8f34a;
+    --summary-soft: rgba(184, 243, 74, .09);
+    --summary-glow: rgba(184, 243, 74, .48);
+}
+
+/* Files — Orange red */
+.project-card .project-card-info-grid > .project-info-box:nth-child(2) {
+    --summary-accent: #ff7048;
+    --summary-soft: rgba(255, 112, 72, .09);
+    --summary-glow: rgba(255, 112, 72, .48);
+}
+
+/* Budget — Neon violet */
+.project-card .project-card-info-grid > .project-info-box:nth-child(3) {
+    --summary-accent: #b58aff;
+    --summary-soft: rgba(181, 138, 255, .10);
+    --summary-glow: rgba(181, 138, 255, .5);
+}
+
+/* Delivery — Electric blue */
+.project-card .project-card-info-grid > .project-info-box:nth-child(4) {
+    --summary-accent: #45a8ff;
+    --summary-soft: rgba(69, 168, 255, .10);
+    --summary-glow: rgba(69, 168, 255, .5);
+}
+
+.project-card .project-card-info-grid > .project-info-box {
+    background: linear-gradient(145deg, var(--summary-soft), rgba(255,255,255,.025));
+    border-color: color-mix(in srgb, var(--summary-accent) 28%, transparent);
+}
+
+.project-card .project-card-info-grid > .project-info-box .metric-value {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 0 0 12px var(--summary-glow);
+}
+
+.project-card .project-card-info-grid > .project-info-box::before {
+    background: var(--summary-accent);
+    box-shadow: 0 0 8px var(--summary-glow), 0 0 16px var(--summary-glow);
+}
+
+.project-card:hover .project-card-info-grid > .project-info-box {
+    border-color: color-mix(in srgb, var(--summary-accent) 48%, transparent);
+}
+
+.project-card .project-card-info-grid > .project-info-box:hover {
+    background: linear-gradient(145deg, var(--summary-soft), rgba(255,255,255,.045));
+    border-color: var(--summary-accent);
+    box-shadow: 0 0 14px var(--summary-soft);
+}
+
+/* FEENET — Match items/files card borders to metric shapes */
+.project-card .project-card-info-grid > .project-info-box:nth-child(1) {
+    border-color: color-mix(in srgb, #FFB84C 28%, transparent);
+}
+.project-card:hover .project-card-info-grid > .project-info-box:nth-child(1) {
+    border-color: color-mix(in srgb, #FFB84C 48%, transparent);
+}
+.project-card .project-card-info-grid > .project-info-box:nth-child(1):hover {
+    border-color: #FFB84C;
+}
+
+.project-card .project-card-info-grid > .project-info-box:nth-child(2) {
+    border-color: color-mix(in srgb, #F266AB 28%, transparent);
+}
+.project-card:hover .project-card-info-grid > .project-info-box:nth-child(2) {
+    border-color: color-mix(in srgb, #F266AB 48%, transparent);
+}
+.project-card .project-card-info-grid > .project-info-box:nth-child(2):hover {
+    border-color: #F266AB;
+}
