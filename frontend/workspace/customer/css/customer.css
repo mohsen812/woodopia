@@ -7055,19 +7055,19 @@ body.collaboration-modal-open {
     min-width: 220px;
     padding: 13px 25px;
     overflow: visible;
-    border: 1px solid rgba(190, 195, 255, .55);
+    border: 1px solid rgba(133, 220, 184, .48);
     border-radius: 15px;
-    background: linear-gradient(115deg, #5865e8, #8054d8 55%, #347edb);
+    background: linear-gradient(115deg, #237c62 0%, #269b72 52%, #36b98a 100%);
     color: #fff;
     font-family: inherit;
     font-size: 14px;
     font-weight: 800;
     letter-spacing: -.2px;
     box-shadow:
-        0 0 0 1px rgba(125, 145, 255, .12),
-        0 0 18px rgba(100, 115, 255, .38),
-        0 8px 24px rgba(65, 85, 210, .25);
-    animation: project-button-glow 2.8s ease-in-out infinite;
+        0 0 0 1px rgba(90, 190, 145, .08),
+        0 0 14px rgba(52, 211, 153, .16),
+        0 8px 22px rgba(15, 75, 58, .22);
+    animation: project-button-glow 3.6s ease-in-out infinite;
     transition: transform .2s ease, filter .2s ease;
 }
 
@@ -7075,12 +7075,12 @@ body.collaboration-modal-open {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: -5px;
+    inset: -4px;
     border-radius: 19px;
-    background: linear-gradient(110deg, #647cff, #bd72ff, #48d8ed);
+    background: linear-gradient(110deg, #34a77e, #43c99a, #23866b);
     filter: blur(13px);
-    opacity: .48;
-    animation: project-button-halo 3s ease-in-out infinite;
+    opacity: .24;
+    animation: project-button-halo 3.8s ease-in-out infinite;
 }
 
 .dashboard-create-project-button::after {
@@ -7091,21 +7091,21 @@ body.collaboration-modal-open {
     background: linear-gradient(
         110deg,
         transparent 20%,
-        rgba(255, 255, 255, .20) 48%,
+        rgba(255, 255, 255, .16) 48%,
         transparent 72%
     );
     background-size: 220% 100%;
-    animation: project-button-shine 4s linear infinite;
+    animation: project-button-shine 5s linear infinite;
     pointer-events: none;
 }
 
 .dashboard-create-project-button:hover {
-    transform: translateY(-3px) scale(1.015);
-    filter: brightness(1.13);
+    transform: translateY(-2px) scale(1.01);
+    filter: brightness(1.07);
     box-shadow:
-        0 0 0 1px rgba(190, 195, 255, .22),
-        0 0 27px rgba(120, 130, 255, .55),
-        0 12px 30px rgba(65, 85, 210, .32);
+        0 0 0 1px rgba(133, 220, 184, .18),
+        0 0 19px rgba(52, 211, 153, .25),
+        0 10px 26px rgba(15, 75, 58, .28);
 }
 
 .dashboard-create-project-button:active {
@@ -7113,7 +7113,7 @@ body.collaboration-modal-open {
 }
 
 .dashboard-create-project-button:focus-visible {
-    outline: 2px solid #8be9ff;
+    outline: 2px solid #70d8ae;
     outline-offset: 4px;
 }
 
@@ -7123,31 +7123,34 @@ body.collaboration-modal-open {
     width: 25px;
     height: 25px;
     flex: 0 0 25px;
-    border: 1px solid rgba(255, 255, 255, .32);
+    border: 1px solid rgba(220, 255, 238, .34);
     border-radius: 8px;
-    background: rgba(255, 255, 255, .15);
-    font-size: 16px;
+    background: rgba(220, 255, 238, .12);
+    color: #f0fff7;
+    font-size: 18px;
+    font-weight: 700;
     line-height: 1;
+    text-shadow: 0 0 6px rgba(180, 255, 220, .35);
 }
 
 @keyframes project-button-glow {
     0%, 100% {
         box-shadow:
-            0 0 0 1px rgba(125, 145, 255, .12),
-            0 0 15px rgba(100, 115, 255, .30),
-            0 8px 24px rgba(65, 85, 210, .22);
+            0 0 0 1px rgba(90, 190, 145, .07),
+            0 0 12px rgba(52, 211, 153, .13),
+            0 8px 22px rgba(15, 75, 58, .20);
     }
     50% {
         box-shadow:
-            0 0 0 1px rgba(160, 175, 255, .24),
-            0 0 27px rgba(120, 130, 255, .52),
-            0 9px 27px rgba(65, 85, 210, .30);
+            0 0 0 1px rgba(133, 220, 184, .14),
+            0 0 17px rgba(52, 211, 153, .22),
+            0 9px 24px rgba(15, 75, 58, .25);
     }
 }
 
 @keyframes project-button-halo {
-    0%, 100% { opacity: .35; transform: scale(.98); }
-    50% { opacity: .68; transform: scale(1.035); }
+    0%, 100% { opacity: .18; transform: scale(.99); }
+    50% { opacity: .32; transform: scale(1.02); }
 }
 
 @keyframes project-button-shine {
@@ -7905,18 +7908,18 @@ body.collaboration-modal-open {
 
 /* FEENET — CUSTOMER DASHBOARD PROJECT CARD ACCENTS */
 
-/* Items — Neon lime */
+/* Items — Contract green */
 .project-card .project-card-info-grid > .project-info-box:nth-child(1) {
-    --summary-accent: #b8f34a;
-    --summary-soft: rgba(184, 243, 74, .09);
-    --summary-glow: rgba(184, 243, 74, .48);
+    --summary-accent: #34d399;
+    --summary-soft: rgba(52, 211, 153, .09);
+    --summary-glow: rgba(52, 211, 153, .38);
 }
 
-/* Files — Orange red */
+/* Files — Warm orange */
 .project-card .project-card-info-grid > .project-info-box:nth-child(2) {
-    --summary-accent: #ff7048;
-    --summary-soft: rgba(255, 112, 72, .09);
-    --summary-glow: rgba(255, 112, 72, .48);
+    --summary-accent: #FFB84C;
+    --summary-soft: rgba(255, 184, 76, .09);
+    --summary-glow: rgba(255, 184, 76, .38);
 }
 
 /* Budget — Neon violet */
@@ -7961,21 +7964,21 @@ body.collaboration-modal-open {
 
 /* FEENET — Match items/files card borders to metric shapes */
 .project-card .project-card-info-grid > .project-info-box:nth-child(1) {
-    border-color: color-mix(in srgb, #FFB84C 28%, transparent);
+    border-color: color-mix(in srgb, #34d399 28%, transparent);
 }
 .project-card:hover .project-card-info-grid > .project-info-box:nth-child(1) {
-    border-color: color-mix(in srgb, #FFB84C 48%, transparent);
+    border-color: color-mix(in srgb, #34d399 48%, transparent);
 }
 .project-card .project-card-info-grid > .project-info-box:nth-child(1):hover {
-    border-color: #FFB84C;
+    border-color: #34d399;
 }
 
 .project-card .project-card-info-grid > .project-info-box:nth-child(2) {
-    border-color: color-mix(in srgb, #F266AB 28%, transparent);
+    border-color: color-mix(in srgb, #FFB84C 28%, transparent);
 }
 .project-card:hover .project-card-info-grid > .project-info-box:nth-child(2) {
-    border-color: color-mix(in srgb, #F266AB 48%, transparent);
+    border-color: color-mix(in srgb, #FFB84C 48%, transparent);
 }
 .project-card .project-card-info-grid > .project-info-box:nth-child(2):hover {
-    border-color: #F266AB;
+    border-color: #FFB84C;
 }

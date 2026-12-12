@@ -4097,10 +4097,10 @@ body {
     border-radius:50%;
 
     border:
-    2px solid #FFB84C;
+    2px solid #34d399;
 
     box-shadow:
-    0 0 14px rgba(255,184,76,.55);
+    0 0 14px rgba(52,211,153,.42);
 
 }
 
@@ -4123,11 +4123,11 @@ body {
 
 
     border:
-    2px solid #F266AB;
+    2px solid #FFB84C;
 
 
     box-shadow:
-    0 0 14px rgba(242,102,171,.55);
+    0 0 14px rgba(255,184,76,.42);
 
 
 }
